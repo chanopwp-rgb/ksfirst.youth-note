@@ -302,6 +302,12 @@
   .pwrow{padding:12px 0;border-top:1px solid var(--line)}
   .pwrow:first-of-type{border-top:0;padding-top:4px}
   .pwh{display:flex;align-items:center;gap:8px}
+  .potag{font-size:11px;font-weight:700;color:var(--muted);background:#f1ede4;border-radius:999px;padding:2px 8px;white-space:nowrap}
+  .pocheck{display:flex;align-items:flex-start;gap:10px;margin-top:12px;padding:11px 12px;border:1px solid var(--line);border-radius:12px;cursor:pointer}
+  .pocheck input{width:20px;height:20px;margin:1px 0 0;flex:none;accent-color:var(--green)}
+  .pocheck span{display:flex;flex-direction:column;gap:2px}
+  .pocheck b{font-size:14px}
+  .pocheck small{font-size:12px;color:var(--muted)}
   .pwh b{font-size:15.5px}
   .pwh b small{color:var(--muted);font-weight:600}
   .pwh .pbtn{margin-left:auto}
@@ -998,7 +1004,8 @@ function viewCheck() {
  * 다 쓰면 아래 [제출하기] → 그때 목사님·공동체리더가 볼 수 있다 */
 const pwKey = () => vkey(S.date, vkey(S.comm, S.village));
 const pwText = (pw, id) => id in pw.drafts ? pw.drafts[id] : (pw.items[id] || "");
-const pwPending = pw => !!pw && Object.keys(pw.drafts).some(id => (pw.drafts[id] || "").trim() !== (pw.items[id] || "").trim());
+const pwPo = (pw, id) => id in pw.drafts ? !!(pw.draftsPo || {})[id] : !!(pw.itemsPo || {})[id];   // 목사님만 보기
+const pwPending = pw => !!pw && Object.keys(pw.drafts).some(id => (pw.drafts[id] || "").trim() !== (pw.items[id] || "").trim() || !!(pw.draftsPo || {})[id] !== !!(pw.itemsPo || {})[id]);
 function viewPrayWrite(hero) {
   const closed = prayerClosed(S.date);
   if (!S.pw || S.pw.key !== pwKey()) { S.pw = { key: pwKey(), loading: true, items: {}, drafts: {} }; loadPrayWrite(); }
@@ -1013,7 +1020,7 @@ function viewPrayWrite(hero) {
     ${closed ? `<p class="pwclosed">일주일이 지나서 이 주일 기도제목은 작성·수정할 수 없어요.</p>` : ""}
     ${mem.map((m, i) => {
       const t = pwText(pw, m.id).trim();
-      return `<div class="pwrow"><div class="pwh"><b>${esc(m.name)}${dupName(mem, m) && m.birth ? ` <small>${esc(m.birth.slice(-2))}</small>` : ""}</b>
+      return `<div class="pwrow"><div class="pwh"><b>${esc(m.name)}${dupName(mem, m) && m.birth ? ` <small>${esc(m.birth.slice(-2))}</small>` : ""}</b>${t && pwPo(pw, m.id) ? `<span class="potag">🔒 목사님만</span>` : ""}
         ${closed ? "" : `<button type="button" class="pbtn" data-act="pwOpen" data-i="${i}">${t ? "수정" : "작성"}</button>`}</div>
         ${t ? `<p class="pwline">${esc(t.replace(/\s*\n+\s*/g, " · "))}</p>` : ""}</div>`;
     }).join("")}
@@ -1024,7 +1031,7 @@ async function loadPrayWrite() {
   try {
     const r = await api("getPrayers", d, c, v);
     if (!S.pw || S.pw.key !== key) return;
-    S.pw.items = r.items || {}; S.pw.drafts = r.drafts || {}; S.pw.at = r.at; S.pw.by = r.by; S.pw.loading = false;
+    S.pw.items = r.items || {}; S.pw.drafts = r.drafts || {}; S.pw.itemsPo = r.itemsPo || {}; S.pw.draftsPo = r.draftsPo || {}; S.pw.at = r.at; S.pw.by = r.by; S.pw.loading = false;
   } catch (e) { if (S.pw && S.pw.key === key) { S.pw = null; S.csub = "att"; } if (!/AUTH/.test(errMsg(e))) toast(errMsg(e)); }
   S.pDirty = pwPending(S.pw);
   if (S.tab === "check") renderView();
@@ -1051,6 +1058,7 @@ function openPrayWrite(i) {
     <h2>${esc(m.name)} 기도제목</h2>
     <p class="muted small" style="margin-top:4px">${dLabel(S.date)} 주일 · ${esc(S.village)}</p>
     <textarea id="pwText" maxlength="1000" placeholder="예) ${esc(PRAYER_EX[Math.floor(Math.random() * PRAYER_EX.length)])}" style="margin-top:12px;width:100%;height:170px;resize:none;line-height:1.6;font-size:16px">${esc(pwText(pw, m.id))}</textarea>
+    <label class="pocheck"><input type="checkbox" id="pwPo" ${pwPo(pw, m.id) ? "checked" : ""}><span><b>🔒 목사님만 보기</b><small>체크하면 공동체리더에게는 보이지 않아요</small></span></label>
     <div class="err" id="pwErr"></div>
     <div class="foot"><button type="button" class="btn ghost" data-act="mclose">취소</button><button class="btn" id="pwDone">완료</button></div></form></div>`;
   const t = $("#pwText"); t.focus(); t.setSelectionRange(t.value.length, t.value.length);
@@ -1059,8 +1067,9 @@ function openPrayWrite(i) {
     e.preventDefault();
     const btn = $("#pwDone"); btn.disabled = true; btn.innerHTML = `<span class="spin"></span>저장 중…`;
     try {
-      await api("savePrayerDraft", { date: d, comm: c, village: v, id: m.id, text: t.value });
-      if (S.pw && S.pw.key === key) S.pw.drafts[m.id] = t.value.trim();
+      const po = $("#pwPo").checked;
+      await api("savePrayerDraft", { date: d, comm: c, village: v, id: m.id, text: t.value, pastorOnly: po });
+      if (S.pw && S.pw.key === key) { S.pw.drafts[m.id] = t.value.trim(); (S.pw.draftsPo = S.pw.draftsPo || {})[m.id] = po; }
       S.pDirty = pwPending(S.pw);
       $("#modalHost").innerHTML = ""; toast("임시저장했어요");
       if (S.tab === "check") renderView();
@@ -2384,7 +2393,7 @@ async function loadPrayers(force) {
     box.innerHTML = shown.map(c => list.filter(v => v.comm === c).map(v => { const k = vkey(v.comm, v.village), open = !!S.pOpen[k]; return `
       <section class="card pcard">
         <button class="phead" data-act="ptoggle" data-k="${esc(k)}" aria-expanded="${open}"><div><h2>${esc(v.village)}${v.isNew || v.justSeen ? `<span class="newtag">N</span>` : ""}</h2><p class="muted small">${shown.length === 1 && groups.length > 1 ? "" : esc(commLabel(v.comm)) + " · "}${v.items.length ? `${v.items.length}명 작성` : "아직 없음"}</p></div><span class="chev ${open ? "open" : ""}">⌄</span></button>
-        ${open ? (v.items.length ? `<div class="pgrid">` + v.items.map((y, i) => `<div class="prow"><div class="prow-h"><b class="pnm">${esc(y.name)}</b><button class="pcopy" data-act="pcopy" data-k="${esc(k)}" data-i="${i}" aria-label="${esc(y.name)} 기도제목 복사" title="복사">${COPY_ICON}</button></div><div class="ptext">${esc(y.text)}</div></div>`).join("") + `</div>`
+        ${open ? (v.items.length ? `<div class="pgrid">` + v.items.map((y, i) => `<div class="prow"><div class="prow-h"><b class="pnm">${esc(y.name)}${y.pastorOnly ? ` <span class="potag">🔒 목사님만</span>` : ""}</b><button class="pcopy" data-act="pcopy" data-k="${esc(k)}" data-i="${i}" aria-label="${esc(y.name)} 기도제목 복사" title="복사">${COPY_ICON}</button></div><div class="ptext">${esc(y.text)}</div></div>`).join("") + `</div>`
           + `<button class="pcopyall" data-act="pcopy" data-k="${esc(k)}">${COPY_ICON}<span>${esc(v.village)} 기도제목 전체 복사</span></button>` : `<p class="muted small" style="padding:10px 0 0">아직 적힌 기도제목이 없어요.</p>`) : ""}
       </section>`; }).join("")).join("");
     if (box.firstElementChild) box.firstElementChild.classList.add("lift");
