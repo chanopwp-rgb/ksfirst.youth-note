@@ -961,6 +961,7 @@ function viewCheck() {
     ${vs.length > 1 || (S.comm === "" && cs.length > 1) ? `<label class="lbl" style="margin-top:14px">마을</label><div class="chips ${vs.length >= 3 && vs.length <= 5 ? "onerow" : ""}">${vs.map(v => `<button class="chip ${v.village === S.village ? "on" : ""} ${todoV(v) ? "todo" : ""}" data-act="village" data-v="${esc(v.village)}">${esc(v.village)}</button>`).join("")}</div>` : ""}
     ${sum}
   </div>`;
+  if (canPray && (!S.pw || S.pw.key !== pwKey())) { S.pw = { key: pwKey(), loading: true, items: {}, drafts: {} }; loadPrayWrite(); }   // 제출하기 하나로 출석·기도제목을 같이 내려고 미리 불러 둔다
   if (csub === "pray") return viewPrayWrite(hero);
   const spT = specialOf(S.date);
   if (gm) return hero(`<div class="gmhero"><b>${spT === "프리데이" ? "프리데이" : "전체모임 주일"}</b><p>${dLabel(S.date)} 주일은 ${spT}${spT === "프리데이" ? "라 청년교구 모임이 없어서" : "이라"}<br>마을 출석체크를 하지 않아요.</p></div>`)
@@ -1002,9 +1003,8 @@ function viewPrayWrite(hero) {
   <section class="card sheet pwrite">${S.ctabs}
     ${closed ? `<p class="pwclosed">일주일이 지나서 이 주일 기도제목은 작성·수정할 수 없어요.</p>` : ""}
     ${mem.map((m, i) => {
-      const t = pwText(pw, m.id).trim(), draft = m.id in pw.drafts && (pw.drafts[m.id] || "").trim() !== (pw.items[m.id] || "").trim();
-      const tag = draft ? `<span class="pwtag draft">임시저장</span>` : t ? `<span class="pwtag">제출됨</span>` : "";
-      return `<div class="pwrow"><div class="pwh"><b>${esc(m.name)}${dupName(mem, m) && m.birth ? ` <small>${esc(m.birth.slice(-2))}</small>` : ""}</b>${tag}
+      const t = pwText(pw, m.id).trim();
+      return `<div class="pwrow"><div class="pwh"><b>${esc(m.name)}${dupName(mem, m) && m.birth ? ` <small>${esc(m.birth.slice(-2))}</small>` : ""}</b>
         ${closed ? "" : `<button type="button" class="pbtn" data-act="pwOpen" data-i="${i}">${t ? "수정" : "작성"}</button>`}</div>
         ${t ? `<p class="pwline">${esc(t.replace(/\s*\n+\s*/g, " · "))}</p>` : ""}</div>`;
     }).join("")}
@@ -1044,13 +1044,13 @@ function openPrayWrite(i) {
     } catch (er) { if (!/AUTH/.test(errMsg(er)) && $("#pwErr")) { $("#pwErr").textContent = errMsg(er); btn.disabled = false; btn.textContent = "완료"; } }
   };
 }
-async function savePrayWrite() {
+async function savePrayWrite(withAtt) {
   if (!S.pw || S.pw.saving) return;
   const pw = S.pw, d = S.date, comm = S.comm, village = S.village;
   pw.saving = true; renderSaveBar();
   try {
     await api("submitPrayers", { date: d, comm, village });
-    S.prayers = null; toast(`${village} 기도제목을 제출했어요`);
+    S.prayers = null; toast(withAtt ? `${village} 출석과 기도제목을 제출했어요` : `${village} 기도제목을 제출했어요`);
     S.pw = null; S.pDirty = false;
   } catch (e) { if (!/AUTH/.test(errMsg(e))) toast(errMsg(e)); pw.saving = false; }
   if (S.tab === "check") loadPrayBadgeSafe();
@@ -1061,12 +1061,13 @@ const AVC = ["#7fb59a", "#e5a46b", "#8aa3d6", "#c98bb9", "#6fb3b8", "#d4a24c", "
 function avColor(n) { let h = 0; for (const ch of String(n || "")) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return AVC[h % AVC.length]; }
 function renderSaveBar() {
   const h = $("#savebarHost");
-  if (S.tab === "check" && S.csub === "pray" && S.pw && S.pw.key === pwKey() && !S.pw.loading && S.week && S.week.members.length && (S.editable || []).includes(vkey(S.comm, S.village)) && S.user.role !== "관리자") {
-    if (prayerClosed(S.date)) { h.innerHTML = ""; return; }
-    const pend = pwPending(S.pw);
-    const st = pend ? `<div class="st dirty"><b>임시저장 · 아직 제출 전</b>${dLabel(S.date)} · ${esc(S.village)}</div>`
-      : S.pw.at ? `<div class="st"><b>✓ 제출됨</b>${esc(S.pw.at.slice(5, 16).replace("-", "/"))} · ${esc(S.pw.by || "")}</div>` : `<div class="st"><b>아직 작성 전</b>${dLabel(S.date)} · ${esc(S.village)}</div>`;
-    h.innerHTML = `<div class="savebar"><div class="in">${st}<button class="btn" data-act="psave" ${S.pw.saving || !pend ? "disabled" : ""}>${S.pw.saving ? "제출 중…" : pend ? "제출하기" : S.pw.at ? "✓ 제출됨" : "제출하기"}</button></div></div>`;
+  // 출석과 기도제목을 [제출하기] 하나로 같이 낸다
+  const prOk = S.tab === "check" && S.user.role !== "관리자" && (S.editable || []).includes(vkey(S.comm, S.village)) && S.pw && S.pw.key === pwKey() && !S.pw.loading && !prayerClosed(S.date) && S.week && S.week.members.length;
+  const prPend = !!prOk && pwPending(S.pw);
+  if (S.tab === "check" && prOk && isAllMeet(S.date)) {   // 전체모임·프리데이: 출석은 없고 기도제목만
+    const st = prPend ? `<div class="st dirty"><b>제출하지 않은 기도제목</b>${dLabel(S.date)} · ${esc(S.village)}</div>`
+      : S.pw.at ? `<div class="st"><b>✓ 제출됨</b>${esc(S.pw.at.slice(5, 16).replace("-", "/"))} · ${esc(S.pw.by || "")}</div>` : `<div class="st"><b>기도제목</b>${dLabel(S.date)} · ${esc(S.village)}</div>`;
+    h.innerHTML = `<div class="savebar"><div class="in">${st}<button class="btn" data-act="save" ${S.saving || (S.pw && S.pw.saving) || !prPend ? "disabled" : ""}>${S.saving || (S.pw && S.pw.saving) ? "제출 중…" : "제출하기"}</button></div></div>`;
     return;
   }
   if (S.tab !== "check" || !S.week || S.loadingWeek || !S.draft || isAllMeet(S.date)) { h.innerHTML = ""; return; }
@@ -1076,10 +1077,11 @@ function renderSaveBar() {
     h.innerHTML = `<div class="savebar"><div class="in"><div class="st"><b>확인 전용</b>${w ? `제출됨 · ${esc(w.savedAt.slice(5, 16).replace("-", "/"))} · ${esc(w.savedBy)}` : "아직 체크 전"}</div></div></div>`;
     return;
   }
-  if (S.dirty) st = `<div class="st dirty"><b>제출하지 않은 변경사항</b>${dLabel(S.date)} · ${esc(S.village)}</div>`;
+  if (S.dirty || prPend) st = `<div class="st dirty"><b>제출하지 않은 ${S.dirty && prPend ? "출석 · 기도제목" : S.dirty ? "출석" : "기도제목"}</b>${dLabel(S.date)} · ${esc(S.village)}</div>`;
   else if (w) st = `<div class="st"><b>✓ 제출됨</b>${esc(w.savedAt.slice(5, 16).replace("-", "/"))} · ${esc(w.savedBy)}</div>`;
   else st = `<div class="st"><b>아직 체크 전</b>${dLabel(S.date)} · ${esc(S.village)}</div>`;
-  h.innerHTML = `<div class="savebar"><div class="in">${st}<button class="btn" data-act="save" ${S.saving ? "disabled" : ""}>${S.saving ? (S.retrying ? "다시 시도 중…" : "제출 중…") : (w && !S.dirty ? "다시 제출" : "제출하기")}</button></div></div>`;
+  const busy = S.saving || (S.pw && S.pw.saving);
+  h.innerHTML = `<div class="savebar"><div class="in">${st}<button class="btn" data-act="save" ${busy ? "disabled" : ""}>${busy ? (S.retrying ? "다시 시도 중…" : "제출 중…") : (w && !S.dirty && !prPend ? "다시 제출" : "제출하기")}</button></div></div>`;
 }
 async function loadWeek() {
   if (S.comm == null || !S.village) { S.week = null; renderView(); return; }
@@ -1118,14 +1120,21 @@ async function switchTo(fn) {
   S.pDirty = false; S.pw = null;   // 기도제목 임시저장은 서버에 있어서 옮겨도 사라지지 않는다
   fn(); fixSelection(); lsSet("comm", S.comm); lsSet("village", S.village); S.dirty = false; loadWeek();
 }
-async function save() {
+/** [제출하기]: 출석(체크하는 날이면)과 아직 제출 안 한 기도제목을 한 번에 */
+async function submitAll() {
+  const prPend = S.pw && S.pw.key === pwKey() && !S.pw.loading && !prayerClosed(S.date) && pwPending(S.pw);
+  const attOk = !!S.draft && !!S.week && S.week.editable && !isAllMeet(S.date);
+  if (attOk) { await save(!!prPend); if (S.dirty) return; }   // 출석 제출이 안 됐으면 여기서 멈춤
+  if (prPend) await savePrayWrite(attOk);
+}
+async function save(quiet) {
   if (S.saving || !S.draft) return;
   S.saving = true; renderSaveBar();
   try {
     await api("saveWeek", { date: S.date, comm: S.comm, village: S.village, status: S.draft.status },
       n => { S.retrying = n; renderSaveBar(); toast("제출이 몰려서 잠시 후 다시 시도할게요…"); });
     S.retrying = 0;
-    S.dirty = false; S.stats = null; toast(`${S.village} 출석을 제출했어요`);
+    S.dirty = false; S.stats = null; if (!quiet) toast(`${S.village} 출석을 제출했어요`);
     Object.keys(S.weekCache).forEach(k => { if (k > S.date && k.endsWith("|" + vkey(S.comm, S.village))) delete S.weekCache[k]; });   // 다음 주들의 장기결석 표시가 바뀔 수 있음
     S.saving = false; await loadWeek();
   } catch (e) { if (!/AUTH/.test(errMsg(e))) toast(RETRYABLE.test(e && e.message) ? "지금 제출이 많이 몰려 있어요. 잠시 후 다시 제출해 주세요." : (errMsg(e) || "제출하지 못했어요")); }
@@ -2489,8 +2498,7 @@ document.addEventListener("click", e => {
   switch (act) {
     case "logout": confirmBox("로그아웃할까요?", "로그아웃").then(ok => ok && doLogout()); break;
     case "more": S.moreOpen = !S.moreOpen; render(); break;
-    case "csub": S.csub = b.dataset.s; renderView(); window.scrollTo(0, 0); break;
-    case "psave": savePrayWrite(); break;
+    case "csub": { const y = window.scrollY; S.csub = b.dataset.s; renderView(); window.scrollTo(0, y); break; }   // 탭을 바꿔도 보던 위치 그대로
     case "pwOpen": openPrayWrite(+b.dataset.i); break;
     case "tab": S.moreOpen = false; S.tab = b.dataset.t; if (S.tab === "notice") markNoticesSeen(); render(); window.scrollTo(0, 0); break;
     case "prev": { const k = SUNDAYS.indexOf(S.date); if (k > 0) switchTo(() => S.date = SUNDAYS[k - 1]); break; }
@@ -2501,7 +2509,7 @@ document.addEventListener("click", e => {
     case "tap": { const st = S.draft.status; st[mid] = st[mid] === "P" ? "A" : "P"; S.dirty = true; renderView(); break; }
     case "special": setSpecial(b.dataset.d, b.dataset.t || ""); break;
     case "allP": S.week.members.forEach(m => S.draft.status[m.id] = "P"); S.dirty = true; renderView(); break;
-    case "save": save(); break;
+    case "save": submitAll(); break;
     case "month": S.statMonth = +b.dataset.m; renderView(); break;
     case "sopen": S.sOpen = S.sOpen || {}; S.sOpen[b.dataset.k] = !sOpenOf(b.dataset.k); renderView(); break;
     case "xlsx": exportXlsx(b); break;
