@@ -980,7 +980,7 @@ function viewCheck() {
       <div class="mrow s-${s}"><button class="mname" data-act="tap" data-i="${i}" ${ro ? "disabled" : ""}><span>${esc(m.name)}${dupName(mem, m) && m.birth ? ` <small>${esc(m.birth.slice(-2))}</small>` : ""}${m.bday && +m.bday.slice(0, 2) === monthOf(S.date) ? ` <span class="cake" title="${+m.bday.slice(0, 2)}월 ${+m.bday.slice(3, 5)}일 생일">${CAKE}<em>${+m.bday.slice(0, 2)}/${+m.bday.slice(3, 5)}</em></span>` : ""}${longTag(s === "A" ? (m.streak || 0) + 1 : s === "P" ? 0 : m.streak || 0)}</span></button>
         ${S.rmMode && !ro ? `<button class="rmbtn" data-act="rmMem" data-i="${i}">해제</button>` : `<div class="tg"><button class="${s === "P" ? "onP" : ""}" data-act="mark" data-i="${i}" data-s="P" aria-label="출석" title="출석" ${ro ? "disabled" : ""}>${CK}</button><button class="${s === "A" ? "onA" : ""}" data-act="mark" data-i="${i}" data-s="A" aria-label="결석" title="결석" ${ro ? "disabled" : ""}>${XX}</button></div>`}</div>`; }).join("")
       : `<p class="muted small" style="padding:12px 0">마을원이 없어요. ${canAddMem() ? "아래에서 추가해 주세요." : "공동체리더나 목사님에게 마을원 추가를 요청해 주세요."}</p>`}</div>
-    ${ro || !canAddMem() ? "" : `<button class="addbtn" data-act="openSearch">+ 마을원 추가</button>`}
+    ${!canAddMem() || !(S.manage || S.editable || []).includes(vkey(S.comm, S.village)) ? "" : `<button class="addbtn" data-act="openSearch">+ 마을원 추가</button>`}
   </section>
 `;
 }
@@ -2477,7 +2477,7 @@ async function refreshAll() {
   S.refreshing = true; S.dirty = false; render();
   try {
     const r = await api("bootstrap", true);
-    applyYear(r.year); S.user = r.user; S.villages = r.villages; S.editable = r.editable || []; S.special = r.special || {}; setSeason(r.season); S.seasons = r.seasons || null; S.comms = r.comms || []; fixSelection();
+    applyYear(r.year); S.user = r.user; S.villages = r.villages; S.editable = r.editable || []; S.manage = r.manage || r.editable || []; S.special = r.special || {}; setSeason(r.season); S.seasons = r.seasons || null; S.comms = r.comms || []; fixSelection();
     S.stats = null; S.notices = null; S.weekCache = {}; S.accounts = null;
     S.mvCache = {}; S.prayers = null;
     await Promise.all([loadNotices(), loadWeek(), S.tab === "youth" && ysub() === "search" && S.yq.trim() ? loadYouth() : null, S.tab === "youth" && ysub() === "mine" ? renderMine(true) : null]);
@@ -2653,7 +2653,7 @@ async function boot(fromLogin) {
   if (!fromLogin && !$("#app .boot")) $("#app").innerHTML = BOOT_HTML;   // 로고에 색이 차오르는 로딩 화면
   try {
     const [r] = await Promise.all([api("bootstrap"), fromLogin ? null : waitLogoFill()]);   // 데이터는 기다리는 동안 미리 받아 둔다
-    applyYear(r.year); S.user = r.user; S.villages = r.villages; S.editable = r.editable || []; S.special = r.special || {}; setSeason(r.season); S.seasons = r.seasons || null; S.comms = r.comms || []; S.tab = "notice"; fixSelection(true);
+    applyYear(r.year); S.user = r.user; S.villages = r.villages; S.editable = r.editable || []; S.manage = r.manage || r.editable || []; S.special = r.special || {}; setSeason(r.season); S.seasons = r.seasons || null; S.comms = r.comms || []; S.tab = "notice"; fixSelection(true);
     setUrlToken(S.token);
     render(); loadWeek(); loadNotices(); prefetch();
   } catch (e) { await waitLogoFill(); if (!/AUTH/.test(errMsg(e))) viewLogin(errMsg(e)); }
