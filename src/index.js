@@ -1602,6 +1602,23 @@ function savePrayers(token, p) {
   });
 }
 
+/** 아래 [기도제목] 탭의 빨간 점: 최근 2주 안에 내가 아직 안 본 기도제목이 있으면 true */
+function hasNewPrayers(token) {
+  const a = auth_(token);
+  if (!canViewPrayer_(a)) return false;
+  const sh = prayerSheet_();
+  if (sh.getLastRow() < 2) return false;
+  const allowed = {};
+  prayerVillages_(a, memRows_()).forEach(x => allowed[vkey_(x.comm, x.village)] = 1);
+  const seen = prayerSeen_(a), cut = Utilities.formatDate(new Date(Date.now() - 15 * 864e5), TZ, 'yyyy-MM-dd');
+  return sh.getRange(2, 1, sh.getLastRow() - 1, PRAYER_HEAD.length).getValues().some(r => {
+    const date = dateStr_(r[0]); if (!date || date < cut) return false;
+    const comm = str_(r[1]), village = str_(r[2]); if (!allowed[vkey_(comm, village)]) return false;
+    const at = r[7] instanceof Date ? Utilities.formatDate(r[7], TZ, 'yyyy-MM-dd HH:mm:ss') : str_(r[7]);
+    return !!at && !(seen[seenKey_(date, comm, village)] >= at);
+  });
+}
+
 /** [기도제목] 탭: 그 주일의 기도제목을 마을별로 (관리자·목사·공동체리더) */
 function listPrayers(token, date) {
   const a = auth_(token);
@@ -1792,7 +1809,7 @@ function exportForCloudflare() {
  * Cloudflare 진입점: 화면 요청은 public/ 의 파일, /api 는 Durable Object로
  * ===================================================================== */
 
-const __API = { addMember, addYouth, adminBackups, adminDataDelete, adminDataGet, adminDataList, adminDataSave, adminDeleteBackup, adminImport, bootstrap, changePassword, deleteAccount, deleteEvent, deleteNotice, deleteSeason, getExport, getPrayers, getStats, getVillageMembers, getVillageYouth, getWeek, getYearInfo, listAccounts, listEvents, listNotices, listPrayers, listYouth, login, logout, logoutAll, markNoticeRead, markPrayerSeen, removeMember, resetYearData, saveAccount, saveEvent, saveNotice, savePrayers, saveSeason, saveWeek, searchYouth, setSpecialSunday, startNewYear, toggleNoticeLike, updateYouth };   // 화면에서 부를 수 있는 서버 함수 (빌드할 때 채워짐)
+const __API = { addMember, addYouth, adminBackups, adminDataDelete, adminDataGet, adminDataList, adminDataSave, adminDeleteBackup, adminImport, bootstrap, changePassword, deleteAccount, deleteEvent, deleteNotice, deleteSeason, getExport, getPrayers, getStats, getVillageMembers, getVillageYouth, getWeek, getYearInfo, hasNewPrayers, listAccounts, listEvents, listNotices, listPrayers, listYouth, login, logout, logoutAll, markNoticeRead, markPrayerSeen, removeMember, resetYearData, saveAccount, saveEvent, saveNotice, savePrayers, saveSeason, saveWeek, searchYouth, setSpecialSunday, startNewYear, toggleNoticeLike, updateYouth };   // 화면에서 부를 수 있는 서버 함수 (빌드할 때 채워짐)
 const __CHUNK_CHARS = 30000;           // 저장소 한 칸에 넣는 글자 수 (넉넉히 작게)
 
 export class AppDO extends DurableObject {
