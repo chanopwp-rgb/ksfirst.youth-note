@@ -2165,6 +2165,7 @@ function viewPrayer() {
       <select id="pDateSel">${SUNDAYS.map(x => `<option value="${x}" ${x === d ? "selected" : ""}>${dLabel(x)} 주일</option>`).join("")}</select>
       <button data-act="pnext" ${idx >= SUNDAYS.length - 1 ? "disabled" : ""} aria-label="다음 주"><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 6l6 6-6 6"/></svg></button>
     </div>`}
+    <div id="pcomms"></div>
   </div>
   ${S.user.role === "관리자" ? `<section class="card"><p class="small" style="margin:0;line-height:1.6">🔒 기도제목은 목사님과 공동체리더만 볼 수 있어요.<br><span class="muted">관리자 계정에서는 내용이 보이지 않아요.</span></p></section>` : ""}
   <div id="plist"></div>`;
@@ -2176,15 +2177,26 @@ async function loadPrayers(force) {
     if ($("#plist") !== box || S.pDate !== d) return;
     const groups = [...new Set(list.map(v => v.comm))].sort((a, b) => (a ? 1 : 0) - (b ? 1 : 0));
     S.pOpen = S.pOpen || {};
+    // 목사님(모든 공동체를 보는 계정)은 공동체 버튼으로 골라서 본다
+    let shown = groups;
+    const cbox = $("#pcomms");
+    if (cbox) {
+      if (viewAll() && groups.length > 1) {
+        if (!groups.includes(S.pComm)) { const saved = lsGet("pComm"); S.pComm = groups.includes(saved) ? saved : groups[0]; }
+        const label = c => c || (list.filter(v => v.comm === "").length === 1 ? list.find(v => v.comm === "").village : DIRECT);
+        cbox.innerHTML = `<div class="chips" style="margin-top:14px">${groups.map(c => `<button class="chip comm ${c === S.pComm ? "on" : ""}" data-act="pcomm" data-c="${esc(c)}">${esc(label(c))}${list.some(v => v.comm === c && v.isNew) ? `<span class="newtag">N</span>` : ""}</button>`).join("")}</div>`;
+        shown = [S.pComm];
+      } else cbox.innerHTML = "";
+    }
     // 펼쳐 둔 마을에 새 글이 오면 이번에만 N을 보여 주고 읽은 것으로 표시
-    box.innerHTML = groups.map(c => list.filter(v => v.comm === c).map(v => { const k = vkey(v.comm, v.village), open = !!S.pOpen[k]; return `
+    box.innerHTML = shown.map(c => list.filter(v => v.comm === c).map(v => { const k = vkey(v.comm, v.village), open = !!S.pOpen[k]; return `
       <section class="card pcard">
         <button class="phead" data-act="ptoggle" data-k="${esc(k)}" aria-expanded="${open}"><div><h2>${esc(v.village)}${v.isNew || v.justSeen ? `<span class="newtag">N</span>` : ""}</h2><p class="muted small">${esc(commLabel(v.comm))} · ${v.items.length ? `${v.items.length}명` : "아직 없음"}</p></div><span class="chev ${open ? "open" : ""}">⌄</span></button>
         ${open ? (v.items.length ? v.items.map((y, i) => `<div class="prow"><div class="prow-h"><b>${esc(y.name)}</b><button class="pcopy" data-act="pcopy" data-k="${esc(k)}" data-i="${i}" aria-label="${esc(y.name)} 기도제목 복사" title="복사">${COPY_ICON}</button></div><div class="ptext">${esc(y.text)}</div></div>`).join("")
           + `<button class="pcopyall" data-act="pcopy" data-k="${esc(k)}">${COPY_ICON}<span>${esc(v.village)} 기도제목 전체 복사</span></button>` : `<p class="muted small" style="padding:10px 0 0">아직 적힌 기도제목이 없어요.</p>`) : ""}
       </section>`; }).join("")).join("");
     if (box.firstElementChild) box.firstElementChild.classList.add("lift");
-    list.forEach(v => { if (v.isNew && S.pOpen[vkey(v.comm, v.village)]) { v.isNew = false; v.justSeen = true; api("markPrayerSeen", d, v.comm, v.village, v.at).catch(() => {}); } });
+    list.forEach(v => { if (v.isNew && shown.includes(v.comm) && S.pOpen[vkey(v.comm, v.village)]) { v.isNew = false; v.justSeen = true; api("markPrayerSeen", d, v.comm, v.village, v.at).catch(() => {}); } });
   };
   S.prayers = S.prayers || {};
   if (S.prayers[d] && !force) { draw(S.prayers[d]); return; }
@@ -2375,6 +2387,7 @@ document.addEventListener("click", e => {
       if (v) v.justSeen = false;
       if (v && v.isNew) { v.isNew = false; api("markPrayerSeen", S.pDate, v.comm, v.village, v.at).catch(() => {}); }   // 펼치면 읽은 것으로
       loadPrayers(); break; }
+    case "pcomm": S.pComm = b.dataset.c; lsSet("pComm", S.pComm); loadPrayers(); break;
     case "pprev": { const k = SUNDAYS.indexOf(S.pDate); if (k > 0) { S.pDate = SUNDAYS[k - 1]; renderView(); } break; }
     case "pnext": { const k = SUNDAYS.indexOf(S.pDate); if (k < SUNDAYS.length - 1) { S.pDate = SUNDAYS[k + 1]; renderView(); } break; }
     case "editYouth": { const y = S.youth && S.youth.items[+b.dataset.i]; if (y) openYouthForm("", y); break; }
