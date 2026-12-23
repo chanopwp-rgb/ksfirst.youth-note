@@ -915,13 +915,13 @@ function renderSaveBar() {
   const w = S.week.week;
   let st;
   if (!S.week.editable) {
-    h.innerHTML = `<div class="savebar"><div class="in"><div class="st"><b>보기 전용</b>${w ? `저장됨 · ${esc(w.savedAt.slice(5).replace("-", "/"))} · ${esc(w.savedBy)}` : "아직 체크 전"}</div></div></div>`;
+    h.innerHTML = `<div class="savebar"><div class="in"><div class="st"><b>보기 전용</b>${w ? `제출됨 · ${esc(w.savedAt.slice(5).replace("-", "/"))} · ${esc(w.savedBy)}` : "아직 체크 전"}</div></div></div>`;
     return;
   }
-  if (S.dirty) st = `<div class="st dirty"><b>저장하지 않은 변경사항</b>${dLabel(S.date)} · ${esc(S.village)}</div>`;
-  else if (w) st = `<div class="st"><b>✓ 저장됨</b>${esc(w.savedAt.slice(5).replace("-", "/"))} · ${esc(w.savedBy)}</div>`;
+  if (S.dirty) st = `<div class="st dirty"><b>제출하지 않은 변경사항</b>${dLabel(S.date)} · ${esc(S.village)}</div>`;
+  else if (w) st = `<div class="st"><b>✓ 제출됨</b>${esc(w.savedAt.slice(5).replace("-", "/"))} · ${esc(w.savedBy)}</div>`;
   else st = `<div class="st"><b>아직 체크 전</b>${dLabel(S.date)} · ${esc(S.village)}</div>`;
-  h.innerHTML = `<div class="savebar"><div class="in">${st}<button class="btn" data-act="save" ${S.saving ? "disabled" : ""}>${S.saving ? (S.retrying ? "다시 시도 중…" : "저장 중…") : (w && !S.dirty ? "다시 저장" : "저장하기")}</button></div></div>`;
+  h.innerHTML = `<div class="savebar"><div class="in">${st}<button class="btn" data-act="save" ${S.saving ? "disabled" : ""}>${S.saving ? (S.retrying ? "다시 시도 중…" : "제출 중…") : (w && !S.dirty ? "다시 제출" : "제출하기")}</button></div></div>`;
 }
 async function loadWeek() {
   if (S.comm == null || !S.village) { S.week = null; renderView(); return; }
@@ -956,7 +956,7 @@ async function setSpecial(date, type) {
   } catch (e) { if (!/AUTH/.test(errMsg(e))) toast(errMsg(e)); renderView(); }
 }
 async function switchTo(fn) {
-  if (S.dirty && !(await confirmBox("저장하지 않은 변경사항이 있어요. 저장하지 않고 이동할까요?", "이동하기"))) { renderView(); return; }
+  if (S.dirty && !(await confirmBox("제출하지 않은 변경사항이 있어요. 제출하지 않고 이동할까요?", "이동하기"))) { renderView(); return; }
   fn(); fixSelection(); lsSet("comm", S.comm); lsSet("village", S.village); S.dirty = false; loadWeek();
 }
 async function save() {
@@ -964,12 +964,12 @@ async function save() {
   S.saving = true; renderSaveBar();
   try {
     await api("saveWeek", { date: S.date, comm: S.comm, village: S.village, status: S.draft.status },
-      n => { S.retrying = n; renderSaveBar(); toast("저장이 몰려서 잠시 후 다시 시도할게요…"); });
+      n => { S.retrying = n; renderSaveBar(); toast("제출이 몰려서 잠시 후 다시 시도할게요…"); });
     S.retrying = 0;
-    S.dirty = false; S.stats = null; toast(`${S.village} 출석을 저장했어요`);
+    S.dirty = false; S.stats = null; toast(`${S.village} 출석을 제출했어요`);
     Object.keys(S.weekCache).forEach(k => { if (k > S.date && k.endsWith("|" + vkey(S.comm, S.village))) delete S.weekCache[k]; });   // 다음 주들의 장기결석 표시가 바뀔 수 있음
     S.saving = false; await loadWeek();
-  } catch (e) { if (!/AUTH/.test(errMsg(e))) toast(RETRYABLE.test(e && e.message) ? "지금 저장이 많이 몰려 있어요. 잠시 후 다시 저장해 주세요." : (errMsg(e) || "저장하지 못했어요")); }
+  } catch (e) { if (!/AUTH/.test(errMsg(e))) toast(RETRYABLE.test(e && e.message) ? "지금 제출이 많이 몰려 있어요. 잠시 후 다시 제출해 주세요." : (errMsg(e) || "제출하지 못했어요")); }
   finally { S.saving = false; S.retrying = 0; renderSaveBar(); }
 }
 
@@ -2264,7 +2264,7 @@ function openPasswordForm() {
 /* ---------- refresh ---------- */
 async function refreshAll() {
   if (S.refreshing) return;
-  if (S.dirty && !(await confirmBox("저장하지 않은 출석체크가 있어요. 새로고침하면 사라져요. 계속할까요?", "새로고침"))) return;
+  if (S.dirty && !(await confirmBox("제출하지 않은 출석체크가 있어요. 새로고침하면 사라져요. 계속할까요?", "새로고침"))) return;
   S.refreshing = true; S.dirty = false; render();
   try {
     const r = await api("bootstrap", true);
