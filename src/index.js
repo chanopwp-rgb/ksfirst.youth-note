@@ -755,13 +755,22 @@ function allowedVillages_(a, mems) {
   if (a.role === ROLE.COMM) return commVillages_(a, all);
   return all.filter(x => x.comm === a.comm && a.villages.indexOf(x.village) >= 0);
 }
-/** 출석체크·마을원 추가를 할 수 있는 마을 (목사: 계정에 적힌 마을만, 임원: 없음) */
+/** 출석체크·기도제목을 쓸 수 있는 마을 (목사: 계정에 적힌 마을만, 임원: 없음)
+ *  공동체리더: 계정 마을 칸에 적은 자기 마을만 (예: 병구마을) — 자기 공동체의 다른 마을은 확인만 */
 function editableVillages_(a, mems) {
   const all = allVillages_(mems);
   if (a.role === ROLE.ADMIN) return all;
   if (a.role === ROLE.EXEC) return [];
-  if (a.role === ROLE.COMM) return commVillages_(a, all);
+  if (a.role === ROLE.COMM) return all.filter(x => a.villages.indexOf(x.village) >= 0 && (!x.comm || x.comm === a.comm));
   return all.filter(x => x.comm === a.comm && a.villages.indexOf(x.village) >= 0);
+}
+/** 마을원을 추가할 수 있는 마을 (공동체리더는 자기 공동체 마을 전체 + 자기 마을) */
+function manageVillages_(a, mems) {
+  if (a.role === ROLE.COMM) return commVillages_(a, allVillages_(mems));
+  return editableVillages_(a, mems);
+}
+function checkManageVillage_(a, comm, village, mems) {
+  if (!manageVillages_(a, mems).some(x => x.comm === comm && x.village === village)) throw new Error('이 마을에 마을원을 추가할 권한이 없어요.');
 }
 function checkVillage_(a, comm, village, mems) {
   if (!allowedVillages_(a, mems).some(x => x.comm === comm && x.village === village)) throw new Error('이 마을에 대한 권한이 없어요.');
@@ -883,7 +892,7 @@ function bootstrap(token, fresh) {
   const a = auth_(token);
   const mems = memRows_();
   const comms = viewAll_(a) ? allVillages_(mems).map(x => x.comm).filter((c, i, arr) => c && arr.indexOf(c) === i) : [a.comm].filter(Boolean);
-  return { user: publicUser_(a), villages: allowedVillages_(a, mems), editable: editableVillages_(a, mems).map(x => vkey_(x.comm, x.village)), comms: comms, year: yearOf_(), special: specialYear_(),
+  return { user: publicUser_(a), villages: allowedVillages_(a, mems), editable: editableVillages_(a, mems).map(x => vkey_(x.comm, x.village)), manage: manageVillages_(a, mems).map(x => vkey_(x.comm, x.village)), comms: comms, year: yearOf_(), special: specialYear_(),
     season: activeSeason_(), seasons: a.role === ROLE.ADMIN ? seasons_() : null };
 }
 
@@ -991,7 +1000,7 @@ function addMember(token, comm, village, youthId, date) {
   date = str_(date); if (date) validDate_(date);   // 이 주일부터 마을원 (그 전 주일 명단에는 안 나옴)
   return withLock_(() => {
     const mems = memRows_(true);
-    checkEditVillage_(a, comm, village, mems);
+    checkManageVillage_(a, comm, village, mems);
     const y = youthMap_(true)[youthId];
     if (!y) throw new Error('청년명단에서 찾을 수 없어요.');
     const mine = mems.filter(m => m.id === youthId);
