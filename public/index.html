@@ -1098,8 +1098,8 @@ function viewStats() {
       const r = pct(p, t), k = vkey(c, v.village), open = !!S.sOpen[k];
       return `<div class="srow ${open ? "open" : ""}">
         <button class="shit" data-act="sopen" data-k="${esc(k)}" aria-expanded="${open}">
-          <span class="sname">${esc(v.village)}<small>${memberCount[k] || 0}명</small></span>
-          <span class="smid"><span class="sbar"><i style="width:${r == null ? 0 : r}%"></i></span><span class="sdots">${dates.map(d => dot(d, get(d, c, v.village))).join("")}</span></span>
+          <span class="sname">${esc(v.village)}<small>재적 ${memberCount[k] || 0}명</small></span>
+          <span class="smid"><span class="sbar"><i style="width:${r == null ? 0 : r}%"></i></span></span>
           <span class="spct ${r == null ? "none" : ""}">${r == null ? "-" : r + "%"}</span>
         </button>
         ${open ? `<div class="sdetail">${dates.map(d => { const x = get(d, c, v.village); return `<div><small>${dShort(d)}</small><b class="${gmd(d) ? "gm" : ""}">${gmd(d) ? gmShort(d) : x ? `${x.present}<span>/${x.total}</span>` : "미체크"}</b></div>`; }).join("")}</div>
@@ -1112,7 +1112,6 @@ function viewStats() {
   return `
   <div class="kpis"><div class="kpi"><small>마을</small><b>${villages.length}</b></div><div class="kpi"><small>재적</small><b>${totalMem}</b></div><div class="kpi"><small>${m}월 출석률</small><b>${stt ? Math.round(sp / stt * 100) + "%" : "-"}</b></div></div>
   <section class="card">${months}
-    <div class="slegend"><span><i class="sd hi"></i>80% 이상</span><span><i class="sd mid"></i>50~79%</span><span><i class="sd lo"></i>50% 미만</span><span><i class="sd no"></i>미체크</span>${dates.some(gmd) ? `<span><i class="sd gm"></i>전체모임·프리데이</span>` : ""}</div>
   </section>
   ${cards}
   <p class="muted small" style="text-align:center;margin:-4px 0 12px">마을을 누르면 주일별 출석과 마을원별 출석률을 볼 수 있어요</p>`;
@@ -2442,8 +2441,8 @@ document.addEventListener("click", e => {
       if (v && v.isNew) { v.isNew = false; api("markPrayerSeen", S.pDate, v.comm, v.village, v.at).then(loadPrayerBadge, () => {}); }   // 펼치면 읽은 것으로
       loadPrayers(); break; }
     case "pcomm": S.pComm = b.dataset.c; lsSet("pComm", S.pComm); loadPrayers(); break;
-    case "pprev": { const k = SUNDAYS.indexOf(S.pDate); if (k > 0) { S.pDate = SUNDAYS[k - 1]; renderView(); } break; }
-    case "pnext": { const k = SUNDAYS.indexOf(S.pDate); if (k < SUNDAYS.length - 1) { S.pDate = SUNDAYS[k + 1]; renderView(); } break; }
+    case "pprev": { const k = SUNDAYS.indexOf(S.pDate); if (k > 0) { S.pDate = SUNDAYS[k - 1]; S.pOpen = {}; renderView(); } break; }   // 다른 주일로 가면 펼친 마을은 접는다
+    case "pnext": { const k = SUNDAYS.indexOf(S.pDate); if (k < SUNDAYS.length - 1) { S.pDate = SUNDAYS[k + 1]; S.pOpen = {}; renderView(); } break; }
     case "editYouth": { const y = S.youth && S.youth.items[+b.dataset.i]; if (y) openYouthForm("", y); break; }
     case "newAcc": openAccountForm(null); break;
     case "deOpen": S.de = null; deOpen(); break;
@@ -2460,7 +2459,7 @@ document.addEventListener("click", e => {
     case "editAcc": openAccountForm((S.accounts || []).find(a => a.id === b.dataset.id)); break;
   }
 });
-document.addEventListener("change", e => { if (e.target.id === "pDateSel") { S.pDate = e.target.value; renderView(); return; } if (e.target.id === "mvSel") { S.mvKey = e.target.value; renderView(); return; } if (e.target.id === "dateSel") { const d = e.target.value; switchTo(() => S.date = d); } });
+document.addEventListener("change", e => { if (e.target.id === "pDateSel") { S.pDate = e.target.value; S.pOpen = {}; renderView(); return; } if (e.target.id === "mvSel") { S.mvKey = e.target.value; renderView(); return; } if (e.target.id === "dateSel") { const d = e.target.value; switchTo(() => S.date = d); } });
 document.addEventListener("input", e => { if (e.target.id === "aq") { S.aq = e.target.value; renderAccountList(); } });
 document.addEventListener("input", e => { if (e.target.id === "yq") { S.yq = e.target.value; S.youth = null; renderYouthList(); searchYouthDebounced(); } });
 window.addEventListener("beforeunload", e => { if (S.dirty) { e.preventDefault(); e.returnValue = ""; } });
