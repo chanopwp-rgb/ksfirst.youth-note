@@ -1,0 +1,13 @@
+{
+  "name": "ksfirst-youth-note",
+  "private": true,
+  "description": "계산제일교회 청년교구 마을NOTE (Cloudflare Workers)",
+  "scripts": {
+    "build": "node tools/build.mjs",
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy"
+  },
+  "devDependencies": {
+    "wrangler": "^4.0.0"
+  }
+}

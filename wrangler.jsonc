@@ -1,0 +1,10 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "ksfirst-youth-note",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "./public", "binding": "ASSETS" },
+  "durable_objects": { "bindings": [{ "name": "APP", "class_name": "AppDO" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["AppDO"] }],
+  "observability": { "enabled": true }
+}
