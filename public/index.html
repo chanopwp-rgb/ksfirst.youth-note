@@ -2524,16 +2524,24 @@ async function prefetch() {
     if (v && !S.mvCache[k]) { const list = await quiet(api("getVillageMembers", v.comm, v.village)); if (list && alive()) { S.mvCache[k] = list; S.mvAt[k] = Date.now(); } }
   }
 }
+/** 앱을 처음 켤 때는 로고에 색이 한 번 다 차오를 때까지(약 1.9초) 기다렸다가 넘어간다 */
+const BOOT_FILL_MS = 1900;
+let bootWaited = false;
+async function waitLogoFill() {
+  if (bootWaited) return; bootWaited = true;
+  const left = BOOT_FILL_MS - performance.now();
+  if (left > 0) await new Promise(r => setTimeout(r, left));
+}
 async function boot(fromLogin) {
   if (!S.token) { S.token = await getUrlToken(); if (S.token) lsSet("token", S.token); }
-  if (!S.token) { viewLogin(); tellReady(); return; }
+  if (!S.token) { await waitLogoFill(); viewLogin(); tellReady(); return; }
   if (!fromLogin && !$("#app .boot")) $("#app").innerHTML = BOOT_HTML;   // 로고에 색이 차오르는 로딩 화면
   try {
-    const r = await api("bootstrap");
+    const [r] = await Promise.all([api("bootstrap"), fromLogin ? null : waitLogoFill()]);   // 데이터는 기다리는 동안 미리 받아 둔다
     applyYear(r.year); S.user = r.user; S.villages = r.villages; S.editable = r.editable || []; S.special = r.special || {}; setSeason(r.season); S.seasons = r.seasons || null; S.comms = r.comms || []; S.tab = "notice"; fixSelection(true);
     setUrlToken(S.token);
     render(); loadWeek(); loadNotices(); prefetch();
-  } catch (e) { if (!/AUTH/.test(errMsg(e))) viewLogin(errMsg(e)); }
+  } catch (e) { await waitLogoFill(); if (!/AUTH/.test(errMsg(e))) viewLogin(errMsg(e)); }
   tellReady();
 }
 boot();
