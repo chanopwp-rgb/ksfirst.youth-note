@@ -329,7 +329,7 @@ function syncMemberTypes_(ids) {
 /** [스크립트 편집기용] 지금 마을 소속에 맞춰 모든 청년의 회원구분을 한 번에 맞춤 — 함수 목록에서 syncAllMemberTypes ▶실행 */
 function syncAllMemberTypes() { const n = withLock_(() => syncMemberTypes_()); Logger.log('회원구분 맞춤: ' + n + '명 변경'); return n; }
 const memberType_ = v => { v = str_(v).replace(/\s+/g, ''); return v.indexOf('정') === 0 ? '정회원' : v.indexOf('준') === 0 ? '준회원' : ''; };
-const NOTICE_HEAD = ['공지ID', '대상', '제목', '내용', '작성자', '작성자아이디', '작성시각', '고정', '공감'];   // 공감: 하트 누른 계정 아이디(쉼표로 구분)
+const NOTICE_HEAD = ['공지ID', '대상', '제목', '내용', '작성자', '작성자아이디', '작성시각', '고정', '공감', '수정시각'];   // 공감: 하트 누른 계정 아이디(쉼표로 구분) · 수정시각: 마지막으로 고친 시각
 const EVENT_HEAD = ['일정ID', '날짜', '끝나는날', '시간', '제목', '장소', '메모', '작성자', '작성자아이디', '작성시각'];
 const TOKEN_DAYS = 365; // 로그인 유지 기간 (비밀번호를 바꾸면 즉시 해제)
 const ROLE = { ADMIN: '관리자', COMM: '공동체리더', LEADER: '마을리더', PASTOR: '목사', EXEC: '임원' };
@@ -1180,7 +1180,7 @@ function noticeRows_() {
   const list = rows_(SH.NOTICE).map((r, i) => ({
     id: str_(r[0]), target: str_(r[1]) || NOTICE_ALL, title: str_(r[2]), body: String(r[3] == null ? '' : r[3]),
     author: str_(r[4]), authorId: str_(r[5]), at: dateStr_(r[6]), pinned: /^(Y|y|예|O|o|TRUE|true|고정)$/.test(str_(r[7])), row: i + 2,
-    likes: str_(r[8]).split(',').map(str_).filter(Boolean),
+    likes: str_(r[8]).split(',').map(str_).filter(Boolean), editedAt: r[9] ? dateStr_(r[9]) : '',
   })).filter(n => n.id && n.title);
   // 고정 공지는 앱 전체에서 하나만: 여러 개 표시돼 있으면 가장 최근 것만 고정으로 본다
   list.forEach(n => { if (n.target !== NOTICE_ALL) n.pinned = false; }); // 고정은 전체 공지만
@@ -1217,7 +1217,7 @@ function listNotices(token) {
     .filter(n => viewAll_(a) || n.target === NOTICE_ALL || n.target === a.comm)
     .sort((x, y) => (y.pinned - x.pinned) || (x.at < y.at ? 1 : x.at > y.at ? -1 : 0) || (x.id < y.id ? 1 : -1))
     .filter(n => n.pinned || ++count <= 200)
-    .map(n => ({ id: n.id, target: n.target, title: n.title, body: n.body, author: n.author, at: n.at, pinned: n.pinned, canEdit: canEditNotice_(a, n), unread: !read[n.id] && n.authorId !== a.id, ...likeInfo_(a, n) }));
+    .map(n => ({ id: n.id, target: n.target, title: n.title, body: n.body, author: n.author, at: n.at, editedAt: n.editedAt, pinned: n.pinned, canEdit: canEditNotice_(a, n), unread: !read[n.id] && n.authorId !== a.id, ...likeInfo_(a, n) }));
 }
 
 /* 공감(하트): 공지 시트 I열에 누른 계정 아이디를 쉼표로 모아 둔다 */
@@ -1260,6 +1260,8 @@ function saveNotice(token, p) {
       if (pinned) unpinAll_(sh, n.id);
       sh.getRange(n.row, 2, 1, 3).setValues([[target, title, body]]);
       sh.getRange(n.row, 8, 1, 1).setValues([[pinned]]);
+      addHeader_(sh, 9, '공감'); addHeader_(sh, 10, '수정시각');
+      sh.getRange(n.row, 10, 1, 1).setValues([[now_()]]);   // 수정한 시각
       return true;
     }
     const id = 'N' + Date.now().toString(36);
