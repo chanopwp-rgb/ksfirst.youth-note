@@ -945,7 +945,7 @@ function viewCheck() {
   const todoV = v => known && !done.has(vkey(v.comm, v.village));
   const todoC = c => known && villagesOf(c).some(todoV);
   // [출석 | 기도제목] 탭: 기도제목을 쓸 수 있는 마을(내가 체크하는 마을)에서만
-  const canPray = !admin && (S.editable || []).includes(vkey(S.comm, S.village));
+  const canPray = !admin && (S.editable || []).includes(vkey(S.comm, S.village)) && specialOf(S.date) !== "프리데이";   // 프리데이에는 기도제목 없음
   const csub = canPray && S.csub === "pray" ? "pray" : "att";
   // 탭은 흰 카드 맨 위에 작게 (위쪽 초록 영역이 아니라)
   S.ctabs = canPray ? `<div class="cseg"><button class="${csub === "att" ? "on" : ""}" data-act="csub" data-s="att">출석</button><button class="${csub === "pray" ? "on" : ""}" data-act="csub" data-s="pray">기도제목${S.pDirty ? " •" : ""}</button></div>` : "";
