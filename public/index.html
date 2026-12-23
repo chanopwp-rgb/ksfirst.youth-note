@@ -291,6 +291,14 @@
   .btn.danger{color:var(--red);border-color:var(--red-soft)}
   .praybtn{width:100%;margin:0 0 12px;border:1px solid var(--line);background:var(--card);border-radius:16px;padding:16px;font-weight:700;font-size:16px;color:var(--ink)}
   .praybtn:active{background:var(--green-soft)}
+  .pwrow{padding:12px 0;border-top:1px solid var(--line)}
+  .pwrow:first-of-type{border-top:0;padding-top:4px}
+  .pwrow label{display:block;font-weight:800;font-size:15px;margin:0 0 6px 2px}
+  .pwrow label small{color:var(--muted);font-weight:600}
+  .pwta{width:100%;resize:none;min-height:48px;line-height:1.6;font-size:16px;overflow:hidden;border:1px solid var(--line);border-radius:12px;padding:11px 13px;background:#fbfaf6}
+  .pwta:focus{background:#fff;border-color:var(--green);outline:none}
+  .pwta[readonly]{background:#f6f3ec;color:var(--muted)}
+  .pwclosed{margin:0 0 8px;padding:10px 12px;border-radius:10px;background:#f6f3ec;color:var(--muted);font-size:13px}
   .phead{display:flex;align-items:center;justify-content:space-between;width:100%;border:0;background:none;padding:0;text-align:left;font:inherit;color:inherit;cursor:pointer}
   .newtag{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;margin-left:6px;border-radius:50%;background:#e03e2d;color:#fff;font-size:11px;font-weight:800;vertical-align:3px;line-height:1}
   .phead .chev{font-size:22px;color:var(--muted);transition:transform .15s;line-height:1}
@@ -907,7 +915,7 @@ function renderView() {
   const v = $("#view"); if (!v) return;
   if (S.tab === "check" && !canCheck()) S.tab = "notice";
   const hd = document.querySelector("#app>header"); if (hd) hd.classList.toggle("ext", S.tab !== "check" || !!S.villages.length);
-  if (S.tab === "check") v.innerHTML = viewCheck();
+  if (S.tab === "check") { v.innerHTML = viewCheck(); pwBind(); }
   else if (S.tab === "stats") v.innerHTML = viewStats();
   else if (S.tab === "notice") { v.innerHTML = viewNotice(); requestAnimationFrame(markLongNotices); }
   else if (S.tab === "youth") { if (ysub() === "mine") { v.innerHTML = viewMine(); renderMine(); } else { v.innerHTML = viewYouth(); renderYouthList(); } }
@@ -929,6 +937,10 @@ function viewCheck() {
   const done = new Set(src || []), known = !!src && !gm;
   const todoV = v => known && !done.has(vkey(v.comm, v.village));
   const todoC = c => known && villagesOf(c).some(todoV);
+  // [출석 | 기도제목] 탭: 기도제목을 쓸 수 있는 마을(내가 체크하는 마을)에서만
+  const canPray = !admin && (S.editable || []).includes(vkey(S.comm, S.village));
+  const csub = canPray && S.csub === "pray" ? "pray" : "att";
+  const ctabs = canPray ? `<nav class="subtabs"><button class="${csub === "att" ? "on" : ""}" data-act="csub" data-s="att">출석</button><button class="${csub === "pray" ? "on" : ""}" data-act="csub" data-s="pray">기도제목${S.pDirty ? " •" : ""}</button></nav>` : "";
   const hero = (sum) => `
   <div class="hero">${noticePeek()}
     <div class="datebar">
@@ -939,12 +951,13 @@ function viewCheck() {
     ${canAllMeet() ? `<div class="gmrow">${gm ? `<button class="gmbtn on" data-act="special" data-t="">${specialOf(S.date)} 해제</button>` : `<span>주일 지정</span>${SPECIALS.map(t => `<button class="gmbtn" data-act="special" data-t="${t}">${t}</button>`).join("")}`}</div>` : ""}
     ${cs.length > 1 ? `<label class="lbl" style="margin-top:14px">공동체</label>${commChips(cs, c => `<button class="chip comm ${c === S.comm ? "on" : ""} ${todoC(c) ? "todo" : ""}" data-act="comm" data-c="${esc(c)}">${esc(commLabel(c))}</button>`)}` : ""}
     ${vs.length > 1 || (S.comm === "" && cs.length > 1) ? `<label class="lbl" style="margin-top:14px">마을</label><div class="chips ${vs.length >= 3 && vs.length <= 5 ? "onerow" : ""}">${vs.map(v => `<button class="chip ${v.village === S.village ? "on" : ""} ${todoV(v) ? "todo" : ""}" data-act="village" data-v="${esc(v.village)}">${esc(v.village)}</button>`).join("")}</div>` : ""}
+    ${ctabs}
     ${sum}
   </div>`;
+  if (csub === "pray") return viewPrayWrite(hero);
   const spT = specialOf(S.date);
   if (gm) return hero(`<div class="gmhero"><b>${spT === "프리데이" ? "프리데이" : "전체모임 주일"}</b><p>${dLabel(S.date)} 주일은 ${spT}${spT === "프리데이" ? "라 청년교구 모임이 없어서" : "이라"}<br>마을 출석체크를 하지 않아요.</p></div>`)
-    + `<section class="card sheet gmcard ${spCls(spT)}"><b>${spMsg(spT)}</b>${canAllMeet() ? `<p class="muted small">위의 [${spT} 해제]를 누르면 다시 출석체크할 수 있어요.</p>` : ""}</section>`
-    + (S.week && !S.loadingWeek && S.week.members.length && !admin && (S.editable || []).includes(vkey(S.comm, S.village)) ? prayBtn() : "");
+    + `<section class="card sheet gmcard ${spCls(spT)}"><b>${spMsg(spT)}</b>${canAllMeet() ? `<p class="muted small">위의 [${spT} 해제]를 누르면 다시 출석체크할 수 있어요.</p>` : ""}</section>`;
   if (S.loadingWeek || !S.week || !S.draft) return hero(`<div class="ring"><div class="c"><div>…</div></div><div><b>${esc(S.village || "")}</b><p>불러오는 중…</p></div></div>`)
     + `<section class="card sheet center"><span class="spin"></span>불러오는 중…</section>`;
   const mem = S.week.members, st = S.draft.status, ro = !S.week.editable;
@@ -961,13 +974,68 @@ function viewCheck() {
       : `<p class="muted small" style="padding:12px 0">마을원이 없어요. ${canAddMem() ? "아래에서 추가해 주세요." : "공동체리더나 목사님에게 마을원 추가를 요청해 주세요."}</p>`}</div>
     ${ro || !canAddMem() ? "" : `<button class="addbtn" data-act="openSearch">+ 마을원 추가</button>`}
   </section>
-  ${!ro && mem.length && S.user.role !== "관리자" ? prayBtn() : ""}
 `;
+}
+/* ---------- 출석체크 화면의 [기도제목] 탭: 마을원마다 입력칸이 열려 있고, 아래 [저장]으로 한 번에 ---------- */
+const pwKey = () => vkey(S.date, vkey(S.comm, S.village));
+function viewPrayWrite(hero) {
+  const closed = prayerClosed(S.date);
+  if (!S.pw || S.pw.key !== pwKey()) { S.pw = { key: pwKey(), loading: true, items: {}, orig: {} }; S.pDirty = false; loadPrayWrite(); }
+  const pw = S.pw, mem = S.week && !S.loadingWeek ? S.week.members : null;
+  const n = mem ? mem.filter(m => (pw.items[m.id] || "").trim()).length : 0;
+  const sum = `<div class="ring"><div class="c" id="pwRing" style="--pct:${mem && mem.length ? Math.round(n / mem.length * 100) : 0}%"><div id="pwN">${n}</div></div>
+    <div><b>${esc(S.village || "")} 기도제목</b><p id="pwP">${mem ? `${mem.length}명 중 ${n}명 작성` : "불러오는 중…"}</p><p>${closed ? "작성 기간이 지났어요" : "목사님과 공동체리더만 볼 수 있어요"}</p></div></div>`;
+  if (!mem || pw.loading) return hero(sum) + `<section class="card sheet center"><span class="spin"></span>불러오는 중…</section>`;
+  if (!mem.length) return hero(sum) + `<section class="card sheet"><p class="muted small">마을원이 없어요.</p></section>`;
+  return hero(sum) + `
+  <section class="card sheet pwrite">
+    ${closed ? `<p class="pwclosed">일주일이 지나서 이 주일 기도제목은 작성·수정할 수 없어요.</p>` : ""}
+    ${mem.map((m, i) => `<div class="pwrow"><label for="pw${i}">${esc(m.name)}${dupName(mem, m) && m.birth ? ` <small>${esc(m.birth.slice(-2))}</small>` : ""}</label>
+      <textarea id="pw${i}" class="pwta" data-id="${esc(m.id)}" rows="1" maxlength="1000" ${closed ? "readonly" : ""} placeholder="${closed ? "작성하지 않았어요" : esc(m.name) + " 님의 기도제목"}">${esc(pw.items[m.id] || "")}</textarea></div>`).join("")}
+  </section>`;
+}
+async function loadPrayWrite() {
+  const key = pwKey(), d = S.date, c = S.comm, v = S.village;
+  try {
+    const cur = await api("getPrayers", d, c, v);
+    if (!S.pw || S.pw.key !== key) return;
+    S.pw.items = { ...cur }; S.pw.orig = { ...cur }; S.pw.loading = false; S.pDirty = false;
+  } catch (e) { if (S.pw && S.pw.key === key) { S.pw = null; S.csub = "att"; } if (!/AUTH/.test(errMsg(e))) toast(errMsg(e)); }
+  if (S.tab === "check") renderView();
+}
+const pwGrow = t => { t.style.height = "auto"; t.style.height = t.scrollHeight + 2 + "px"; };
+function pwBind() { document.querySelectorAll(".pwta").forEach(pwGrow); }
+document.addEventListener("input", e => {
+  const t = e.target; if (!t.classList || !t.classList.contains("pwta") || !S.pw) return;
+  S.pw.items[t.dataset.id] = t.value; pwGrow(t);
+  const mem = S.week ? S.week.members : [], n = mem.filter(m => (S.pw.items[m.id] || "").trim()).length;   // 위쪽 'n명 작성' 바로 갱신
+  if ($("#pwN")) { $("#pwN").textContent = n; $("#pwP").textContent = `${mem.length}명 중 ${n}명 작성`; $("#pwRing").style.setProperty("--pct", (mem.length ? Math.round(n / mem.length * 100) : 0) + "%"); }
+  const was = S.pDirty;
+  S.pDirty = Object.keys({ ...S.pw.items, ...S.pw.orig }).some(id => (S.pw.items[id] || "").trim() !== (S.pw.orig[id] || "").trim());
+  if (was !== S.pDirty) { renderSaveBar(); const tb = document.querySelector('[data-act="csub"][data-s="pray"]'); if (tb) tb.textContent = "기도제목" + (S.pDirty ? " •" : ""); }
+});
+async function savePrayWrite() {
+  if (!S.pw || S.pw.saving) return;
+  const pw = S.pw, [d, cv] = [S.date, vkey(S.comm, S.village)], comm = S.comm, village = S.village;
+  pw.saving = true; renderSaveBar();
+  try {
+    await api("savePrayers", { date: d, comm, village, items: pw.items });
+    pw.orig = { ...pw.items }; S.pDirty = false; S.prayers = null;
+    toast(`${village} 기도제목을 저장했어요`);
+  } catch (e) { if (!/AUTH/.test(errMsg(e))) toast(errMsg(e)); }
+  pw.saving = false;
+  if (S.tab === "check") renderView();
 }
 const AVC = ["#7fb59a", "#e5a46b", "#8aa3d6", "#c98bb9", "#6fb3b8", "#d4a24c", "#9b8fd6", "#e08a8a"];
 function avColor(n) { let h = 0; for (const ch of String(n || "")) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return AVC[h % AVC.length]; }
 function renderSaveBar() {
   const h = $("#savebarHost");
+  if (S.tab === "check" && S.csub === "pray" && S.pw && S.pw.key === pwKey() && !S.pw.loading && S.week && S.week.members.length && (S.editable || []).includes(vkey(S.comm, S.village)) && S.user.role !== "관리자") {
+    if (prayerClosed(S.date)) { h.innerHTML = ""; return; }
+    const st = S.pDirty ? `<div class="st dirty"><b>저장하지 않은 기도제목</b>${dLabel(S.date)} · ${esc(S.village)}</div>` : `<div class="st"><b>기도제목</b>${dLabel(S.date)} · ${esc(S.village)}</div>`;
+    h.innerHTML = `<div class="savebar"><div class="in">${st}<button class="btn" data-act="psave" ${S.pw.saving || !S.pDirty ? "disabled" : ""}>${S.pw.saving ? "저장 중…" : S.pDirty ? "저장하기" : "✓ 저장됨"}</button></div></div>`;
+    return;
+  }
   if (S.tab !== "check" || !S.week || S.loadingWeek || !S.draft || isAllMeet(S.date)) { h.innerHTML = ""; return; }
   const w = S.week.week;
   let st;
@@ -1014,6 +1082,8 @@ async function setSpecial(date, type) {
 }
 async function switchTo(fn) {
   if (S.dirty && !(await confirmBox("제출하지 않은 변경사항이 있어요. 제출하지 않고 이동할까요?", "이동하기"))) { renderView(); return; }
+  if (S.pDirty && !(await confirmBox("저장하지 않은 기도제목이 있어요. 저장하지 않고 이동할까요?", "이동하기"))) { renderView(); return; }
+  S.pDirty = false; S.pw = null;
   fn(); fixSelection(); lsSet("comm", S.comm); lsSet("village", S.village); S.dirty = false; loadWeek();
 }
 async function save() {
@@ -2214,7 +2284,7 @@ async function openPrayer() {
 /** [기도제목] 탭 */
 function viewPrayer() {
   const d = S.pDate || (S.pDate = defaultSunday()), idx = SUNDAYS.indexOf(d);
-  const desc = S.user.role === "마을리더" ? "우리 마을 기도제목이에요.<br>출석체크 화면의 기도제목 작성 버튼에서 쓰고 고칠 수 있어요." : "마을에서 나눈 기도제목이에요.<br>목사님과 공동체리더만 볼 수 있어요.";
+  const desc = S.user.role === "마을리더" ? "우리 마을 기도제목이에요.<br>출석체크 화면의 [기도제목] 탭에서 쓰고 고칠 수 있어요." : "마을에서 나눈 기도제목이에요.<br>목사님과 공동체리더만 볼 수 있어요.";
   return `
   <div class="hero hs"><div class="hrow"><div><h2 class="htitle">기도제목</h2><p class="hsub">${desc}</p></div></div>
     ${S.user.role === "관리자" ? "" : `<div class="datebar" style="margin-top:14px">
@@ -2387,6 +2457,8 @@ document.addEventListener("click", e => {
   switch (act) {
     case "logout": confirmBox("로그아웃할까요?", "로그아웃").then(ok => ok && doLogout()); break;
     case "more": S.moreOpen = !S.moreOpen; render(); break;
+    case "csub": S.csub = b.dataset.s; renderView(); window.scrollTo(0, 0); break;
+    case "psave": savePrayWrite(); break;
     case "tab": S.moreOpen = false; S.tab = b.dataset.t; if (S.tab === "notice") markNoticesSeen(); render(); window.scrollTo(0, 0); break;
     case "prev": { const k = SUNDAYS.indexOf(S.date); if (k > 0) switchTo(() => S.date = SUNDAYS[k - 1]); break; }
     case "next": { const k = SUNDAYS.indexOf(S.date); if (k < SUNDAYS.length - 1) switchTo(() => S.date = SUNDAYS[k + 1]); break; }
@@ -2464,7 +2536,7 @@ document.addEventListener("click", e => {
 document.addEventListener("change", e => { if (e.target.id === "pDateSel") { S.pDate = e.target.value; S.pOpen = {}; renderView(); return; } if (e.target.id === "mvSel") { S.mvKey = e.target.value; renderView(); return; } if (e.target.id === "dateSel") { const d = e.target.value; switchTo(() => S.date = d); } });
 document.addEventListener("input", e => { if (e.target.id === "aq") { S.aq = e.target.value; renderAccountList(); } });
 document.addEventListener("input", e => { if (e.target.id === "yq") { S.yq = e.target.value; S.youth = null; renderYouthList(); searchYouthDebounced(); } });
-window.addEventListener("beforeunload", e => { if (S.dirty) { e.preventDefault(); e.returnValue = ""; } });
+window.addEventListener("beforeunload", e => { if (S.dirty || S.pDirty) { e.preventDefault(); e.returnValue = ""; } });
 
 
 /* ---------- boot ---------- */
@@ -2563,7 +2635,7 @@ async function checkUpdate() {
   let tried = null; try { tried = sessionStorage.getItem("mnUpd"); } catch (e) {}
   if (tried === tag) { APP_ETAG = tag; return; }   // 이 버전으로 이미 한 번 새로고침했으면 더 하지 않는다 (무한 새로고침 방지)
   updShown = true;
-  const busy = S.dirty || !!document.querySelector("#modalHost form, #modalHost textarea");
+  const busy = S.dirty || S.pDirty || !!document.querySelector("#modalHost form, #modalHost textarea");
   const box = document.createElement("div");
   box.className = "modal-bg"; box.style.zIndex = "40";
   box.innerHTML = `<div class="modal center" style="text-align:center"><h2>마을NOTE가 업데이트되었어요</h2>
