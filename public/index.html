@@ -907,7 +907,7 @@ function viewCheck() {
     </div>
     ${canAllMeet() ? `<div class="gmrow">${gm ? `<button class="gmbtn on" data-act="special" data-t="">${specialOf(S.date)} 해제</button>` : `<span>주일 지정</span>${SPECIALS.map(t => `<button class="gmbtn" data-act="special" data-t="${t}">${t}</button>`).join("")}`}</div>` : ""}
     ${cs.length > 1 ? `<label class="lbl" style="margin-top:14px">공동체</label>${commChips(cs, c => `<button class="chip comm ${c === S.comm ? "on" : ""} ${todoC(c) ? "todo" : ""}" data-act="comm" data-c="${esc(c)}">${esc(commLabel(c))}</button>`)}` : ""}
-    ${vs.length > 1 || (S.comm === "" && cs.length > 1) ? `<label class="lbl" style="margin-top:14px">마을</label><div class="chips">${vs.map(v => `<button class="chip ${v.village === S.village ? "on" : ""} ${todoV(v) ? "todo" : ""}" data-act="village" data-v="${esc(v.village)}">${esc(v.village)}</button>`).join("")}</div>` : ""}
+    ${vs.length > 1 || (S.comm === "" && cs.length > 1) ? `<label class="lbl" style="margin-top:14px">마을</label><div class="chips ${vs.length >= 3 && vs.length <= 5 ? "onerow" : ""}">${vs.map(v => `<button class="chip ${v.village === S.village ? "on" : ""} ${todoV(v) ? "todo" : ""}" data-act="village" data-v="${esc(v.village)}">${esc(v.village)}</button>`).join("")}</div>` : ""}
     ${sum}
   </div>`;
   const spT = specialOf(S.date);
