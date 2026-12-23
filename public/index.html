@@ -291,6 +291,11 @@
   .btn.danger{color:var(--red);border-color:var(--red-soft)}
   .praybtn{width:100%;margin:0 0 12px;border:1px solid var(--line);background:var(--card);border-radius:16px;padding:16px;font-weight:700;font-size:16px;color:var(--ink)}
   .praybtn:active{background:var(--green-soft)}
+  .cseg{display:inline-flex;gap:2px;background:#f1ede4;border-radius:999px;padding:2px;margin:0 0 10px}
+  .cseg button{border:0;background:none;padding:4px 12px;border-radius:999px;font-weight:700;font-size:12.5px;color:var(--muted);line-height:1.4}
+  .cseg button.on{background:#fff;color:var(--green);box-shadow:0 1px 2px rgba(0,0,0,.08)}
+  .gmtabs{flex-basis:100%;width:100%;text-align:left}
+  .cseg + .pwrow,.pwclosed + .pwrow{border-top:0;padding-top:4px}
   .pwrow{padding:12px 0;border-top:1px solid var(--line)}
   .pwrow:first-of-type{border-top:0;padding-top:4px}
   .pwh{display:flex;align-items:center;gap:8px}
@@ -942,7 +947,8 @@ function viewCheck() {
   // [출석 | 기도제목] 탭: 기도제목을 쓸 수 있는 마을(내가 체크하는 마을)에서만
   const canPray = !admin && (S.editable || []).includes(vkey(S.comm, S.village));
   const csub = canPray && S.csub === "pray" ? "pray" : "att";
-  const ctabs = canPray ? `<nav class="subtabs"><button class="${csub === "att" ? "on" : ""}" data-act="csub" data-s="att">출석</button><button class="${csub === "pray" ? "on" : ""}" data-act="csub" data-s="pray">기도제목${S.pDirty ? " •" : ""}</button></nav>` : "";
+  // 탭은 흰 카드 맨 위에 작게 (위쪽 초록 영역이 아니라)
+  S.ctabs = canPray ? `<div class="cseg"><button class="${csub === "att" ? "on" : ""}" data-act="csub" data-s="att">출석</button><button class="${csub === "pray" ? "on" : ""}" data-act="csub" data-s="pray">기도제목${S.pDirty ? " •" : ""}</button></div>` : "";
   const hero = (sum) => `
   <div class="hero">${noticePeek()}
     <div class="datebar">
@@ -953,13 +959,12 @@ function viewCheck() {
     ${canAllMeet() ? `<div class="gmrow">${gm ? `<button class="gmbtn on" data-act="special" data-t="">${specialOf(S.date)} 해제</button>` : `<span>주일 지정</span>${SPECIALS.map(t => `<button class="gmbtn" data-act="special" data-t="${t}">${t}</button>`).join("")}`}</div>` : ""}
     ${cs.length > 1 ? `<label class="lbl" style="margin-top:14px">공동체</label>${commChips(cs, c => `<button class="chip comm ${c === S.comm ? "on" : ""} ${todoC(c) ? "todo" : ""}" data-act="comm" data-c="${esc(c)}">${esc(commLabel(c))}</button>`)}` : ""}
     ${vs.length > 1 || (S.comm === "" && cs.length > 1) ? `<label class="lbl" style="margin-top:14px">마을</label><div class="chips ${vs.length >= 3 && vs.length <= 5 ? "onerow" : ""}">${vs.map(v => `<button class="chip ${v.village === S.village ? "on" : ""} ${todoV(v) ? "todo" : ""}" data-act="village" data-v="${esc(v.village)}">${esc(v.village)}</button>`).join("")}</div>` : ""}
-    ${ctabs}
     ${sum}
   </div>`;
   if (csub === "pray") return viewPrayWrite(hero);
   const spT = specialOf(S.date);
   if (gm) return hero(`<div class="gmhero"><b>${spT === "프리데이" ? "프리데이" : "전체모임 주일"}</b><p>${dLabel(S.date)} 주일은 ${spT}${spT === "프리데이" ? "라 청년교구 모임이 없어서" : "이라"}<br>마을 출석체크를 하지 않아요.</p></div>`)
-    + `<section class="card sheet gmcard ${spCls(spT)}"><b>${spMsg(spT)}</b>${canAllMeet() ? `<p class="muted small">위의 [${spT} 해제]를 누르면 다시 출석체크할 수 있어요.</p>` : ""}</section>`;
+    + `<section class="card sheet gmcard ${spCls(spT)}">${S.ctabs ? `<div class="gmtabs">${S.ctabs}</div>` : ""}<b>${spMsg(spT)}</b>${canAllMeet() ? `<p class="muted small">위의 [${spT} 해제]를 누르면 다시 출석체크할 수 있어요.</p>` : ""}</section>`;
   if (S.loadingWeek || !S.week || !S.draft) return hero(`<div class="ring"><div class="c"><div>…</div></div><div><b>${esc(S.village || "")}</b><p>불러오는 중…</p></div></div>`)
     + `<section class="card sheet center"><span class="spin"></span>불러오는 중…</section>`;
   const mem = S.week.members, st = S.draft.status, ro = !S.week.editable;
@@ -968,7 +973,7 @@ function viewCheck() {
   const CK = `<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>`, XX = `<svg viewBox="0 0 24 24"><path d="M7 7l10 10M17 7L7 17"/></svg>`;
   return hero(`<div class="ring"><div class="c" style="--pct:${pct}%"><div>${pct}%</div></div>
       <div><b>${esc(S.village)} ${p} / ${mem.length}${mem.some(m => !S.week.status[m.id]) ? `<i class="rdot" title="체크 안 된 마을원이 있어요"></i>` : ""}</b><p>출석 ${p} · 결석 ${a} · 미체크 ${mem.length - p - a}</p><p>${esc(commLabel(S.comm))} · 재적 ${mem.length}명</p></div></div>`) + `
-  <section class="card sheet">
+  <section class="card sheet">${S.ctabs}
     <div class="shead"><b>마을원</b>${ro ? `<span class="badge">확인 전용</span>` : `<span>${S.user.role === "관리자" && mem.length ? `<button class="link${S.rmMode ? " rmon" : ""}" data-act="rmMode">${S.rmMode ? "완료" : "마을원 해제"}</button>` : ""}${S.rmMode ? "" : `<button class="link" data-act="allP" ${mem.length ? "" : "disabled"}>모두 출석</button>`}</span>`}</div>
     <div>${mem.length ? mem.map((m, i) => { const s = st[m.id] || ""; return `
       <div class="mrow s-${s}"><button class="mname" data-act="tap" data-i="${i}" ${ro ? "disabled" : ""}><span>${esc(m.name)}${dupName(mem, m) && m.birth ? ` <small>${esc(m.birth.slice(-2))}</small>` : ""}${m.bday && +m.bday.slice(0, 2) === monthOf(S.date) ? ` <span class="cake" title="${+m.bday.slice(0, 2)}월 ${+m.bday.slice(3, 5)}일 생일">${CAKE}<em>${+m.bday.slice(0, 2)}/${+m.bday.slice(3, 5)}</em></span>` : ""}${longTag(s === "A" ? (m.streak || 0) + 1 : s === "P" ? 0 : m.streak || 0)}</span></button>
@@ -991,10 +996,10 @@ function viewPrayWrite(hero) {
   const n = mem ? mem.filter(m => pwText(pw, m.id).trim()).length : 0;
   const sum = `<div class="ring"><div class="c" style="--pct:${mem && mem.length ? Math.round(n / mem.length * 100) : 0}%"><div>${n}</div></div>
     <div><b>${esc(S.village || "")} 기도제목</b><p>${mem ? `${mem.length}명 중 ${n}명 작성` : "불러오는 중…"}</p><p>${closed ? "작성 기간이 지났어요" : "제출해야 목사님과 공동체리더가 볼 수 있어요"}</p></div></div>`;
-  if (!mem || pw.loading) return hero(sum) + `<section class="card sheet center"><span class="spin"></span>불러오는 중…</section>`;
-  if (!mem.length) return hero(sum) + `<section class="card sheet"><p class="muted small">마을원이 없어요.</p></section>`;
+  if (!mem || pw.loading) return hero(sum) + `<section class="card sheet">${S.ctabs}<div class="center"><span class="spin"></span>불러오는 중…</div></section>`;
+  if (!mem.length) return hero(sum) + `<section class="card sheet">${S.ctabs}<p class="muted small">마을원이 없어요.</p></section>`;
   return hero(sum) + `
-  <section class="card sheet pwrite">
+  <section class="card sheet pwrite">${S.ctabs}
     ${closed ? `<p class="pwclosed">일주일이 지나서 이 주일 기도제목은 작성·수정할 수 없어요.</p>` : ""}
     ${mem.map((m, i) => {
       const t = pwText(pw, m.id).trim(), draft = m.id in pw.drafts && (pw.drafts[m.id] || "").trim() !== (pw.items[m.id] || "").trim();
