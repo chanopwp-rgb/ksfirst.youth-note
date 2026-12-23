@@ -1522,7 +1522,7 @@ function resetYearData(token, p) {
  * 보기: 목사(전체) · 공동체리더(자기 공동체 마을) · 마을리더(자기 마을) — 관리자는 탭만 보이고 내용은 못 본다 / 마을리더는 출석체크 화면에서 자기 마을 것만 쓰고 고친다.
  */
 const PRAYER_FILE = '청년교구 기도제목 (비공개)';
-const PRAYER_HEAD = ['날짜', '공동체', '마을', '청년ID', '이름', '기도제목', '작성자', '작성시각'];
+const PRAYER_HEAD = ['날짜', '공동체', '마을', '청년ID', '이름', '기도제목', '작성자', '작성시각', '목사님만'];   // 목사님만: Y면 공동체리더에게 안 보임
 function prayerSheet_() {
   if (MEMO_.prayerSh) return MEMO_.prayerSh;
   const props = PropertiesService.getScriptProperties();
@@ -1559,7 +1559,7 @@ function prayerRows_(date) {
   const sh = prayerSheet_();
   if (sh.getLastRow() < 2) return [];
   return sh.getRange(2, 1, sh.getLastRow() - 1, PRAYER_HEAD.length).getValues()
-    .map((r, i) => ({ date: dateStr_(r[0]), comm: str_(r[1]), village: str_(r[2]), id: str_(r[3]), name: str_(r[4]), text: String(r[5] == null ? '' : r[5]), by: str_(r[6]), at: r[7] instanceof Date ? Utilities.formatDate(r[7], TZ, 'yyyy-MM-dd HH:mm:ss') : str_(r[7]), row: i + 2 }))
+    .map((r, i) => ({ date: dateStr_(r[0]), comm: str_(r[1]), village: str_(r[2]), id: str_(r[3]), name: str_(r[4]), text: String(r[5] == null ? '' : r[5]), by: str_(r[6]), at: r[7] instanceof Date ? Utilities.formatDate(r[7], TZ, 'yyyy-MM-dd HH:mm:ss') : str_(r[7]), po: str_(r[8]) === 'Y', row: i + 2 }))
     .filter(r => r.date === date);
 }
 
@@ -1579,7 +1579,7 @@ function markPrayerSeen(token, date, comm, village, at) {
 }
 
 /* 임시저장: [완료]를 누르면 여기에만 저장되고, [제출하기]를 눌러야 기도제목 시트로 옮겨져 목사님·공동체리더가 볼 수 있다 */
-const DRAFT_HEAD = ['날짜', '공동체', '마을', '청년ID', '기도제목', '저장자', '저장시각'];
+const DRAFT_HEAD = ['날짜', '공동체', '마을', '청년ID', '기도제목', '저장자', '저장시각', '목사님만'];
 function prayerDraftSheet_() {
   if (MEMO_.draftSh) return MEMO_.draftSh;
   const ss = prayerSheet_().getParent();
@@ -1595,7 +1595,7 @@ function draftRows_(date, comm, village) {
   const sh = prayerDraftSheet_();
   if (sh.getLastRow() < 2) return [];
   return sh.getRange(2, 1, sh.getLastRow() - 1, DRAFT_HEAD.length).getValues()
-    .map((r, i) => ({ date: dateStr_(r[0]), comm: str_(r[1]), village: str_(r[2]), id: str_(r[3]), text: String(r[4] == null ? '' : r[4]), row: i + 2 }))
+    .map((r, i) => ({ date: dateStr_(r[0]), comm: str_(r[1]), village: str_(r[2]), id: str_(r[3]), text: String(r[4] == null ? '' : r[4]), po: str_(r[7]) === 'Y', row: i + 2 }))
     .filter(r => r.date === date && r.comm === comm && r.village === village);
 }
 function prayerWriteCheck_(a, date, comm, village) {
@@ -1609,10 +1609,10 @@ function getPrayers(token, date, comm, village) {
   const a = auth_(token);
   comm = str_(comm); village = str_(village);
   prayerWriteCheck_(a, date, comm, village);
-  const items = {}, drafts = {}; let at = '', by = '';
-  prayerRows_(date).filter(r => r.comm === comm && r.village === village).forEach(r => { items[r.id] = r.text; if (r.at > at) { at = r.at; by = r.by; } });
-  draftRows_(date, comm, village).forEach(r => { drafts[r.id] = r.text; });
-  return { items, drafts, at, by };
+  const items = {}, drafts = {}, itemsPo = {}, draftsPo = {}; let at = '', by = '';
+  prayerRows_(date).filter(r => r.comm === comm && r.village === village).forEach(r => { items[r.id] = r.text; if (r.po) itemsPo[r.id] = true; if (r.at > at) { at = r.at; by = r.by; } });
+  draftRows_(date, comm, village).forEach(r => { drafts[r.id] = r.text; if (r.po) draftsPo[r.id] = true; });
+  return { items, drafts, itemsPo, draftsPo, at, by };
 }
 
 /** [완료]: 한 사람 기도제목을 임시저장 (아직 목사님·공동체리더에게는 안 보임) */
@@ -1627,7 +1627,8 @@ function savePrayerDraft(token, p) {
   return withLock_(() => {
     const sh = prayerDraftSheet_(), now = Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd HH:mm:ss');
     const cur = draftRows_(date, comm, village).find(r => r.id === id);
-    const row = [date, comm, village, id, text, a.name, now];
+    const row = [date, comm, village, id, text, a.name, now, p.pastorOnly ? 'Y' : ''];
+    addHeader_(sh, 8, '목사님만');
     if (cur) sh.getRange(cur.row, 1, 1, DRAFT_HEAD.length).setNumberFormat('@').setValues([row]);
     else sh.getRange(sh.getLastRow() + 1, 1, 1, DRAFT_HEAD.length).setNumberFormat('@').setValues([row]);
     return true;
@@ -1642,11 +1643,11 @@ function submitPrayers(token, p) {
   if (prayerClosed_(date)) throw new Error('일주일이 지나서 이 주일 기도제목은 작성·수정할 수 없어요.');
   if (allMeet_()[date] === '프리데이') throw new Error('프리데이에는 기도제목을 작성하지 않아요.');
   return withLock_(() => {
-    const items = {};
-    prayerRows_(date).filter(r => r.comm === comm && r.village === village).forEach(r => { items[r.id] = r.text; });
+    const items = {}, po = {};
+    prayerRows_(date).filter(r => r.comm === comm && r.village === village).forEach(r => { items[r.id] = r.text; po[r.id] = r.po; });
     const drafts = draftRows_(date, comm, village);
-    drafts.forEach(r => { items[r.id] = r.text; });
-    const n = writePrayers_(a, date, comm, village, items);
+    drafts.forEach(r => { items[r.id] = r.text; po[r.id] = r.po; });
+    const n = writePrayers_(a, date, comm, village, items, po);
     const dsh = prayerDraftSheet_();
     drafts.map(r => r.row).sort((x, y) => y - x).forEach(r => dsh.deleteRow(r));
     return n;
@@ -1660,15 +1661,17 @@ function savePrayers(token, p) {
   prayerWriteCheck_(a, date, comm, village);
   if (prayerClosed_(date)) throw new Error('일주일이 지나서 이 주일 기도제목은 작성·수정할 수 없어요.');
   if (allMeet_()[date] === '프리데이') throw new Error('프리데이에는 기도제목을 작성하지 않아요.');
-  return withLock_(() => writePrayers_(a, date, comm, village, p.items || {}));
+  return withLock_(() => { const po = {}; prayerRows_(date).filter(r => r.comm === comm && r.village === village).forEach(r => { po[r.id] = r.po; }); return writePrayers_(a, date, comm, village, p.items || {}, po); });
 }
-function writePrayers_(a, date, comm, village, items) {
+function writePrayers_(a, date, comm, village, items, po) {
   const ym = youthMap_(), sh = prayerSheet_();
+  po = po || {};
+  addHeader_(sh, 9, '목사님만');
   prayerRows_(date).filter(r => r.comm === comm && r.village === village).map(r => r.row).sort((x, y) => y - x).forEach(r => sh.deleteRow(r));
   const now = Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd HH:mm:ss');
   const rows = Object.keys(items).map(id => [str_(id), String(items[id] == null ? '' : items[id]).trim().slice(0, 1000)])
     .filter(x => x[0] && x[1])
-    .map(([id, text]) => [date, comm, village, id, (ym[id] && ym[id].name) || '', text, a.name, now]);
+    .map(([id, text]) => [date, comm, village, id, (ym[id] && ym[id].name) || '', text, a.name, now, po[id] ? 'Y' : '']);
   if (rows.length) {
     const start = sh.getLastRow() + 1;
     sh.getRange(start, 1, rows.length, PRAYER_HEAD.length).setNumberFormat('@').setValues(rows);
@@ -1689,6 +1692,7 @@ function hasNewPrayers(token) {
   return sh.getRange(2, 1, sh.getLastRow() - 1, PRAYER_HEAD.length).getValues().some(r => {
     const date = dateStr_(r[0]); if (!date || date < cut) return false;
     const comm = str_(r[1]), village = str_(r[2]); if (!allowed[vkey_(comm, village)]) return false;
+    if (a.role === ROLE.COMM && str_(r[8]) === 'Y') return false;
     const at = r[7] instanceof Date ? Utilities.formatDate(r[7], TZ, 'yyyy-MM-dd HH:mm:ss') : str_(r[7]);
     return !!at && !(seen[seenKey_(date, comm, village)] >= at);
   });
@@ -1704,9 +1708,10 @@ function listPrayers(token, date) {
   vs.forEach(x => allowed[vkey_(x.comm, x.village)] = 1);
   const ym = youthMap_(), by = {}, last = {}, seen = prayerSeen_(a), order = {};
   mems.forEach((m, i) => { const k = vkey_(m.comm, m.village) + '|' + m.id; if (!(k in order)) order[k] = i; });   // 출석체크와 같은 순서 (마을원 시트 순서)
-  prayerRows_(date).filter(r => allowed[vkey_(r.comm, r.village)]).forEach(r => {
+  const hidePo = a.role === ROLE.COMM;   // '목사님만'으로 표시한 기도제목은 공동체리더에게 안 보임
+  prayerRows_(date).filter(r => allowed[vkey_(r.comm, r.village)] && !(hidePo && r.po)).forEach(r => {
     const k = vkey_(r.comm, r.village);
-    (by[k] = by[k] || []).push({ id: r.id, name: (ym[r.id] && ym[r.id].name) || r.name, text: r.text, by: r.by });
+    (by[k] = by[k] || []).push({ id: r.id, name: (ym[r.id] && ym[r.id].name) || r.name, text: r.text, by: r.by, pastorOnly: r.po });
     if (!last[k] || r.at > last[k]) last[k] = r.at;
   });
   return vs.map(x => { const k = vkey_(x.comm, x.village), at = last[k] || '';
