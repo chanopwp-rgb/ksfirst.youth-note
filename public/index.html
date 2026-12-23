@@ -1413,7 +1413,7 @@ const fmtPhone = p => { p = String(p || ""); return /^01\d{9}$/.test(p) ? p.repl
 function youthRow(y) {
   const bd = bdHTML(y.bday);
     const i = (S.youth && S.youth.items || []).indexOf(y);
-  return `<div class="yrow${canEditYouth() ? " tap" : ""}" ${canEditYouth() ? `data-act="editYouth" data-i="${i}"` : ""}><div><b>${esc(y.name)}</b>${metaLine(y.type, [y.gender, y.birth, bd, fmtPhone(y.phone), y.note].filter(Boolean))}${courseHTML(y.course)}</div>${y.where.length ? `<span class="badge in">${esc(y.where.join(", "))}</span>` : `<span class="badge free">미배정</span>`}</div>`;
+  return `<div class="yrow${canEditYouth() ? " tap" : ""}" ${canEditYouth() ? `data-act="editYouth" data-i="${i}"` : ""}><div><b>${esc(y.name)}</b>${metaLine(y.type, [y.gender, y.birth, bd].filter(Boolean))}${y.phone || y.note ? `<div class="meta">${esc([fmtPhone(y.phone), y.note].filter(Boolean).join(" · "))}</div>` : ""}${courseHTML(y.course)}</div>${y.where.length ? `<span class="badge in">${esc(y.where.join(", "))}</span>` : `<span class="badge free">미배정</span>`}</div>`;
 }
 function renderYouthList() {
   const box = $("#ylist"); if (!box) return;
