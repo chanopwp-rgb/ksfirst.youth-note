@@ -52,7 +52,7 @@
   .chip{flex:none;border:1px solid var(--line);background:#fff;border-radius:999px;padding:8px 14px;font-weight:700;font-size:14px;position:relative}
   .chip.on{background:var(--green);border-color:var(--green);color:#fff}
   .chip.comm.on{background:var(--ink);border-color:var(--ink)}
-  .chip.todo::after{content:"";position:absolute;top:2px;right:2px;width:9px;height:9px;border-radius:50%;background:#e03e2d;box-shadow:0 0 0 2px #fff}
+  .chip.todo::after{content:"!";position:absolute;top:-6px;right:-4px;width:17px;height:17px;border-radius:50%;background:#e03e2d;color:#fff;font-size:11px;font-weight:900;line-height:17px;text-align:center;letter-spacing:0;box-shadow:0 0 0 2px #fff}   /* 아직 출석체크 안 한 곳 */
   .rdot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#e03e2d;vertical-align:middle;margin-left:6px}
   .ghead{display:flex;justify-content:space-between;align-items:center;gap:12px}
   .score{font-size:30px;font-weight:800;color:var(--green);letter-spacing:-.03em}
@@ -174,7 +174,7 @@
   .mname>span .cake em{line-height:1.3}
   .addbtn{width:100%;margin-top:12px;border:1.5px dashed var(--line);background:#fff;border-radius:12px;padding:12px;font-weight:700;color:var(--green)}
   nav.tabs button{position:relative}
-  nav.tabs .new::after{content:"";position:absolute;top:4px;right:calc(50% - 17px);width:8px;height:8px;border-radius:50%;background:#2f6fdb;box-shadow:0 0 0 2px #fff}
+  nav.tabs .new::after{content:"N";position:absolute;top:1px;right:calc(50% - 22px);width:15px;height:15px;border-radius:50%;background:#2f6fdb;color:#fff;font-size:9px;font-weight:800;line-height:15px;text-align:center;box-shadow:0 0 0 2px #fff}
   .peek{display:flex;align-items:center;gap:10px;width:100%;text-align:left;border:0;background:var(--gold-soft);color:#6b4d12;border-radius:14px;padding:12px 14px;margin-bottom:12px;font-size:14px}
   .peek b{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .peek span{font-size:12px;opacity:.8;white-space:nowrap}
@@ -200,7 +200,7 @@
   .notice .nlk svg{width:13px;height:13px;fill:currentColor}
   .notice .chev{flex:none;font-size:22px;line-height:1;color:var(--muted);transition:transform .2s}
   .notice.opened .chev{transform:rotate(90deg)}
-  .udot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#2f6fdb;margin-right:7px;vertical-align:middle;position:relative;top:-2px}
+  .udot{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:50%;background:#2f6fdb;color:#fff;font-size:11px;font-weight:800;font-style:normal;line-height:1;margin-right:7px;vertical-align:middle;position:relative;top:-2px}
   .notice.unread{cursor:pointer}
   .notice.pin{border:1.5px solid var(--gold)}
   .tagrow{display:flex;gap:6px;align-items:center}
@@ -1661,7 +1661,7 @@ function redrawNotice(n, pop) {
 /** 일반 공지는 제목만 보이고(접힘), 누르면 그 자리에서 펼쳐진다. 고정 공지는 항상 펼침 */
 function noticeCard(n) {
   const tgt = n.target === "전체" ? "전체 공지" : n.target, date = n.at.slice(5).replace("-", "/");
-  const udot = n.unread ? `<i class="udot" aria-label="읽지 않음"></i>` : "";
+  const udot = n.unread ? `<i class="udot" aria-label="읽지 않음">N</i>` : "";
   if (!n.pinned && !S.expNotices[n.id]) return `
   <article class="card notice fold ${n.unread ? "unread" : ""}" data-nid="${esc(n.id)}">
     <div class="nhead" role="button" tabindex="0" data-act="expNotice" data-id="${esc(n.id)}" aria-expanded="false">
