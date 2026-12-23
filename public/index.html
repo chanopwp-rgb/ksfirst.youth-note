@@ -1707,7 +1707,7 @@ function noticeCard(n) {
   <article class="card notice fold ${n.unread ? "unread" : ""}" data-nid="${esc(n.id)}">
     <div class="nhead" role="button" tabindex="0" data-act="expNotice" data-id="${esc(n.id)}" aria-expanded="false">
       <div class="nmain"><h3>${udot}${esc(n.title)}</h3>
-        <div class="nsub"><span class="ntg ${n.target === "전체" ? "in" : ""}">${esc(tgt)}</span><span>${esc(n.author)} · ${esc(date)}${n.editedAt ? " · 수정됨" : ""}</span>${n.likes ? `<span class="nlk">${HEART_ICON}${n.likes}</span>` : ""}</div></div>
+        <div class="nsub"><span class="ntg ${n.target === "전체" ? "in" : ""}">${esc(tgt)}</span><span>${esc(n.author)} · ${esc(date)}${n.editedAt ? " (수정됨)" : ""}</span>${n.likes ? `<span class="nlk">${HEART_ICON}${n.likes}</span>` : ""}</div></div>
       <span class="chev" aria-hidden="true">›</span>
     </div>
   </article>`;
@@ -1721,7 +1721,7 @@ function noticeCard(n) {
     ${n.body ? (open ? `<div class="body">${linkify(n.body)}</div>` : `<div class="body ${S.openNotices[n.id] ? "" : "clamp"}" data-body="${esc(n.id)}">${linkify(n.body)}</div>
     <button class="more ${S.openNotices[n.id] ? "show" : ""}" data-act="toggleNotice" data-id="${esc(n.id)}">${S.openNotices[n.id] ? "접기 ▲" : "펼치기 ▼"}</button>`) : ""}
     <div class="likerow"><button class="like ${n.liked ? "on" : ""}" data-act="likeNotice" data-id="${esc(n.id)}" aria-pressed="${n.liked ? "true" : "false"}" aria-label="하트">${HEART_ICON}${n.likes ? `<span>${n.likes}</span>` : ""}</button>${likersHTML(n)}</div>
-    <div class="meta"><span>${esc(n.author)} · ${esc(date)}${n.editedAt ? ` · <span class="edited">${esc(n.editedAt.slice(5, 16).replace("-", "/"))} 수정</span>` : ""}</span><span class="acts"><button class="copy" data-act="copyNotice" data-id="${esc(n.id)}" aria-label="공지 복사" title="복사">${COPY_ICON}</button>${n.canEdit ? `<button data-act="editNotice" data-id="${esc(n.id)}">수정</button><button data-act="delNotice" data-id="${esc(n.id)}">삭제</button>` : ""}</span></div>
+    <div class="meta"><span>${esc(n.author)} · ${esc(date)}${n.editedAt ? ` <span class="edited">(${esc(n.editedAt.slice(5, 16).replace("-", "/"))} 수정)</span>` : ""}</span><span class="acts"><button class="copy" data-act="copyNotice" data-id="${esc(n.id)}" aria-label="공지 복사" title="복사">${COPY_ICON}</button>${n.canEdit ? `<button data-act="editNotice" data-id="${esc(n.id)}">수정</button><button data-act="delNotice" data-id="${esc(n.id)}">삭제</button>` : ""}</span></div>
   </article>`;
 }
 function expNotice(id) {
