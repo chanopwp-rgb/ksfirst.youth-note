@@ -302,6 +302,7 @@
   .pwrow{padding:12px 0;border-top:1px solid var(--line)}
   .pwrow:first-of-type{border-top:0;padding-top:4px}
   .pwh{display:flex;align-items:center;gap:8px}
+  .prow.hid .ptext{color:var(--muted);font-size:14px}
   .potag{font-size:11px;font-weight:700;color:var(--muted);background:#f1ede4;border-radius:999px;padding:2px 8px;white-space:nowrap}
   .pocheck{display:flex;align-items:flex-start;gap:10px;margin-top:12px;padding:11px 12px;border:1px solid var(--line);border-radius:12px;cursor:pointer}
   .pocheck input{width:20px;height:20px;margin:1px 0 0;flex:none;accent-color:var(--green)}
@@ -2393,7 +2394,7 @@ async function loadPrayers(force) {
     box.innerHTML = shown.map(c => list.filter(v => v.comm === c).map(v => { const k = vkey(v.comm, v.village), open = !!S.pOpen[k]; return `
       <section class="card pcard">
         <button class="phead" data-act="ptoggle" data-k="${esc(k)}" aria-expanded="${open}"><div><h2>${esc(v.village)}${v.isNew || v.justSeen ? `<span class="newtag">N</span>` : ""}</h2><p class="muted small">${shown.length === 1 && groups.length > 1 ? "" : esc(commLabel(v.comm)) + " · "}${v.items.length ? `${v.items.length}명 작성` : "아직 없음"}</p></div><span class="chev ${open ? "open" : ""}">⌄</span></button>
-        ${open ? (v.items.length ? `<div class="pgrid">` + v.items.map((y, i) => `<div class="prow"><div class="prow-h"><b class="pnm">${esc(y.name)}${y.pastorOnly ? ` <span class="potag">목사님만</span>` : ""}</b><button class="pcopy" data-act="pcopy" data-k="${esc(k)}" data-i="${i}" aria-label="${esc(y.name)} 기도제목 복사" title="복사">${COPY_ICON}</button></div><div class="ptext">${esc(y.text)}</div></div>`).join("") + `</div>`
+        ${open ? (v.items.length ? `<div class="pgrid">` + v.items.map((y, i) => y.hidden ? `<div class="prow hid"><div class="prow-h"><b class="pnm">${esc(y.name)}</b></div><div class="ptext">이번 기도제목은 목사님만 확인할 수 있어요.</div></div>` : `<div class="prow"><div class="prow-h"><b class="pnm">${esc(y.name)}${y.pastorOnly ? ` <span class="potag">목사님만</span>` : ""}</b><button class="pcopy" data-act="pcopy" data-k="${esc(k)}" data-i="${i}" aria-label="${esc(y.name)} 기도제목 복사" title="복사">${COPY_ICON}</button></div><div class="ptext">${esc(y.text)}</div></div>`).join("") + `</div>`
           + `<button class="pcopyall" data-act="pcopy" data-k="${esc(k)}">${COPY_ICON}<span>${esc(v.village)} 기도제목 전체 복사</span></button>` : `<p class="muted small" style="padding:10px 0 0">아직 적힌 기도제목이 없어요.</p>`) : ""}
       </section>`; }).join("")).join("");
     if (box.firstElementChild) box.firstElementChild.classList.add("lift");
@@ -2579,7 +2580,7 @@ document.addEventListener("click", e => {
     case "pcopy": {
       const v = S.prayers && (S.prayers[S.pDate] || []).find(x => vkey(x.comm, x.village) === b.dataset.k); if (!v) break;
       const one = b.dataset.i != null ? v.items[+b.dataset.i] : null;
-      const text = one ? `${one.name}\n${one.text}` : `${dLabel(S.pDate)} ${v.village} 기도제목\n\n` + v.items.map(y => `${y.name}\n${y.text}`).join("\n\n");
+      const text = one ? `${one.name}\n${one.text}` : `${dLabel(S.pDate)} ${v.village} 기도제목\n\n` + v.items.filter(y => !y.hidden).map(y => `${y.name}\n${y.text}`).join("\n\n");
       copyText(text).then(ok => toast(ok ? (one ? `${one.name} 기도제목을 복사했어요` : `${v.village} 기도제목을 복사했어요`) : "복사하지 못했어요. 내용을 길게 눌러 복사해 주세요."));
       break; }
     case "ptoggle": {
