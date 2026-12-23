@@ -1066,6 +1066,8 @@ async function openVillageYouth(comm, village) {
     ? `<div class="tablewrap" style="margin-top:12px"><table class="ytable"><thead><tr><th>이름</th><th>${m}월 출석</th><th>${YEAR}년 출석률</th></tr></thead><tbody>${rows}</tbody></table></div>`
     : `<p class="muted small" style="padding:14px 0">마을원이 없어요.</p>`);
 }
+/** 현황 마을 상세: 마을리더(마을부리더 포함)는 펼친 게 기본, 나머지는 접힌 게 기본 */
+const sOpenOf = k => { const o = (S.sOpen || {})[k]; return o === undefined ? (S.user && S.user.role === "마을리더") : o; };
 function viewStats() {
   const m = S.statMonth;
   const months = `<div class="months">${Array.from({ length: 12 }, (_, i) => `<button class="${m === i + 1 ? "on" : ""}" data-act="month" data-m="${i + 1}">${i + 1}월</button>`).join("")}</div>`;
@@ -1095,7 +1097,7 @@ function viewStats() {
       let p = 0, t = 0;
       dates.forEach(d => { if (gmd(d)) return; const x = get(d, c, v.village); if (x) { p += x.present; t += x.total; } });
       GP += p; GT += t;
-      const r = pct(p, t), k = vkey(c, v.village), open = !!S.sOpen[k];
+      const r = pct(p, t), k = vkey(c, v.village), open = sOpenOf(k);
       return `<div class="srow ${open ? "open" : ""}">
         <button class="shit" data-act="sopen" data-k="${esc(k)}" aria-expanded="${open}">
           <span class="sname">${esc(v.village)}<small>재적 ${memberCount[k] || 0}명</small></span>
@@ -2393,7 +2395,7 @@ document.addEventListener("click", e => {
     case "allP": S.week.members.forEach(m => S.draft.status[m.id] = "P"); S.dirty = true; renderView(); break;
     case "save": save(); break;
     case "month": S.statMonth = +b.dataset.m; renderView(); break;
-    case "sopen": S.sOpen = S.sOpen || {}; S.sOpen[b.dataset.k] = !S.sOpen[b.dataset.k]; renderView(); break;
+    case "sopen": S.sOpen = S.sOpen || {}; S.sOpen[b.dataset.k] = !sOpenOf(b.dataset.k); renderView(); break;
     case "xlsx": exportXlsx(b); break;
     case "openSearch": openSearch(); break;
     case "rmMode": S.rmMode = !S.rmMode; renderView(); break;
