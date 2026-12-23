@@ -1569,40 +1569,100 @@ function markPrayerSeen(token, date, comm, village, at) {
   return withLock_(() => { const s = prayerSeen_(a), k = seenKey_(str_(date), str_(comm), str_(village)); if (!s[k] || s[k] < str_(at)) { s[k] = str_(at); savePrayerSeen_(a, s); } return true; });
 }
 
-/** 출석체크 화면: 그 마을·주일의 마을원별 기도제목 { 청년ID: 내용 } */
-function getPrayers(token, date, comm, village) {
-  const a = auth_(token);
+/* 임시저장: [완료]를 누르면 여기에만 저장되고, [제출하기]를 눌러야 기도제목 시트로 옮겨져 목사님·공동체리더가 볼 수 있다 */
+const DRAFT_HEAD = ['날짜', '공동체', '마을', '청년ID', '기도제목', '저장자', '저장시각'];
+function prayerDraftSheet_() {
+  if (MEMO_.draftSh) return MEMO_.draftSh;
+  const ss = prayerSheet_().getParent();
+  let sh = ss.getSheetByName('임시저장');
+  if (!sh) {
+    sh = ss.insertSheet('임시저장');
+    sh.getRange(1, 1, 1, DRAFT_HEAD.length).setValues([DRAFT_HEAD]).setFontWeight('bold');
+    sh.getRange('A:A').setNumberFormat('@');
+  }
+  return (MEMO_.draftSh = sh);
+}
+function draftRows_(date, comm, village) {
+  const sh = prayerDraftSheet_();
+  if (sh.getLastRow() < 2) return [];
+  return sh.getRange(2, 1, sh.getLastRow() - 1, DRAFT_HEAD.length).getValues()
+    .map((r, i) => ({ date: dateStr_(r[0]), comm: str_(r[1]), village: str_(r[2]), id: str_(r[3]), text: String(r[4] == null ? '' : r[4]), row: i + 2 }))
+    .filter(r => r.date === date && r.comm === comm && r.village === village);
+}
+function prayerWriteCheck_(a, date, comm, village) {
   noAdminPrayer_(a);
-  validDate_(date); comm = str_(comm); village = str_(village);
+  validDate_(date);
   checkEditVillage_(a, comm, village);
-  const out = {};
-  prayerRows_(date).filter(r => r.comm === comm && r.village === village).forEach(r => out[r.id] = r.text);
-  return out;
 }
 
-/** 출석체크 화면: 마을원별 기도제목 저장 (빈 칸은 지움) */
+/** 출석체크 화면 [기도제목] 탭: 제출된 것 { 청년ID: 내용 } + 임시저장한 것 + 마지막 제출 정보 */
+function getPrayers(token, date, comm, village) {
+  const a = auth_(token);
+  comm = str_(comm); village = str_(village);
+  prayerWriteCheck_(a, date, comm, village);
+  const items = {}, drafts = {}; let at = '', by = '';
+  prayerRows_(date).filter(r => r.comm === comm && r.village === village).forEach(r => { items[r.id] = r.text; if (r.at > at) { at = r.at; by = r.by; } });
+  draftRows_(date, comm, village).forEach(r => { drafts[r.id] = r.text; });
+  return { items, drafts, at, by };
+}
+
+/** [완료]: 한 사람 기도제목을 임시저장 (아직 목사님·공동체리더에게는 안 보임) */
+function savePrayerDraft(token, p) {
+  const a = auth_(token);
+  const date = str_(p.date), comm = str_(p.comm), village = str_(p.village), id = str_(p.id);
+  prayerWriteCheck_(a, date, comm, village);
+  if (prayerClosed_(date)) throw new Error('일주일이 지나서 이 주일 기도제목은 작성·수정할 수 없어요.');
+  if (!id) throw new Error('마을원을 찾을 수 없어요.');
+  const text = String(p.text == null ? '' : p.text).trim().slice(0, 1000);
+  return withLock_(() => {
+    const sh = prayerDraftSheet_(), now = Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd HH:mm:ss');
+    const cur = draftRows_(date, comm, village).find(r => r.id === id);
+    const row = [date, comm, village, id, text, a.name, now];
+    if (cur) sh.getRange(cur.row, 1, 1, DRAFT_HEAD.length).setNumberFormat('@').setValues([row]);
+    else sh.getRange(sh.getLastRow() + 1, 1, 1, DRAFT_HEAD.length).setNumberFormat('@').setValues([row]);
+    return true;
+  });
+}
+
+/** [제출하기]: 임시저장한 것을 기도제목 시트에 반영하고 임시저장은 지운다 */
+function submitPrayers(token, p) {
+  const a = auth_(token);
+  const date = str_(p.date), comm = str_(p.comm), village = str_(p.village);
+  prayerWriteCheck_(a, date, comm, village);
+  if (prayerClosed_(date)) throw new Error('일주일이 지나서 이 주일 기도제목은 작성·수정할 수 없어요.');
+  return withLock_(() => {
+    const items = {};
+    prayerRows_(date).filter(r => r.comm === comm && r.village === village).forEach(r => { items[r.id] = r.text; });
+    const drafts = draftRows_(date, comm, village);
+    drafts.forEach(r => { items[r.id] = r.text; });
+    const n = writePrayers_(a, date, comm, village, items);
+    const dsh = prayerDraftSheet_();
+    drafts.map(r => r.row).sort((x, y) => y - x).forEach(r => dsh.deleteRow(r));
+    return n;
+  });
+}
+
+/** 출석체크 화면: 마을원별 기도제목 한 번에 저장 (빈 칸은 지움) — 예전 방식 */
 function savePrayers(token, p) {
   const a = auth_(token);
   const date = str_(p.date), comm = str_(p.comm), village = str_(p.village);
-  noAdminPrayer_(a);
-  validDate_(date);
+  prayerWriteCheck_(a, date, comm, village);
   if (prayerClosed_(date)) throw new Error('일주일이 지나서 이 주일 기도제목은 작성·수정할 수 없어요.');
-  checkEditVillage_(a, comm, village);
-  const ym = youthMap_(), items = p.items || {};
-  return withLock_(() => {
-    const sh = prayerSheet_();
-    prayerRows_(date).filter(r => r.comm === comm && r.village === village).map(r => r.row).sort((x, y) => y - x).forEach(r => sh.deleteRow(r));
-    const now = Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd HH:mm:ss');
-    const rows = Object.keys(items).map(id => [str_(id), String(items[id] == null ? '' : items[id]).trim().slice(0, 1000)])
-      .filter(x => x[0] && x[1])
-      .map(([id, text]) => [date, comm, village, id, (ym[id] && ym[id].name) || '', text, a.name, now]);
-    if (rows.length) {
-      const start = sh.getLastRow() + 1;
-      sh.getRange(start, 1, rows.length, PRAYER_HEAD.length).setNumberFormat('@').setValues(rows);
-    }
-    if (canViewPrayer_(a)) { const s = prayerSeen_(a); s[seenKey_(date, comm, village)] = now; savePrayerSeen_(a, s); }   // 내가 쓴 건 새 글로 안 보이게
-    return rows.length;
-  });
+  return withLock_(() => writePrayers_(a, date, comm, village, p.items || {}));
+}
+function writePrayers_(a, date, comm, village, items) {
+  const ym = youthMap_(), sh = prayerSheet_();
+  prayerRows_(date).filter(r => r.comm === comm && r.village === village).map(r => r.row).sort((x, y) => y - x).forEach(r => sh.deleteRow(r));
+  const now = Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd HH:mm:ss');
+  const rows = Object.keys(items).map(id => [str_(id), String(items[id] == null ? '' : items[id]).trim().slice(0, 1000)])
+    .filter(x => x[0] && x[1])
+    .map(([id, text]) => [date, comm, village, id, (ym[id] && ym[id].name) || '', text, a.name, now]);
+  if (rows.length) {
+    const start = sh.getLastRow() + 1;
+    sh.getRange(start, 1, rows.length, PRAYER_HEAD.length).setNumberFormat('@').setValues(rows);
+  }
+  if (canViewPrayer_(a)) { const s = prayerSeen_(a); s[seenKey_(date, comm, village)] = now; savePrayerSeen_(a, s); }   // 내가 쓴 건 새 글로 안 보이게
+  return rows.length;
 }
 
 /** 아래 [기도제목] 탭의 빨간 점: 최근 2주 안에 내가 아직 안 본 기도제목이 있으면 true */
@@ -1812,7 +1872,7 @@ function exportForCloudflare() {
  * Cloudflare 진입점: 화면 요청은 public/ 의 파일, /api 는 Durable Object로
  * ===================================================================== */
 
-const __API = { addMember, addYouth, adminBackups, adminDataDelete, adminDataGet, adminDataList, adminDataSave, adminDeleteBackup, adminImport, bootstrap, changePassword, deleteAccount, deleteEvent, deleteNotice, deleteSeason, getExport, getPrayers, getStats, getVillageMembers, getVillageYouth, getWeek, getYearInfo, hasNewPrayers, listAccounts, listEvents, listNotices, listPrayers, listYouth, login, logout, logoutAll, markNoticeRead, markPrayerSeen, removeMember, resetYearData, saveAccount, saveEvent, saveNotice, savePrayers, saveSeason, saveWeek, searchYouth, setSpecialSunday, startNewYear, toggleNoticeLike, updateYouth };   // 화면에서 부를 수 있는 서버 함수 (빌드할 때 채워짐)
+const __API = { addMember, addYouth, adminBackups, adminDataDelete, adminDataGet, adminDataList, adminDataSave, adminDeleteBackup, adminImport, bootstrap, changePassword, deleteAccount, deleteEvent, deleteNotice, deleteSeason, getExport, getPrayers, getStats, getVillageMembers, getVillageYouth, getWeek, getYearInfo, hasNewPrayers, listAccounts, listEvents, listNotices, listPrayers, listYouth, login, logout, logoutAll, markNoticeRead, markPrayerSeen, removeMember, resetYearData, saveAccount, saveEvent, saveNotice, savePrayerDraft, savePrayers, saveSeason, saveWeek, searchYouth, setSpecialSunday, startNewYear, submitPrayers, toggleNoticeLike, updateYouth };   // 화면에서 부를 수 있는 서버 함수 (빌드할 때 채워짐)
 const __CHUNK_CHARS = 30000;           // 저장소 한 칸에 넣는 글자 수 (넉넉히 작게)
 
 export class AppDO extends DurableObject {
