@@ -951,7 +951,7 @@ function viewCheck() {
   return hero(`<div class="ring"><div class="c" style="--pct:${pct}%"><div>${pct}%</div></div>
       <div><b>${esc(S.village)} ${p} / ${mem.length}${mem.some(m => !S.week.status[m.id]) ? `<i class="rdot" title="체크 안 된 마을원이 있어요"></i>` : ""}</b><p>출석 ${p} · 결석 ${a} · 미체크 ${mem.length - p - a}</p><p>${esc(commLabel(S.comm))} · 재적 ${mem.length}명</p></div></div>`) + `
   <section class="card sheet">
-    <div class="shead"><b>마을원</b>${ro ? `<span class="badge">보기 전용</span>` : `<span>${S.user.role === "관리자" && mem.length ? `<button class="link${S.rmMode ? " rmon" : ""}" data-act="rmMode">${S.rmMode ? "완료" : "마을원 해제"}</button>` : ""}${S.rmMode ? "" : `<button class="link" data-act="allP" ${mem.length ? "" : "disabled"}>모두 출석</button>`}</span>`}</div>
+    <div class="shead"><b>마을원</b>${ro ? `<span class="badge">확인 전용</span>` : `<span>${S.user.role === "관리자" && mem.length ? `<button class="link${S.rmMode ? " rmon" : ""}" data-act="rmMode">${S.rmMode ? "완료" : "마을원 해제"}</button>` : ""}${S.rmMode ? "" : `<button class="link" data-act="allP" ${mem.length ? "" : "disabled"}>모두 출석</button>`}</span>`}</div>
     <div>${mem.length ? mem.map((m, i) => { const s = st[m.id] || ""; return `
       <div class="mrow s-${s}"><button class="mname" data-act="tap" data-i="${i}" ${ro ? "disabled" : ""}><span>${esc(m.name)}${dupName(mem, m) && m.birth ? ` <small>${esc(m.birth.slice(-2))}</small>` : ""}${m.bday && +m.bday.slice(0, 2) === monthOf(S.date) ? ` <span class="cake" title="${+m.bday.slice(0, 2)}월 ${+m.bday.slice(3, 5)}일 생일">${CAKE}<em>${+m.bday.slice(0, 2)}/${+m.bday.slice(3, 5)}</em></span>` : ""}${longTag(s === "A" ? (m.streak || 0) + 1 : s === "P" ? 0 : m.streak || 0)}</span></button>
         ${S.rmMode && !ro ? `<button class="rmbtn" data-act="rmMem" data-i="${i}">해제</button>` : `<div class="tg"><button class="${s === "P" ? "onP" : ""}" data-act="mark" data-i="${i}" data-s="P" aria-label="출석" title="출석" ${ro ? "disabled" : ""}>${CK}</button><button class="${s === "A" ? "onA" : ""}" data-act="mark" data-i="${i}" data-s="A" aria-label="결석" title="결석" ${ro ? "disabled" : ""}>${XX}</button></div>`}</div>`; }).join("")
@@ -969,7 +969,7 @@ function renderSaveBar() {
   const w = S.week.week;
   let st;
   if (!S.week.editable) {
-    h.innerHTML = `<div class="savebar"><div class="in"><div class="st"><b>보기 전용</b>${w ? `제출됨 · ${esc(w.savedAt.slice(5).replace("-", "/"))} · ${esc(w.savedBy)}` : "아직 체크 전"}</div></div></div>`;
+    h.innerHTML = `<div class="savebar"><div class="in"><div class="st"><b>확인 전용</b>${w ? `제출됨 · ${esc(w.savedAt.slice(5).replace("-", "/"))} · ${esc(w.savedBy)}` : "아직 체크 전"}</div></div></div>`;
     return;
   }
   if (S.dirty) st = `<div class="st dirty"><b>제출하지 않은 변경사항</b>${dLabel(S.date)} · ${esc(S.village)}</div>`;
@@ -2285,10 +2285,10 @@ function openPasswordForm() {
 }
 
 
-/* ---------- pull to refresh (맨 위에서 조금 당긴 채로 잠깐 버티면 새로고침) ---------- */
+/* ---------- pull to refresh (맨 위에서 조금 당긴 채로 잠깐 버틴 뒤 손을 떼면 새로고침) ---------- */
 (function pullToRefresh() {
-  const TH = 50, MAX = 70, HOLD = 700;   // 조금만(TH) 당긴 상태로 잠깐(HOLD ms) 버티면 손을 떼지 않아도 새로고침
-  let y0 = null, x0 = 0, dy = 0, active = false, timer = 0, fired = false;
+  const TH = 50, MAX = 70, HOLD = 700;   // 조금만(TH) 당긴 상태로 잠깐(HOLD ms) 버티면 '놓으면 새로고침' → 손을 떼면 새로고침
+  let y0 = null, x0 = 0, dy = 0, active = false, timer = 0, fired = false, armed = false;
   const ind = document.createElement("div");
   ind.className = "ptr";
   ind.innerHTML = `<span class="ptr-ico">↓</span><span class="ptr-txt">당겨서 새로고침</span>`;
@@ -2296,7 +2296,8 @@ function openPasswordForm() {
   const txt = ind.querySelector(".ptr-txt"), ico = ind.querySelector(".ptr-ico");
   const atTop = () => (document.scrollingElement || document.documentElement).scrollTop <= 1;   // 아이폰은 맨 위에서도 0.3 같은 값이 남을 때가 있음
   const reset = () => { ind.style.transition = ""; ind.style.transform = ""; ind.classList.remove("ready", "loading"); ico.textContent = "↓"; txt.textContent = "당겨서 새로고침"; };
-  const stopTimer = () => { clearTimeout(timer); timer = 0; };
+  const stopTimer = () => { clearTimeout(timer); timer = 0; armed = false; };
+  const arm = () => { timer = 0; armed = true; ind.classList.add("ready"); txt.textContent = "놓으면 새로고침"; };
   const fire = () => {
     if (fired || S.refreshing) return;
     fired = true; stopTimer();
@@ -2310,9 +2311,9 @@ function openPasswordForm() {
     if (fired) return;
     ind.style.transition = "none";
     ind.style.transform = `translateY(${pull + 56}px)`;
+    if (armed) return;                       // 한 번 준비되면 손을 뗄 때까지 유지 (놓으면서 되돌아오는 동안 취소되지 않게)
     if (pull >= TH) {
-      ind.classList.add("ready"); txt.textContent = "잠시 그대로 두세요";
-      if (!timer) timer = setTimeout(fire, HOLD);
+      if (!armed) { txt.textContent = "잠시 그대로 두세요"; if (!timer) timer = setTimeout(arm, HOLD); }
     } else { stopTimer(); ind.classList.remove("ready"); txt.textContent = "당겨서 새로고침"; }
   };
   window.addEventListener("touchstart", e => {
@@ -2337,7 +2338,8 @@ function openPasswordForm() {
   window.addEventListener("touchend", () => {
     if (y0 == null) return;
     y0 = null; active = false;
-    if (!fired) { stopTimer(); reset(); }   // 버티기 전에 손을 떼면 취소
+    if (armed) fire();                       // 충분히 버틴 뒤 손을 떼면 새로고침
+    else if (!fired) { stopTimer(); reset(); }   // 버티기 전에 손을 떼면 취소
   });
   // 내용이 긴 화면(출석체크·현황·청년명단 등): 아이폰은 손가락 신호 대신 화면 자체를 고무줄처럼 늘려 버려서
   // 위 방식이 안 걸린다. 그래서 '맨 위보다 더 끌려 내려간 정도'를 직접 본다.
@@ -2346,6 +2348,7 @@ function openPasswordForm() {
     if (!S.user || S.refreshing || fired || $("#modalHost").innerHTML) { stopTimer(); return; }
     const st = (document.scrollingElement || document.documentElement).scrollTop;
     if (st < -8) show(Math.min(-st, MAX));
+    else if (armed) fire();                  // 화면이 제자리로 돌아오면(손을 뗌) 새로고침
     else { stopTimer(); if (ind.style.transform && !ind.classList.contains("loading") && y0 == null) reset(); }
   }, { passive: true });
 })();
