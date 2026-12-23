@@ -554,6 +554,13 @@ const dShort = d => `${monthOf(d)}/${+d.slice(8, 10)}`;
 const vkey = (c, v) => c + "|" + v;
 const DIRECT = "공동체리더";                                 // 공동체 칸이 빈 마을(병구마을)이 속한 상위 그룹 이름
 const commLabel = c => c || DIRECT;
+/** 공동체 버튼: 첫 줄 '공동체리더'(공동체 칸이 빈 마을), 둘째 줄 나머지 공동체를 한 줄에 똑같은 폭으로 (3개 이하면 그냥 한 줄) */
+const commChips = (cs, btn) => {
+  const top = cs.filter(c => !c), rest = cs.filter(c => c);
+  if (cs.length <= 3) return `<div class="chips">${cs.map(btn).join("")}</div>`;   // 몇 개 안 되면 한 줄로
+  return (top.length ? `<div class="chips">${top.map(btn).join("")}</div>` : "")
+    + (rest.length ? `<div class="chips onerow" ${top.length ? `style="margin-top:8px"` : ""}>${rest.map(btn).join("")}</div>` : "");
+};
 const place = (c, v) => [c, v].filter(Boolean).join(" ");
 /** 오늘과 가장 가까운 주일 (월~수: 지난 주일, 목~토: 다가오는 주일, 2027년 범위 안) */
 // 현황 시작 달: 그 해 전에는 1월, 그 해에는 이번 달, 지난 뒤에는 12월
@@ -898,7 +905,7 @@ function viewCheck() {
       <button data-act="next" ${idx >= SUNDAYS.length - 1 ? "disabled" : ""} aria-label="다음 주"><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 6l6 6-6 6"/></svg></button>
     </div>
     ${canAllMeet() ? `<div class="gmrow">${gm ? `<button class="gmbtn on" data-act="special" data-t="">${specialOf(S.date)} 해제</button>` : `<span>주일 지정</span>${SPECIALS.map(t => `<button class="gmbtn" data-act="special" data-t="${t}">${t}</button>`).join("")}`}</div>` : ""}
-    ${cs.length > 1 ? `<label class="lbl" style="margin-top:14px">공동체</label><div class="chips onerow">${cs.map(c => `<button class="chip comm ${c === S.comm ? "on" : ""} ${todoC(c) ? "todo" : ""}" data-act="comm" data-c="${esc(c)}">${esc(commLabel(c))}</button>`).join("")}</div>` : ""}
+    ${cs.length > 1 ? `<label class="lbl" style="margin-top:14px">공동체</label>${commChips(cs, c => `<button class="chip comm ${c === S.comm ? "on" : ""} ${todoC(c) ? "todo" : ""}" data-act="comm" data-c="${esc(c)}">${esc(commLabel(c))}</button>`)}` : ""}
     ${vs.length > 1 || (S.comm === "" && cs.length > 1) ? `<label class="lbl" style="margin-top:14px">마을</label><div class="chips">${vs.map(v => `<button class="chip ${v.village === S.village ? "on" : ""} ${todoV(v) ? "todo" : ""}" data-act="village" data-v="${esc(v.village)}">${esc(v.village)}</button>`).join("")}</div>` : ""}
     ${sum}
   </div>`;
@@ -2188,7 +2195,7 @@ async function loadPrayers(force) {
       if (viewAll() && groups.length > 1) {
         if (!groups.includes(S.pComm)) { const saved = lsGet("pComm"); S.pComm = groups.includes(saved) ? saved : groups[0]; }
         const label = commLabel;
-        cbox.innerHTML = `<div class="chips onerow" style="margin-top:14px">${groups.map(c => `<button class="chip comm ${c === S.pComm ? "on" : ""} ${list.some(v => v.comm === c && v.isNew) ? "todo" : ""}" data-act="pcomm" data-c="${esc(c)}">${esc(label(c))}</button>`).join("")}</div>`;
+        cbox.innerHTML = `<div style="margin-top:14px">${commChips(groups, c => `<button class="chip comm ${c === S.pComm ? "on" : ""} ${list.some(v => v.comm === c && v.isNew) ? "todo" : ""}" data-act="pcomm" data-c="${esc(c)}">${esc(label(c))}</button>`)}</div>`;
         shown = [S.pComm];
       } else cbox.innerHTML = "";
     }
