@@ -201,6 +201,33 @@
   .notice .nlk svg{width:13px;height:13px;fill:currentColor}
   .notice .chev{flex:none;font-size:22px;line-height:1;color:var(--muted);transition:transform .2s}
   .notice.opened .chev{transform:rotate(90deg)}
+  /* 현황: 공동체별 카드 */
+  .scard{padding:14px 16px 6px}
+  .scard .shead{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:4px}
+  .scard .shead h3{margin:0;font-size:16px;font-weight:800}
+  .scard .shead span{font-size:14px;font-weight:800;color:var(--green)}
+  .srow{border-top:1px solid var(--line)}
+  .srow:first-of-type{border-top:0}
+  .shit{display:grid;grid-template-columns:30% 1fr 46px;align-items:center;gap:10px;width:100%;border:0;background:none;padding:11px 0;text-align:left;color:inherit;cursor:pointer}
+  .sname{font-weight:700;font-size:14.5px;word-break:keep-all;line-height:1.3}
+  .sname small{display:block;font-size:11px;font-weight:500;color:var(--muted);margin-top:1px}
+  .smid{display:flex;flex-direction:column;gap:6px;min-width:0}
+  .sbar{display:block;height:7px;border-radius:99px;background:#eeeae1;overflow:hidden}
+  .sbar i{display:block;height:100%;border-radius:99px;background:var(--green)}
+  .sdots{display:flex;gap:5px}
+  .sd{display:inline-block;width:11px;height:11px;border-radius:50%;flex:none}
+  .sd.hi{background:var(--green)} .sd.mid{background:var(--green);opacity:.5} .sd.lo{background:var(--green);opacity:.25}
+  .sd.no{box-shadow:inset 0 0 0 1.5px #c9c3b6}
+  .sd.gm{width:11px;height:3px;border-radius:2px;background:#c9c3b6;align-self:center;margin:4px 0}
+  .spct{text-align:right;font-weight:800;font-size:15px}
+  .spct.none{color:var(--muted);font-weight:600}
+  .sdetail{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;padding:0 0 8px}
+  .sdetail div{background:#f6f3ec;border-radius:10px;padding:7px 4px;text-align:center}
+  .sdetail small{display:block;font-size:11px;color:var(--muted)}
+  .sdetail b{font-size:15px} .sdetail b span{font-size:11px;color:var(--muted);font-weight:600} .sdetail b.gm,.sdetail b:not(:has(span)){font-size:12px;color:var(--muted)}
+  .slink{display:block;width:100%;border:0;background:none;color:var(--green);font-weight:700;font-size:13px;padding:2px 0 12px;text-align:right}
+  .slegend{display:flex;flex-wrap:wrap;gap:6px 12px;margin-top:12px;font-size:11.5px;color:var(--muted)}
+  .slegend span{display:inline-flex;align-items:center;gap:5px}
   .udot{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:50%;background:#2f6fdb;color:#fff;font-size:11px;font-weight:800;font-style:normal;line-height:1;margin-right:7px;vertical-align:middle;position:relative;top:-2px}
   .notice.unread{cursor:pointer}
   .notice.pin{border:1.5px solid var(--gold)}
@@ -1045,44 +1072,50 @@ function viewStats() {
   if (!S.stats || S.stats.month !== m) { if (!S.statsLoading) loadStats(); return `<section class="card">${months}<div class="center"><span class="spin"></span>불러오는 중…</div></section>`; }
   const { villages, rows, memberCount } = S.stats;
   const dates = SUNDAYS.filter(d => monthOf(d) === m);
-  const spm = S.stats.special || S.special, gmd = d => !!spm[d], gmShort = d => spm[d] === "프리데이" ? "프리" : "전체";
+  const spm = S.stats.special || S.special, gmd = d => !!spm[d], gmShort = d => spm[d] === "프리데이" ? "프리데이" : "전체모임";
   const by = {}; rows.forEach(r => by[r.date + "|" + vkey(r.comm, r.village)] = r);
   const get = (d, c, v) => by[d + "|" + vkey(c, v)];
   const totalMem = villages.reduce((n, v) => n + (memberCount[vkey(v.comm, v.village)] || 0), 0);
   const sp = rows.reduce((n, r) => n + r.present, 0), stt = rows.reduce((n, r) => n + r.total, 0);
-  let body = "";
-  // 공동체별로 묶는다 (공동체 칸이 빈 마을은 '공동체리더' 묶음)
-  const groups = [];
-  for (const c of [...new Set(villages.map(v => v.comm))].sort((a, b) => (a ? 1 : 0) - (b ? 1 : 0))) {
-    if (c) groups.push({ c, label: c, vs: villages.filter(v => v.comm === c) });
-    else groups.push({ c: "", label: DIRECT, vs: villages.filter(v => !v.comm) });   // 공동체 칸이 빈 마을(병구마을)은 '공동체리더' 아래로
-  }
-  const order = groups.map(g => g.label);
-  groups.forEach(g => { g.color = groupColor(g.label, order); });
-  for (const { c, label, vs, color } of groups) {
-    const gv = `--gbg:${color[0]};--gfg:${color[1]}`;
-    body += `<tr class="commrow" style="${gv}"><td colspan="${dates.length + 2}">${esc(label)}</td></tr>`;
-    for (const v of vs) {
+  const pct = (p, t) => t ? Math.round(p / t * 100) : null;
+  // 주일 하나의 동그라미: 진한 초록 80%↑ · 연한 초록 50~79% · 아주 연한 50% 미만 · 빈 동그라미 미체크 · 회색 막대 전체모임/프리데이
+  const dot = (d, x) => {
+    if (gmd(d)) return `<i class="sd gm" title="${dShort(d)} ${gmShort(d)}"></i>`;
+    if (!x) return `<i class="sd no" title="${dShort(d)} 미체크"></i>`;
+    const r = x.total ? x.present / x.total : 0;
+    return `<i class="sd ${r >= .8 ? "hi" : r >= .5 ? "mid" : "lo"}" title="${dShort(d)} ${x.present}/${x.total}"></i>`;
+  };
+  // 공동체별 카드 (공동체 칸이 빈 마을은 '공동체리더' 카드)
+  const groups = [...new Set(villages.map(v => v.comm))].sort((a, b) => (a ? 1 : 0) - (b ? 1 : 0))
+    .map(c => ({ c, label: commLabel(c), vs: villages.filter(v => v.comm === c) }));
+  S.sOpen = S.sOpen || {};
+  const cards = groups.map(({ c, label, vs }) => {
+    let GP = 0, GT = 0;
+    const rowsHTML = vs.map(v => {
       let p = 0, t = 0;
-      body += `<tr><td><button class="vlink" data-act="vyouth" data-c="${esc(c)}" data-v="${esc(v.village)}">${esc(v.village)}</button></td>${dates.map(d => { if (gmd(d)) return `<td class="gm">${gmShort(d)}</td>`; const x = get(d, c, v.village); if (x) { p += x.present; t += x.total; } return cell(x); }).join("")}<td>${t ? Math.round(p / t * 100) + "%" : "-"}</td></tr>`;
-    }
-    if (villages.length > vs.length && vs.length > 1) {
-      let P = 0, T = 0;
-      body += `<tr class="sub" style="${gv}"><td>${esc(label)} 합계</td>${dates.map(d => { if (gmd(d)) return `<td class="gm"></td>`; let p = 0, any = false; vs.forEach(v => { const x = get(d, c, v.village); if (x) { p += x.present; P += x.present; T += x.total; any = true; } }); return `<td>${any ? p : "-"}</td>`; }).join("")}<td>${T ? Math.round(P / T * 100) + "%" : "-"}</td></tr>`;
-    }
-  }
-  const sumRow = (f) => dates.map(d => { if (gmd(d)) return `<td class="gm"></td>`; const rs = rows.filter(r => r.date === d); return `<td>${rs.length ? rs.reduce((n, r) => n + r[f], 0) : "-"}</td>`; }).join("");
+      dates.forEach(d => { if (gmd(d)) return; const x = get(d, c, v.village); if (x) { p += x.present; t += x.total; } });
+      GP += p; GT += t;
+      const r = pct(p, t), k = vkey(c, v.village), open = !!S.sOpen[k];
+      return `<div class="srow ${open ? "open" : ""}">
+        <button class="shit" data-act="sopen" data-k="${esc(k)}" aria-expanded="${open}">
+          <span class="sname">${esc(v.village)}<small>${memberCount[k] || 0}명</small></span>
+          <span class="smid"><span class="sbar"><i style="width:${r == null ? 0 : r}%"></i></span><span class="sdots">${dates.map(d => dot(d, get(d, c, v.village))).join("")}</span></span>
+          <span class="spct ${r == null ? "none" : ""}">${r == null ? "-" : r + "%"}</span>
+        </button>
+        ${open ? `<div class="sdetail">${dates.map(d => { const x = get(d, c, v.village); return `<div><small>${dShort(d)}</small><b class="${gmd(d) ? "gm" : ""}">${gmd(d) ? gmShort(d) : x ? `${x.present}<span>/${x.total}</span>` : "미체크"}</b></div>`; }).join("")}</div>
+          <button class="slink" data-act="vyouth" data-c="${esc(c)}" data-v="${esc(v.village)}">마을원별 출석률 보기 ›</button>` : ""}
+      </div>`;
+    }).join("");
+    const gr = pct(GP, GT);
+    return `<section class="card scard"><div class="shead"><h3>${esc(label)}</h3>${vs.length > 1 ? `<span>${gr == null ? "-" : gr + "%"}</span>` : ""}</div>${rowsHTML}</section>`;
+  }).join("");
   return `
   <div class="kpis"><div class="kpi"><small>마을</small><b>${villages.length}</b></div><div class="kpi"><small>재적</small><b>${totalMem}</b></div><div class="kpi"><small>${m}월 출석률</small><b>${stt ? Math.round(sp / stt * 100) + "%" : "-"}</b></div></div>
   <section class="card">${months}
-    <div class="tablewrap fit"><table class="stable">
-      <thead><tr><th>마을</th>${dates.map(d => `<th class="${gmd(d) ? "gm" : ""}">${dShort(d)}</th>`).join("")}<th>평균</th></tr></thead>
-      <tbody>${body}</tbody>
-      <tfoot><tr><td>전체 출석</td>${sumRow("present")}<td></td></tr></tfoot>
-    </table></div>
-    <div class="legend"><span><i style="background:var(--green-soft)"></i>80% 이상</span><span><i style="background:var(--mid);box-shadow:inset 0 0 0 1px var(--line)"></i>50~79%</span><span><i style="background:var(--red-soft)"></i>50% 미만</span><span>· 미체크</span>${dates.some(gmd) ? `<span><i style="background:#eef0f3"></i>전체모임 · 프리데이 (출석률 제외)</span>` : ""}</div>
+    <div class="slegend"><span><i class="sd hi"></i>80% 이상</span><span><i class="sd mid"></i>50~79%</span><span><i class="sd lo"></i>50% 미만</span><span><i class="sd no"></i>미체크</span>${dates.some(gmd) ? `<span><i class="sd gm"></i>전체모임·프리데이</span>` : ""}</div>
   </section>
-  <p class="muted small" style="text-align:center;margin:-4px 0 12px">마을 이름을 누르면 마을원별 출석률을 볼 수 있어요</p>`;
+  ${cards}
+  <p class="muted small" style="text-align:center;margin:-4px 0 12px">마을을 누르면 주일별 출석과 마을원별 출석률을 볼 수 있어요</p>`;
 }
 async function loadStats() {
   const m = S.statMonth; S.statsLoading = true;
@@ -2364,6 +2397,7 @@ document.addEventListener("click", e => {
     case "allP": S.week.members.forEach(m => S.draft.status[m.id] = "P"); S.dirty = true; renderView(); break;
     case "save": save(); break;
     case "month": S.statMonth = +b.dataset.m; renderView(); break;
+    case "sopen": S.sOpen = S.sOpen || {}; S.sOpen[b.dataset.k] = !S.sOpen[b.dataset.k]; renderView(); break;
     case "xlsx": exportXlsx(b); break;
     case "openSearch": openSearch(); break;
     case "rmMode": S.rmMode = !S.rmMode; renderView(); break;
