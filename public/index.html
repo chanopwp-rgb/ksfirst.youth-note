@@ -19,6 +19,7 @@
 <style>
   :root{--bg:#f5f2ea;--card:#fff;--ink:#1d2621;--muted:#6c756f;--line:#e6e0d3;--green:#2d6a4f;--green-2:#40916c;--green-soft:#e2efe7;--hero-b:#24573f;--accent:#a8e0c0;--ring-in:#28603f;--dot:#2a6349;--deep:#1b4332;--mid:#f1f6ee;--today-ink:#d8eadf;--red:#b4473a;--red-soft:#f8e3df;--gold:#b7832a;--gold-soft:#f7ecd6}
   *{box-sizing:border-box}
+  html,body,button,a,input,select,textarea,label,[data-act]{touch-action:manipulation}   /* 두 번 연속 터치해도 화면이 확대되지 않게 (두 손가락 확대는 가능) */
   html,body{margin:0;background:var(--bg);color:var(--ink);font-family:"Noto Sans KR",system-ui,-apple-system,sans-serif;-webkit-font-smoothing:antialiased}
   button,input,select,textarea{font:inherit;color:inherit}
   button{cursor:pointer} button:disabled{cursor:default;opacity:.45}
