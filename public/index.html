@@ -295,16 +295,18 @@
   .newtag{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;margin-left:6px;border-radius:50%;background:#e03e2d;color:#fff;font-size:11px;font-weight:800;vertical-align:3px;line-height:1}
   .phead .chev{font-size:22px;color:var(--muted);transition:transform .15s;line-height:1}
   .phead .chev.open{transform:rotate(180deg)}
-  .prow{padding:12px 0;border-top:1px solid var(--line)}
-  .prow:first-of-type{margin-top:10px}
-  .prow b{font-size:15px}
-  .prow-h{display:flex;align-items:center;justify-content:space-between;gap:8px}
+  /* 기도제목: 사람마다 연한 칸에 이름(굵게) + 본문(크게, 줄간격 넉넉히) */
+  .prow{margin-top:10px;padding:12px 14px 14px;background:#f7f4ee;border-radius:14px;border-left:4px solid var(--green)}
+  .prow:first-of-type{margin-top:14px}
+  .prow b{font-size:15.5px;color:var(--green)}
+  .prow-h{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:-4px -6px 0 0}
+  .prow .pcopy{opacity:.55}
   .pcopy{display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;border:0;background:none;border-radius:8px;color:var(--muted);flex:none}
   .pcopy:active{background:#f1ede4}
   .pcopy svg,.pcopyall svg{width:18px;height:18px}
   .pcopyall{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;margin-top:12px;border:1px solid var(--line);background:#fff;border-radius:12px;padding:11px;font-weight:700;font-size:14px;color:var(--ink)}
   .pcopyall:active{background:#f1ede4}
-  .ptext{white-space:pre-wrap;word-break:break-word;line-height:1.6;font-size:15px;margin-top:4px}
+  .ptext{white-space:pre-wrap;word-break:keep-all;overflow-wrap:anywhere;line-height:1.8;font-size:16px;margin-top:6px;color:var(--ink)}
   .rmbtn{flex:none;border:1px solid #efc9c2;background:#fdf1ee;color:var(--red);font-weight:700;font-size:13px;border-radius:10px;padding:8px 14px}
   .rmbtn:active{background:#f8e3df}
   .link.rmon{color:var(--red)}
@@ -2245,7 +2247,7 @@ async function loadPrayers(force) {
     // 펼쳐 둔 마을에 새 글이 오면 이번에만 N을 보여 주고 읽은 것으로 표시
     box.innerHTML = shown.map(c => list.filter(v => v.comm === c).map(v => { const k = vkey(v.comm, v.village), open = !!S.pOpen[k]; return `
       <section class="card pcard">
-        <button class="phead" data-act="ptoggle" data-k="${esc(k)}" aria-expanded="${open}"><div><h2>${esc(v.village)}${v.isNew || v.justSeen ? `<span class="newtag">N</span>` : ""}</h2><p class="muted small">${esc(commLabel(v.comm))} · ${v.items.length ? `${v.items.length}명` : "아직 없음"}</p></div><span class="chev ${open ? "open" : ""}">⌄</span></button>
+        <button class="phead" data-act="ptoggle" data-k="${esc(k)}" aria-expanded="${open}"><div><h2>${esc(v.village)}${v.isNew || v.justSeen ? `<span class="newtag">N</span>` : ""}</h2><p class="muted small">${shown.length === 1 && groups.length > 1 ? "" : esc(commLabel(v.comm)) + " · "}${v.items.length ? `${v.items.length}명 작성` : "아직 없음"}</p></div><span class="chev ${open ? "open" : ""}">⌄</span></button>
         ${open ? (v.items.length ? v.items.map((y, i) => `<div class="prow"><div class="prow-h"><b>${esc(y.name)}</b><button class="pcopy" data-act="pcopy" data-k="${esc(k)}" data-i="${i}" aria-label="${esc(y.name)} 기도제목 복사" title="복사">${COPY_ICON}</button></div><div class="ptext">${esc(y.text)}</div></div>`).join("")
           + `<button class="pcopyall" data-act="pcopy" data-k="${esc(k)}">${COPY_ICON}<span>${esc(v.village)} 기도제목 전체 복사</span></button>` : `<p class="muted small" style="padding:10px 0 0">아직 적힌 기도제목이 없어요.</p>`) : ""}
       </section>`; }).join("")).join("");
