@@ -1075,7 +1075,7 @@ function renderSaveBar() {
   const prPend = !!prOk && pwPending(S.pw);
   if (S.tab === "check" && prOk && isAllMeet(S.date)) {   // 전체모임·프리데이: 출석은 없고 기도제목만
     const st = prPend ? `<div class="st dirty"><b>제출하지 않은 기도제목</b>${dLabel(S.date)} · ${esc(S.village)}</div>`
-      : S.pw.at ? `<div class="st"><b>✓ 제출됨</b>${esc(S.pw.at.slice(5, 16).replace("-", "/"))} · ${esc(S.pw.by || "")}</div>` : `<div class="st"><b>기도제목</b>${dLabel(S.date)} · ${esc(S.village)}</div>`;
+      : S.pw.at ? `<div class="st"><b>마지막 제출</b>${esc(S.pw.at.slice(5, 16).replace("-", "/"))} · ${esc(S.pw.by || "")}</div>` : `<div class="st"><b>기도제목</b>${dLabel(S.date)} · ${esc(S.village)}</div>`;
     h.innerHTML = `<div class="savebar"><div class="in">${st}<button class="btn ${prPend ? "pend" : ""} ${!prPend && S.pw.at ? "done" : ""}" data-act="save" ${S.saving || (S.pw && S.pw.saving) || !prPend ? "disabled" : ""}>${S.saving || (S.pw && S.pw.saving) ? "제출 중…" : !prPend && S.pw.at ? "✓ 제출 완료" : "제출하기"}</button></div></div>`;
     return;
   }
@@ -1087,7 +1087,7 @@ function renderSaveBar() {
     return;
   }
   if (S.dirty || prPend) st = `<div class="st dirty"><b>제출하지 않은 ${S.dirty && prPend ? "출석 · 기도제목" : S.dirty ? "출석" : "기도제목"}</b>${dLabel(S.date)} · ${esc(S.village)}</div>`;
-  else if (w) st = `<div class="st"><b>✓ 제출됨</b>${esc(w.savedAt.slice(5, 16).replace("-", "/"))} · ${esc(w.savedBy)}</div>`;
+  else if (w) st = `<div class="st"><b>마지막 제출</b>${esc(w.savedAt.slice(5, 16).replace("-", "/"))} · ${esc(w.savedBy)}</div>`;
   else st = `<div class="st"><b>아직 체크 전</b>${dLabel(S.date)} · ${esc(S.village)}</div>`;
   const busy = S.saving || (S.pw && S.pw.saving);
   const done = w && !S.dirty && !prPend;   // 제출했고 바뀐 게 없으면 [제출 완료], 바뀌면 다시 [제출하기]
