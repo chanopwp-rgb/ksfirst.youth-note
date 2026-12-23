@@ -295,11 +295,11 @@
   .newtag{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;margin-left:6px;border-radius:50%;background:#e03e2d;color:#fff;font-size:11px;font-weight:800;vertical-align:3px;line-height:1}
   .phead .chev{font-size:22px;color:var(--muted);transition:transform .15s;line-height:1}
   .phead .chev.open{transform:rotate(180deg)}
-  /* 기도제목: 사람마다 작은 카드, 두 줄로 나란히 (C안) */
-  .pgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}
-  .prow{background:#f7f4ee;border-radius:14px;padding:10px 12px 12px}
+  /* 기도제목: 사람마다 작은 카드, 한 줄에 하나씩 */
+  .pgrid{display:flex;flex-direction:column;gap:8px;margin-top:12px}
+  .prow{background:#f7f4ee;border-radius:14px;padding:11px 14px 13px}
   .prow-h{display:flex;align-items:center;justify-content:space-between;gap:4px;margin:-2px -6px 2px 0}
-  .prow .pnm{font-size:13.5px;font-weight:800;color:var(--green);word-break:keep-all}
+  .prow .pnm{font-size:14px;font-weight:800;color:var(--green);word-break:keep-all}
   .prow .pcopy{opacity:.45;padding:4px}
   .prow .pcopy svg{width:15px;height:15px}
   .pcopy{display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;border:0;background:none;border-radius:8px;color:var(--muted);flex:none}
@@ -307,7 +307,7 @@
   .pcopy svg,.pcopyall svg{width:18px;height:18px}
   .pcopyall{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;margin-top:12px;border:1px solid var(--line);background:#fff;border-radius:12px;padding:11px;font-weight:700;font-size:14px;color:var(--ink)}
   .pcopyall:active{background:#f1ede4}
-  .ptext{white-space:pre-wrap;word-break:keep-all;overflow-wrap:anywhere;line-height:1.55;font-size:14.5px;color:var(--ink);min-width:0}
+  .ptext{white-space:pre-wrap;word-break:keep-all;overflow-wrap:anywhere;line-height:1.6;font-size:15.5px;color:var(--ink);min-width:0}
   .rmbtn{flex:none;border:1px solid #efc9c2;background:#fdf1ee;color:var(--red);font-weight:700;font-size:13px;border-radius:10px;padding:8px 14px}
   .rmbtn:active{background:#f8e3df}
   .link.rmon{color:var(--red)}
