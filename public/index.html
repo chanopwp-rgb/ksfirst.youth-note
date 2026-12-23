@@ -2545,6 +2545,38 @@ async function boot(fromLogin) {
   tellReady();
 }
 boot();
+
+/* ---------- 새 버전 알림 (Cloudflare 버전) ----------
+ * 앱 화면(index.html)이 바뀌면 서버가 주는 ETag가 달라진다. 앱을 켜거나 다시 돌아올 때 비교해서
+ * 바뀌었으면 '업데이트되었어요' 안내 후 자동 새로고침. 출석체크 제출 전·입력 중이면 버튼만 보여 준다. */
+let APP_ETAG = null, updShown = false;
+async function remoteEtag() {
+  try { const r = await fetch("/", { method: "HEAD", cache: "no-store" }); return r.ok ? r.headers.get("etag") : null; } catch (e) { return null; }
+}
+async function checkUpdate() {
+  if (!window.MN_CF || updShown) return;
+  const tag = await remoteEtag(); if (!tag) return;
+  if (!APP_ETAG) { APP_ETAG = tag; return; }
+  if (tag === APP_ETAG) return;
+  let tried = null; try { tried = sessionStorage.getItem("mnUpd"); } catch (e) {}
+  if (tried === tag) { APP_ETAG = tag; return; }   // 이 버전으로 이미 한 번 새로고침했으면 더 하지 않는다 (무한 새로고침 방지)
+  updShown = true;
+  const busy = S.dirty || !!document.querySelector("#modalHost form, #modalHost textarea");
+  const box = document.createElement("div");
+  box.className = "modal-bg"; box.style.zIndex = "40";
+  box.innerHTML = `<div class="modal center" style="text-align:center"><h2>마을NOTE가 업데이트되었어요</h2>
+    <p class="muted small" style="margin:8px 0 0;line-height:1.6">${busy ? "작성 중인 내용을 먼저 제출·저장한 뒤 새로고침해 주세요." : "새 버전으로 다시 열게요."}</p>
+    ${busy ? `<div class="foot" style="justify-content:center"><button type="button" class="btn ghost" id="updLater">나중에</button><button type="button" class="btn" id="updNow">지금 새로고침</button></div>` : `<p style="margin:14px 0 0"><span class="spin"></span></p>`}</div>`;
+  document.body.appendChild(box);
+  const go = () => { try { sessionStorage.setItem("mnUpd", tag); } catch (e) {} location.reload(); };
+  if (busy) { box.querySelector("#updNow").onclick = go; box.querySelector("#updLater").onclick = () => { box.remove(); updShown = false; APP_ETAG = tag; }; }
+  else setTimeout(go, 2000);
+}
+if (window.MN_CF) {
+  checkUpdate();   // 처음 연 버전 기억
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") checkUpdate(); });
+  setInterval(() => { if (document.visibilityState === "visible") checkUpdate(); }, 10 * 60 * 1000);
+}
 </script>
 </body>
 </html>
