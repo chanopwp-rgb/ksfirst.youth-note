@@ -1795,7 +1795,7 @@ function deEdit(row) {
   if ($("#deDel")) $("#deDel").onclick = async () => {
     if (!(await confirmBox(`${S.de.name} ${row}행을 지울까요?\n지운 행은 되돌릴 수 없어요.`, "지우기"))) return;
     try { await api("adminDataDelete", S.de.name, row); toast("지웠어요"); S.de.list = null; S.accounts = null; S.youth = null; S.stats = null; S.weekCache = {}; await deOpen(S.de.name); }
-    catch (er) { if (!/AUTH/.test(errMsg(er)) && $("#deErr")) $("#deErr").textContent = errMsg(er); }
+    catch (er) { if (!/AUTH/.test(errMsg(er))) toast(errMsg(er)); }
   };
 }
 /* ---------- 데이터 가져오기 · 백업 (Cloudflare) ---------- */
@@ -1821,13 +1821,21 @@ function impOpen() {
   };
   $("#impGo").onclick = async () => {
     if (!dump || !(await confirmBox("지금 데이터를 이 파일 내용으로 모두 바꿀까요?", "바꾸기"))) return;
-    $("#impGo").disabled = true; $("#impGo").textContent = "가져오는 중…";
+    $("#modalHost").innerHTML = `<div class="modal-bg"><div class="modal center"><span class="spin"></span>가져오는 중… 잠시만 기다려 주세요.</div></div>`;
     try {
       const r = await api("adminImport", dump);
-      $("#modalHost").innerHTML = "";
-      toast(`가져왔어요 · 계정 ${r.accounts} · 청년 ${r.youth} · 마을원 ${r.members} · 출석 ${r.attendance}`);
-      setTimeout(() => location.reload(), 1500);
-    } catch (er) { if (!/AUTH/.test(errMsg(er)) && $("#impErr")) { $("#impErr").textContent = errMsg(er); $("#impGo").disabled = false; $("#impGo").textContent = "가져오기"; } }
+      $("#modalHost").innerHTML = `<div class="modal-bg"><div class="modal">
+        <h2>가져왔어요</h2>
+        <p style="line-height:1.7;margin-top:8px">계정 ${r.accounts} · 청년 ${r.youth} · 마을원 ${r.members} · 출석 ${r.attendance}</p>
+        <p class="muted small" style="line-height:1.6;margin-top:8px">계정이 이전 파일 내용으로 바뀌었어요. <b>원래 쓰던 아이디와 비밀번호</b>로 다시 로그인해 주세요.</p>
+        <div class="foot"><button type="button" class="btn" id="impDone">다시 로그인</button></div>
+      </div></div>`;
+      $("#impDone").onclick = () => location.reload();
+    } catch (er) {
+      const m = errMsg(er);
+      if (/AUTH/.test(m)) return;
+      $("#modalHost").innerHTML = `<div class="modal-bg"><div class="modal"><h2>가져오지 못했어요</h2><p class="err" style="margin-top:8px">${esc(m)}</p><div class="foot"><button type="button" class="btn" data-act="mclose">닫기</button></div></div></div>`;
+    }
   };
 }
 async function bkDel(id) {
