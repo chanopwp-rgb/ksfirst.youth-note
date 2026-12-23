@@ -1708,10 +1708,11 @@ function listPrayers(token, date) {
   vs.forEach(x => allowed[vkey_(x.comm, x.village)] = 1);
   const ym = youthMap_(), by = {}, last = {}, seen = prayerSeen_(a), order = {};
   mems.forEach((m, i) => { const k = vkey_(m.comm, m.village) + '|' + m.id; if (!(k in order)) order[k] = i; });   // 출석체크와 같은 순서 (마을원 시트 순서)
-  const hidePo = a.role === ROLE.COMM;   // '목사님만'으로 표시한 기도제목은 공동체리더에게 안 보임
-  prayerRows_(date).filter(r => allowed[vkey_(r.comm, r.village)] && !(hidePo && r.po)).forEach(r => {
-    const k = vkey_(r.comm, r.village);
-    (by[k] = by[k] || []).push({ id: r.id, name: (ym[r.id] && ym[r.id].name) || r.name, text: r.text, by: r.by, pastorOnly: r.po });
+  const hidePo = a.role === ROLE.COMM;   // '목사님만'으로 표시한 기도제목은 공동체리더에게 내용 대신 안내만
+  prayerRows_(date).filter(r => allowed[vkey_(r.comm, r.village)]).forEach(r => {
+    const k = vkey_(r.comm, r.village), hide = hidePo && r.po;
+    (by[k] = by[k] || []).push({ id: r.id, name: (ym[r.id] && ym[r.id].name) || r.name, text: hide ? '' : r.text, by: r.by, pastorOnly: r.po, hidden: hide });
+    if (hide) return;   // 내용을 못 보는 기도제목으로는 '새 글' 표시를 하지 않음
     if (!last[k] || r.at > last[k]) last[k] = r.at;
   });
   return vs.map(x => { const k = vkey_(x.comm, x.village), at = last[k] || '';
