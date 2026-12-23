@@ -47,7 +47,7 @@
   .datebar{display:grid;grid-template-columns:44px 1fr 44px;gap:8px;align-items:center}
   .datebar button{height:44px;border-radius:12px;border:1px solid var(--line);background:#fff;font-size:22px}
   .datebar select{height:44px;border-radius:12px;border:1px solid var(--line);background:#fff;padding:0 12px;font-weight:700;font-size:16px;text-align:center;text-align-last:center;appearance:none;-webkit-appearance:none}
-  .chips{display:flex;gap:8px;overflow-x:auto;padding:2px 0;scrollbar-width:none}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;padding:2px 0}   /* 버튼이 많으면 잘리지 않고 다음 줄로 */
   .chips::-webkit-scrollbar{display:none}
   .chip{flex:none;border:1px solid var(--line);background:#fff;border-radius:999px;padding:8px 14px;font-weight:700;font-size:14px;position:relative}
   .chip.on{background:var(--green);border-color:var(--green);color:#fff}
@@ -367,7 +367,7 @@
   .hero .datebar select{background:transparent;border:0;color:#fff;font-size:18px;font-weight:800}
   .hero .datebar select option{color:var(--ink)}
   .hero .lbl{color:rgba(255,255,255,.9);font-size:12px;margin-bottom:8px}
-  .hero .chip{background:transparent;border:1.5px solid rgba(255,255,255,.4);color:#fff;padding:7px 14px}
+  .hero .chip{background:transparent;border:1.5px solid rgba(255,255,255,.4);color:#fff;padding:6px 13px;font-size:13.5px}
   .hero .chip.on,.hero .chip.comm.on{background:#fff;border-color:#fff;color:var(--green)}
   .hero .chip.todo::after{box-shadow:0 0 0 2px var(--dot)}
   .ring{display:flex;align-items:center;gap:16px;margin-top:18px}
@@ -514,6 +514,7 @@
   .cday.out .chd{opacity:.5}
   .chdt{color:#7a4fb0}
   body{padding-top:env(safe-area-inset-top)}
+  body::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top);background:var(--bg);z-index:60;pointer-events:none}   /* 스크롤해도 내용이 시계·배터리 줄 밑으로 비치지 않게 */
   .modal-bg{padding-top:calc(16px + env(safe-area-inset-top))}
 </style>
 </head>
