@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>마을NOTE</title>
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-180.png">
@@ -501,6 +501,8 @@
   .cday .chd{font-size:9px;line-height:1.15;color:#7a4fb0;font-weight:700;margin-top:1px;letter-spacing:-.03em;white-space:nowrap}
   .cday.out .chd{opacity:.5}
   .chdt{color:#7a4fb0}
+  body{padding-top:env(safe-area-inset-top)}
+  .modal-bg{padding-top:calc(16px + env(safe-area-inset-top))}
 </style>
 </head>
 <body>
