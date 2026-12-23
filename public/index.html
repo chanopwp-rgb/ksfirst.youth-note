@@ -398,7 +398,7 @@
 
 
   /* ===== B 디자인: 초록 헤더 + 대시보드 ===== */
-  #app>header{margin:-12px -16px 14px;padding:22px 20px 18px;background:var(--green);color:#fff;border-radius:0 0 24px 24px;align-items:flex-start}
+  #app>header{margin:-12px -16px 14px;padding:22px 20px 18px;background:var(--head,var(--green));color:#fff;border-radius:0 0 24px 24px;align-items:flex-start}
   #app>header.ext{border-radius:0;margin-bottom:0;padding-bottom:6px}
   #app>header .eyebrow{color:rgba(255,255,255,.7);white-space:nowrap;font-size:11px;letter-spacing:.03em}
   #app>header h1{color:#fff}
@@ -420,7 +420,7 @@
   .hero .peek{margin-bottom:12px}
   .hero .datebar button{background:rgba(255,255,255,.14);border:0;color:#fff;border-radius:50%;width:40px;height:40px;justify-self:center}
   .hero .datebar button:disabled{opacity:.3}
-  .hero .datebar select{background:transparent;border:0;color:#fff;font-size:18px;font-weight:800}
+  .hero .datebar select{background:transparent;border:0;color:#fff;font-size:16px;font-weight:800}
   .hero .datebar select option{color:var(--ink)}
   .hero .lbl{color:rgba(255,255,255,.9);font-size:12px;margin-bottom:8px}
   .hero .chip{background:transparent;border:1.5px solid rgba(255,255,255,.4);color:#fff;padding:6px 13px;font-size:13.5px}
@@ -663,7 +663,7 @@ const S = {
 const THEMES = {
   // 기본: 2027 올해의 컬러 Aqua Splash (PANTONE 14-4812) — 버튼·글씨는 진한 청록, 위쪽은 아쿠아 → 청록
   green:     { name: "기본",       green: "#1e7276", g2: "#2f9a9f", soft: "#e1f2f2", heroB: "#1d6d71", accent: "#85ced1", ringIn: "#226f73", dot: "#1f6b6f", deep: "#0f4346", mid: "#eef7f6", today: "#d3eeee",
-               bg: "linear-gradient(165deg,#3fa6ab 0%,#1e7276 70%)" },
+               head: "#3a9da2", bg: "linear-gradient(180deg,#3a9da2 0%,#2a868b 40%,#1e7276 100%)" },   // 맨 위(로고 줄)와 이어지게 같은 색에서 시작
   sunrise:   { name: "새해",  green: "#1e3a6e", g2: "#3a5fa8", soft: "#e2e9f6", heroB: "#e8835a", accent: "#ffd27a", ringIn: "#33447a", dot: "#2a3f75", deep: "#13264a", mid: "#eef2fa", today: "#d5e1f7", cls: "th-sunrise th-deco",
                bg: "linear-gradient(180deg,#1e3a6e 0%,#5b4a86 45%,#e8835a 100%)" },
   easter:    { name: "부활절",     green: "#6a58a6", g2: "#8a75c4", soft: "#ede8f7", heroB: "#e7b98a", accent: "#fff1c2", ringIn: "#7d66b0", dot: "#7461ad", deep: "#3f3270", mid: "#f6f3fb", today: "#e4dcf5", cls: "th-easter th-deco",
@@ -677,6 +677,7 @@ function applyTheme(key) {
   const t = THEMES[key] || THEMES[BASE_THEME], root = document.documentElement, st = root.style;
   [["--green", t.green], ["--green-2", t.g2], ["--green-soft", t.soft], ["--hero-b", t.heroB], ["--accent", t.accent], ["--ring-in", t.ringIn], ["--dot", t.dot], ["--deep", t.deep], ["--mid", t.mid], ["--today-ink", t.today]].forEach(([k, v]) => st.setProperty(k, v));
   if (t.bg) st.setProperty("--hero-bg", t.bg); else st.removeProperty("--hero-bg");
+  if (t.head) st.setProperty("--head", t.head); else st.removeProperty("--head");
   Object.values(THEMES).forEach(x => x.cls && root.classList.remove(...x.cls.split(" ")));
   if (t.cls) root.classList.add(...t.cls.split(" "));
   S.theme = THEMES[key] ? key : BASE_THEME;
