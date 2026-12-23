@@ -2285,10 +2285,10 @@ function openPasswordForm() {
 }
 
 
-/* ---------- pull to refresh (맨 위에서 아래로 당기면 새로고침) ---------- */
+/* ---------- pull to refresh (맨 위에서 조금 당긴 채로 잠깐 버티면 새로고침) ---------- */
 (function pullToRefresh() {
-  const TH = 85, MAX = 140, HOLD = 900;   // 더 길게 당기고(TH) 그 상태로 잠깐(HOLD ms) 버텨야 새로고침
-  let y0 = null, x0 = 0, dy = 0, active = false, readyAt = 0;
+  const TH = 50, MAX = 70, HOLD = 700;   // 조금만(TH) 당긴 상태로 잠깐(HOLD ms) 버티면 손을 떼지 않아도 새로고침
+  let y0 = null, x0 = 0, dy = 0, active = false, timer = 0, fired = false;
   const ind = document.createElement("div");
   ind.className = "ptr";
   ind.innerHTML = `<span class="ptr-ico">↓</span><span class="ptr-txt">당겨서 새로고침</span>`;
@@ -2296,9 +2296,28 @@ function openPasswordForm() {
   const txt = ind.querySelector(".ptr-txt"), ico = ind.querySelector(".ptr-ico");
   const atTop = () => (document.scrollingElement || document.documentElement).scrollTop <= 1;   // 아이폰은 맨 위에서도 0.3 같은 값이 남을 때가 있음
   const reset = () => { ind.style.transition = ""; ind.style.transform = ""; ind.classList.remove("ready", "loading"); ico.textContent = "↓"; txt.textContent = "당겨서 새로고침"; };
+  const stopTimer = () => { clearTimeout(timer); timer = 0; };
+  const fire = () => {
+    if (fired || S.refreshing) return;
+    fired = true; stopTimer();
+    ind.style.transition = ""; ind.classList.remove("ready"); ind.classList.add("loading");
+    ico.textContent = "↻"; txt.textContent = "새로고침 중…";
+    ind.style.transform = `translateY(${MAX + 56}px)`;
+    Promise.resolve(refreshAll()).finally(() => setTimeout(() => { reset(); fired = false; }, 300));
+  };
+  // 당긴 정도를 화면에 보여 주고, 기준만큼 당겨져 있으면 HOLD 뒤에 새로고침
+  const show = pull => {
+    if (fired) return;
+    ind.style.transition = "none";
+    ind.style.transform = `translateY(${pull + 56}px)`;
+    if (pull >= TH) {
+      ind.classList.add("ready"); txt.textContent = "잠시 그대로 두세요";
+      if (!timer) timer = setTimeout(fire, HOLD);
+    } else { stopTimer(); ind.classList.remove("ready"); txt.textContent = "당겨서 새로고침"; }
+  };
   window.addEventListener("touchstart", e => {
     y0 = null;
-    if (!S.user || S.refreshing || $("#modalHost").innerHTML || e.touches.length !== 1 || !atTop()) return;
+    if (!S.user || S.refreshing || fired || $("#modalHost").innerHTML || e.touches.length !== 1 || !atTop()) return;
     y0 = e.touches[0].clientY; x0 = e.touches[0].clientX; dy = 0; active = false;
   }, { passive: true });
   window.addEventListener("touchmove", e => {
@@ -2313,46 +2332,21 @@ function openPasswordForm() {
       if (dy > 8 && atTop()) active = true; else return;
     }
     if (e.cancelable) e.preventDefault();
-    const pull = Math.min(dy * 0.5, MAX);
-    ind.style.transition = "none";
-    ind.style.transform = `translateY(${pull + 56}px)`;
-    if (pull >= TH) { if (!readyAt) { readyAt = Date.now(); setTimeout(() => { if (readyAt && y0 != null) { ind.classList.add("ready"); txt.textContent = "놓으면 새로고침"; } }, HOLD); } } else readyAt = 0;
-    const ok = readyAt && Date.now() - readyAt >= HOLD;
-    ind.classList.toggle("ready", !!ok);
-    txt.textContent = ok ? "놓으면 새로고침" : "당겨서 새로고침";
+    show(Math.min(dy * 0.5, MAX));
   }, { passive: false });
   window.addEventListener("touchend", () => {
     if (y0 == null) return;
-    const ready = active && Math.min(dy * 0.5, MAX) >= TH && readyAt && Date.now() - readyAt >= HOLD;
-    y0 = null; active = false; readyAt = 0;
-    ind.style.transition = "";
-    if (!ready) { reset(); return; }
-    ind.classList.remove("ready"); ind.classList.add("loading");
-    ico.textContent = "↻"; txt.textContent = "새로고침 중…";
-    ind.style.transform = "translateY(72px)";
-    Promise.resolve(refreshAll()).finally(() => setTimeout(reset, 300));
+    y0 = null; active = false;
+    if (!fired) { stopTimer(); reset(); }   // 버티기 전에 손을 떼면 취소
   });
   // 내용이 긴 화면(출석체크·현황·청년명단 등): 아이폰은 손가락 신호 대신 화면 자체를 고무줄처럼 늘려 버려서
-  // 위 방식이 안 걸린다. 그래서 '맨 위보다 더 끌려 내려간 정도'를 직접 보고 새로고침한다.
-  let armed = false, overAt = 0;
+  // 위 방식이 안 걸린다. 그래서 '맨 위보다 더 끌려 내려간 정도'를 직접 본다.
   window.addEventListener("scroll", () => {
     if (y0 != null && active) return;                      // 위 방식이 이미 처리 중
-    if (!S.user || S.refreshing || $("#modalHost").innerHTML) { armed = false; return; }
+    if (!S.user || S.refreshing || fired || $("#modalHost").innerHTML) { stopTimer(); return; }
     const st = (document.scrollingElement || document.documentElement).scrollTop;
-    if (st < -8) {
-      const pull = Math.min(-st, MAX);
-      if (pull >= TH) { if (!overAt) overAt = Date.now(); if (Date.now() - overAt >= HOLD) armed = true; } else if (!armed) overAt = 0;
-      ind.style.transition = "none";
-      ind.style.transform = `translateY(${pull + 56}px)`;
-      ind.classList.toggle("ready", armed);
-      txt.textContent = armed ? "놓으면 새로고침" : "당겨서 새로고침";
-    } else if (armed) {
-      armed = false; overAt = 0;
-      ind.style.transition = ""; ind.classList.remove("ready"); ind.classList.add("loading");
-      ico.textContent = "↻"; txt.textContent = "새로고침 중…";
-      ind.style.transform = "translateY(72px)";
-      Promise.resolve(refreshAll()).finally(() => setTimeout(reset, 300));
-    } else { overAt = 0; if (ind.style.transform && !ind.classList.contains("loading") && y0 == null) reset(); }
+    if (st < -8) show(Math.min(-st, MAX));
+    else { stopTimer(); if (ind.style.transform && !ind.classList.contains("loading") && y0 == null) reset(); }
   }, { passive: true });
 })();
 
