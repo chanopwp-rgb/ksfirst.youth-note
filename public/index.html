@@ -1112,9 +1112,9 @@ function viewStats() {
   return `
   <div class="kpis"><div class="kpi"><small>마을</small><b>${villages.length}</b></div><div class="kpi"><small>재적</small><b>${totalMem}</b></div><div class="kpi"><small>${m}월 출석률</small><b>${stt ? Math.round(sp / stt * 100) + "%" : "-"}</b></div></div>
   <section class="card">${months}
+    <p class="muted small" style="margin:12px 2px 0">마을을 누르면 세부 현황을 볼 수 있어요.</p>
   </section>
-  ${cards}
-  <p class="muted small" style="text-align:center;margin:-4px 0 12px">마을을 누르면 주일별 출석과 마을원별 출석률을 볼 수 있어요</p>`;
+  ${cards}`;
 }
 async function loadStats() {
   const m = S.statMonth; S.statsLoading = true;
