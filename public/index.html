@@ -228,7 +228,7 @@
   .slink{display:block;width:100%;border:0;background:none;color:var(--green);font-weight:700;font-size:13px;padding:2px 0 12px;text-align:right}
   .slegend{display:flex;flex-wrap:wrap;gap:6px 12px;margin-top:12px;font-size:11.5px;color:var(--muted)}
   .slegend span{display:inline-flex;align-items:center;gap:5px}
-  .udot{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:50%;background:#2f6fdb;color:#fff;font-size:11px;font-weight:800;font-style:normal;line-height:1;margin-right:7px;vertical-align:middle;position:relative;top:-2px}
+  .udot{display:inline-flex;align-items:center;justify-content:center;width:14px;height:14px;border-radius:50%;background:#2f6fdb;color:#fff;font-size:9px;font-weight:800;font-style:normal;line-height:1;margin-right:6px;vertical-align:middle;position:relative;top:-2px}
   .notice.unread{cursor:pointer}
   .notice.pin{border:1.5px solid var(--gold)}
   .tagrow{display:flex;gap:6px;align-items:center}
@@ -428,7 +428,8 @@
   .hero .chip.todo::after{box-shadow:0 0 0 2px var(--dot)}
   .chip.newN::after{content:"N";position:absolute;top:-6px;right:-4px;min-width:17px;height:17px;border-radius:50%;background:#e03e2d;color:#fff;font-size:10px;font-weight:800;line-height:17px;text-align:center;letter-spacing:0;box-shadow:0 0 0 2px var(--dot,#fff)}   /* 기도제목: 새 글이 있는 공동체 */
   /* N · ! 동그라미: 한글 글꼴은 영문 글자가 아래로 쏠려 보여서, 글자 높이가 고른 글꼴로 정확히 가운데 */
-  .udot,.newtag,.chip.todo::after,.chip.newN::after,.savebar .btn.pend::after,nav.tabs .new::after{font-family:-apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif;line-height:1!important;display:inline-flex;align-items:center;justify-content:center;padding:0;font-style:normal}
+  .udot svg{display:block}
+  .newtag,.chip.todo::after,.chip.newN::after,.savebar .btn.pend::after,nav.tabs .new::after{font-family:-apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif;line-height:1!important;display:inline-flex;align-items:center;justify-content:center;padding:0;font-style:normal}
   /* 공동체 버튼: 한 줄에 모두 (칸을 똑같이 나누고 글씨는 화면 폭에 맞춰 줄인다) */
   .chips.onerow{flex-wrap:nowrap;gap:5px}
   .chips.onerow .chip{flex:1 1 0;min-width:0;padding:7px 2px;font-size:min(13.5px, 3.25vw);letter-spacing:-.04em;white-space:nowrap;overflow:visible;text-align:center}
@@ -1852,7 +1853,7 @@ function redrawNotice(n, pop) {
 /** 일반 공지는 제목만 보이고(접힘), 누르면 그 자리에서 펼쳐진다. 고정 공지는 항상 펼침 */
 function noticeCard(n) {
   const tgt = n.target === "전체" ? "전체 공지" : n.target, date = n.at.slice(5, 16).replace("-", "/");
-  const udot = n.unread ? `<i class="udot" aria-label="읽지 않음">N</i>` : "";
+  const udot = n.unread ? `<i class="udot" role="img" aria-label="읽지 않음"><svg viewBox="0 0 14 14" width="14" height="14" aria-hidden="true"><path d="M5 9.6V4.4l4 5.2V4.4" fill="none" stroke="#fff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></i>` : "";   // N을 글자 대신 선으로 그려 원 정가운데에
   if (!n.pinned && !S.expNotices[n.id]) return `
   <article class="card notice fold ${n.unread ? "unread" : ""}" data-nid="${esc(n.id)}">
     <div class="nhead" role="button" tabindex="0" data-act="expNotice" data-id="${esc(n.id)}" aria-expanded="false">
