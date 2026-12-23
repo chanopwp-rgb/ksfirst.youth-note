@@ -188,6 +188,17 @@
   .notice .copy svg{width:20px;height:20px}
   .notice .meta{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:12px;font-size:12px;color:var(--muted)}
   .notice .acts button{border:0;background:none;color:var(--muted);font-size:13px;text-decoration:underline;padding:4px 6px}
+  .notice.fold{padding-top:14px;padding-bottom:14px}
+  .notice .nhead{display:flex;align-items:center;gap:10px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+  .notice .nmain{flex:1;min-width:0}
+  .notice.fold h3{margin:0;font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .notice .nsub{display:flex;align-items:center;gap:8px;margin-top:5px;font-size:12px;color:var(--muted);flex-wrap:wrap}
+  .notice .ntg{font-weight:700;color:var(--muted)}
+  .notice .ntg.in{color:var(--green)}
+  .notice .nlk{display:inline-flex;align-items:center;gap:3px;color:#e0483c}
+  .notice .nlk svg{width:13px;height:13px;fill:currentColor}
+  .notice .chev{flex:none;font-size:22px;line-height:1;color:var(--muted);transition:transform .2s}
+  .notice.opened .chev{transform:rotate(90deg)}
   .udot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#2f6fdb;margin-right:7px;vertical-align:middle;position:relative;top:-2px}
   .notice.unread{cursor:pointer}
   .notice.pin{border:1.5px solid var(--gold)}
@@ -570,7 +581,7 @@ const S = {
   statMonth: firstStatMonth(),
   stats: null, statsLoading: false, booting: true,
   weekCache: {}, retrying: 0, accounts: null, accLoading: false, aq: "",
-  notices: null, noticesLoading: false, comms: [], noticePage: 1, openNotices: {},
+  notices: null, noticesLoading: false, comms: [], noticePage: 1, openNotices: {}, expNotices: {},
   youth: null, youthLoading: false, yq: "", yfilter: "all", sreq: 0, sresults: [],
   special: {},   // 전체모임 · 프리데이로 지정된 주일 { 날짜: 종류 } (출석체크 안 함, 출석률에서 빠짐)
 };
@@ -1634,16 +1645,34 @@ function redrawNotice(n, pop) {
   const nu = t.firstElementChild; el.replaceWith(nu);
   if (pop && n.liked) { const b = nu.querySelector(".like"); b.classList.add("pop"); setTimeout(() => b.classList.remove("pop"), 400); }
 }
+/** 일반 공지는 제목만 보이고(접힘), 누르면 그 자리에서 펼쳐진다. 고정 공지는 항상 펼침 */
 function noticeCard(n) {
-  return `
-  <article class="card notice ${n.pinned ? "pin" : ""} ${n.unread ? "unread" : ""}" data-nid="${esc(n.id)}">
-    <div class="tagrow">${n.pinned ? `<span class="badge free">📌 고정</span>` : ""}<span class="badge ${n.target === "전체" ? "in" : ""}">${esc(n.target === "전체" ? "전체 공지" : n.target)}</span></div>
-    <h3>${n.unread ? `<i class="udot" aria-label="읽지 않음"></i>` : ""}${esc(n.title)}</h3>
-    ${n.body ? `<div class="body ${S.openNotices[n.id] ? "" : "clamp"}" data-body="${esc(n.id)}">${linkify(n.body)}</div>
-    <button class="more ${S.openNotices[n.id] ? "show" : ""}" data-act="toggleNotice" data-id="${esc(n.id)}">${S.openNotices[n.id] ? "접기 ▲" : "펼치기 ▼"}</button>` : ""}
-    <div class="likerow"><button class="like ${n.liked ? "on" : ""}" data-act="likeNotice" data-id="${esc(n.id)}" aria-pressed="${n.liked ? "true" : "false"}" aria-label="하트">${HEART_ICON}${n.likes ? `<span>${n.likes}</span>` : ""}</button>${likersHTML(n)}</div>
-    <div class="meta"><span>${esc(n.author)} · ${esc(n.at.slice(5).replace("-", "/"))}</span><span class="acts"><button class="copy" data-act="copyNotice" data-id="${esc(n.id)}" aria-label="공지 복사" title="복사">${COPY_ICON}</button>${n.canEdit ? `<button data-act="editNotice" data-id="${esc(n.id)}">수정</button><button data-act="delNotice" data-id="${esc(n.id)}">삭제</button>` : ""}</span></div>
+  const tgt = n.target === "전체" ? "전체 공지" : n.target, date = n.at.slice(5).replace("-", "/");
+  const udot = n.unread ? `<i class="udot" aria-label="읽지 않음"></i>` : "";
+  if (!n.pinned && !S.expNotices[n.id]) return `
+  <article class="card notice fold ${n.unread ? "unread" : ""}" data-nid="${esc(n.id)}">
+    <div class="nhead" role="button" tabindex="0" data-act="expNotice" data-id="${esc(n.id)}" aria-expanded="false">
+      <div class="nmain"><h3>${udot}${esc(n.title)}</h3>
+        <div class="nsub"><span class="ntg ${n.target === "전체" ? "in" : ""}">${esc(tgt)}</span><span>${esc(n.author)} · ${esc(date)}</span>${n.likes ? `<span class="nlk">${HEART_ICON}${n.likes}</span>` : ""}</div></div>
+      <span class="chev" aria-hidden="true">›</span>
+    </div>
   </article>`;
+  const open = !n.pinned;   // 펼친 일반 공지: 본문 전체
+  return `
+  <article class="card notice ${n.pinned ? "pin" : "opened"} ${n.unread ? "unread" : ""}" data-nid="${esc(n.id)}">
+    <div class="${open ? "nhead" : ""}" ${open ? `role="button" tabindex="0" data-act="expNotice" data-id="${esc(n.id)}" aria-expanded="true"` : ""}>
+      <div class="nmain"><div class="tagrow">${n.pinned ? `<span class="badge free">📌 고정</span>` : ""}<span class="badge ${n.target === "전체" ? "in" : ""}">${esc(tgt)}</span></div>
+      <h3>${udot}${esc(n.title)}</h3></div>${open ? `<span class="chev" aria-hidden="true">›</span>` : ""}
+    </div>
+    ${n.body ? (open ? `<div class="body">${linkify(n.body)}</div>` : `<div class="body ${S.openNotices[n.id] ? "" : "clamp"}" data-body="${esc(n.id)}">${linkify(n.body)}</div>
+    <button class="more ${S.openNotices[n.id] ? "show" : ""}" data-act="toggleNotice" data-id="${esc(n.id)}">${S.openNotices[n.id] ? "접기 ▲" : "펼치기 ▼"}</button>`) : ""}
+    <div class="likerow"><button class="like ${n.liked ? "on" : ""}" data-act="likeNotice" data-id="${esc(n.id)}" aria-pressed="${n.liked ? "true" : "false"}" aria-label="하트">${HEART_ICON}${n.likes ? `<span>${n.likes}</span>` : ""}</button>${likersHTML(n)}</div>
+    <div class="meta"><span>${esc(n.author)} · ${esc(date)}</span><span class="acts"><button class="copy" data-act="copyNotice" data-id="${esc(n.id)}" aria-label="공지 복사" title="복사">${COPY_ICON}</button>${n.canEdit ? `<button data-act="editNotice" data-id="${esc(n.id)}">수정</button><button data-act="delNotice" data-id="${esc(n.id)}">삭제</button>` : ""}</span></div>
+  </article>`;
+}
+function expNotice(id) {
+  S.expNotices[id] = !S.expNotices[id];
+  const n = (S.notices || []).find(x => x.id === id); if (n) redrawNotice(n);
 }
 function pagerHTML(cur, pages) {
   let from = Math.max(1, cur - 2), to = Math.min(pages, from + 4); from = Math.max(1, to - 4);
@@ -2307,9 +2336,10 @@ document.addEventListener("click", e => {
     case "rmMode": S.rmMode = !S.rmMode; renderView(); break;
     case "rmMem": removeMem(+b.dataset.i); break;
     case "refresh": refreshAll(); break;
-    case "goNotice": S.tab = "notice"; S.nsub = "notice"; markNoticesSeen(); render(); window.scrollTo(0, 0); break;   // 일정 탭에 있었어도 공지 탭으로
+    case "goNotice": if (S.notices && S.notices[0] && !S.notices[0].pinned) S.expNotices[S.notices[0].id] = true; S.tab = "notice"; S.nsub = "notice"; markNoticesSeen(); render(); window.scrollTo(0, 0); break;   // 일정 탭에 있었어도 공지 탭으로
     case "newNotice": openNoticeForm(null); break;
     case "toggleNotice": toggleNotice(b.dataset.id); break;
+    case "expNotice": expNotice(b.dataset.id); break;
     case "nsub": S.nsub = b.dataset.s; renderView(); window.scrollTo(0, 0); break;
     case "asub": S.asub = b.dataset.s; renderView(); window.scrollTo(0, 0); break;
     case "calDay": S.calSel = b.dataset.d; if (S.calSel.slice(0, 7) !== S.calMonth) S.calMonth = S.calSel.slice(0, 7); renderView(); break;
