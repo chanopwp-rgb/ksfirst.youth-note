@@ -418,9 +418,11 @@
   /* 출석체크 위쪽 초록 영역 */
   .hero{margin:0 -16px;padding:8px 20px 66px;background:var(--hero-bg,linear-gradient(180deg,var(--green),var(--hero-b)));color:#fff}
   .hero .peek{margin-bottom:12px}
-  .hero .datebar button{background:rgba(255,255,255,.14);border:0;color:#fff;border-radius:50%;width:40px;height:40px;justify-self:center}
+  .hero .datebar{grid-template-columns:32px 1fr 32px}
+  .hero .datebar button{background:rgba(255,255,255,.14);border:0;color:#fff;border-radius:50%;width:32px;height:32px;justify-self:center}
+  .hero .datebar button .chev{width:17px;height:17px}
   .hero .datebar button:disabled{opacity:.3}
-  .hero .datebar select{background:transparent;border:0;color:#fff;font-size:16px;font-weight:800}
+  .hero .datebar select{background:transparent;border:0;color:#fff;font-size:16px;font-weight:800;height:34px}
   .hero .datebar select option{color:var(--ink)}
   .hero .lbl{color:rgba(255,255,255,.9);font-size:12px;margin-bottom:8px}
   .hero .chip{background:transparent;border:1.5px solid rgba(255,255,255,.4);color:#fff;padding:6px 13px;font-size:13.5px}
@@ -980,7 +982,7 @@ function viewCheck() {
     </div>
     ${canAllMeet() ? `<div class="gmrow">${gm ? `<button class="gmbtn on" data-act="special" data-t="">${specialOf(S.date)} 해제</button>` : `<span>주일 지정</span>${SPECIALS.map(t => `<button class="gmbtn" data-act="special" data-t="${t}">${t}</button>`).join("")}`}</div>` : ""}
     ${cs.length > 1 ? `<label class="lbl" style="margin-top:14px">공동체</label>${commChips(cs, c => `<button class="chip comm ${c === S.comm ? "on" : ""} ${todoC(c) ? "todo" : ""}" data-act="comm" data-c="${esc(c)}">${esc(commLabel(c))}</button>`)}` : ""}
-    ${vs.length > 1 || (S.comm === "" && cs.length > 1) ? `<label class="lbl" style="margin-top:14px">마을</label><div class="chips ${vs.length >= 3 && vs.length <= 5 ? "onerow" : ""}">${vs.map(v => `<button class="chip ${v.village === S.village ? "on" : ""} ${todoV(v) ? "todo" : ""}" data-act="village" data-v="${esc(v.village)}">${esc(v.village)}</button>`).join("")}</div>` : ""}
+    ${vs.length > 1 || (S.comm === "" && cs.length > 1) ? `<label class="lbl" style="margin-top:8px">마을</label><div class="chips ${vs.length >= 3 && vs.length <= 5 ? "onerow" : ""}">${vs.map(v => `<button class="chip ${v.village === S.village ? "on" : ""} ${todoV(v) ? "todo" : ""}" data-act="village" data-v="${esc(v.village)}">${esc(v.village)}</button>`).join("")}</div>` : ""}
     ${sum}
   </div>`;
   if (canPray && (!S.pw || S.pw.key !== pwKey())) { S.pw = { key: pwKey(), loading: true, items: {}, drafts: {} }; loadPrayWrite(); }   // 제출하기 하나로 출석·기도제목을 같이 내려고 미리 불러 둔다
