@@ -969,11 +969,11 @@ function renderSaveBar() {
   const w = S.week.week;
   let st;
   if (!S.week.editable) {
-    h.innerHTML = `<div class="savebar"><div class="in"><div class="st"><b>확인 전용</b>${w ? `제출됨 · ${esc(w.savedAt.slice(5).replace("-", "/"))} · ${esc(w.savedBy)}` : "아직 체크 전"}</div></div></div>`;
+    h.innerHTML = `<div class="savebar"><div class="in"><div class="st"><b>확인 전용</b>${w ? `제출됨 · ${esc(w.savedAt.slice(5, 16).replace("-", "/"))} · ${esc(w.savedBy)}` : "아직 체크 전"}</div></div></div>`;
     return;
   }
   if (S.dirty) st = `<div class="st dirty"><b>제출하지 않은 변경사항</b>${dLabel(S.date)} · ${esc(S.village)}</div>`;
-  else if (w) st = `<div class="st"><b>✓ 제출됨</b>${esc(w.savedAt.slice(5).replace("-", "/"))} · ${esc(w.savedBy)}</div>`;
+  else if (w) st = `<div class="st"><b>✓ 제출됨</b>${esc(w.savedAt.slice(5, 16).replace("-", "/"))} · ${esc(w.savedBy)}</div>`;
   else st = `<div class="st"><b>아직 체크 전</b>${dLabel(S.date)} · ${esc(S.village)}</div>`;
   h.innerHTML = `<div class="savebar"><div class="in">${st}<button class="btn" data-act="save" ${S.saving ? "disabled" : ""}>${S.saving ? (S.retrying ? "다시 시도 중…" : "제출 중…") : (w && !S.dirty ? "다시 제출" : "제출하기")}</button></div></div>`;
 }
@@ -1701,13 +1701,13 @@ function redrawNotice(n, pop) {
 }
 /** 일반 공지는 제목만 보이고(접힘), 누르면 그 자리에서 펼쳐진다. 고정 공지는 항상 펼침 */
 function noticeCard(n) {
-  const tgt = n.target === "전체" ? "전체 공지" : n.target, date = n.at.slice(5).replace("-", "/");
+  const tgt = n.target === "전체" ? "전체 공지" : n.target, date = n.at.slice(5, 16).replace("-", "/");
   const udot = n.unread ? `<i class="udot" aria-label="읽지 않음">N</i>` : "";
   if (!n.pinned && !S.expNotices[n.id]) return `
   <article class="card notice fold ${n.unread ? "unread" : ""}" data-nid="${esc(n.id)}">
     <div class="nhead" role="button" tabindex="0" data-act="expNotice" data-id="${esc(n.id)}" aria-expanded="false">
       <div class="nmain"><h3>${udot}${esc(n.title)}</h3>
-        <div class="nsub"><span class="ntg ${n.target === "전체" ? "in" : ""}">${esc(tgt)}</span><span>${esc(n.author)} · ${esc(date)}</span>${n.likes ? `<span class="nlk">${HEART_ICON}${n.likes}</span>` : ""}</div></div>
+        <div class="nsub"><span class="ntg ${n.target === "전체" ? "in" : ""}">${esc(tgt)}</span><span>${esc(n.author)} · ${esc(date)}${n.editedAt ? " · 수정됨" : ""}</span>${n.likes ? `<span class="nlk">${HEART_ICON}${n.likes}</span>` : ""}</div></div>
       <span class="chev" aria-hidden="true">›</span>
     </div>
   </article>`;
@@ -1721,7 +1721,7 @@ function noticeCard(n) {
     ${n.body ? (open ? `<div class="body">${linkify(n.body)}</div>` : `<div class="body ${S.openNotices[n.id] ? "" : "clamp"}" data-body="${esc(n.id)}">${linkify(n.body)}</div>
     <button class="more ${S.openNotices[n.id] ? "show" : ""}" data-act="toggleNotice" data-id="${esc(n.id)}">${S.openNotices[n.id] ? "접기 ▲" : "펼치기 ▼"}</button>`) : ""}
     <div class="likerow"><button class="like ${n.liked ? "on" : ""}" data-act="likeNotice" data-id="${esc(n.id)}" aria-pressed="${n.liked ? "true" : "false"}" aria-label="하트">${HEART_ICON}${n.likes ? `<span>${n.likes}</span>` : ""}</button>${likersHTML(n)}</div>
-    <div class="meta"><span>${esc(n.author)} · ${esc(date)}</span><span class="acts"><button class="copy" data-act="copyNotice" data-id="${esc(n.id)}" aria-label="공지 복사" title="복사">${COPY_ICON}</button>${n.canEdit ? `<button data-act="editNotice" data-id="${esc(n.id)}">수정</button><button data-act="delNotice" data-id="${esc(n.id)}">삭제</button>` : ""}</span></div>
+    <div class="meta"><span>${esc(n.author)} · ${esc(date)}${n.editedAt ? ` · <span class="edited">${esc(n.editedAt.slice(5, 16).replace("-", "/"))} 수정</span>` : ""}</span><span class="acts"><button class="copy" data-act="copyNotice" data-id="${esc(n.id)}" aria-label="공지 복사" title="복사">${COPY_ICON}</button>${n.canEdit ? `<button data-act="editNotice" data-id="${esc(n.id)}">수정</button><button data-act="delNotice" data-id="${esc(n.id)}">삭제</button>` : ""}</span></div>
   </article>`;
 }
 function expNotice(id) {
