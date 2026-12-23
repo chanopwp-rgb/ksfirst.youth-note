@@ -1030,13 +1030,27 @@ async function loadPrayWrite() {
   if (S.tab === "check") renderView();
 }
 function pwBind() {}
+/** 작성 팝업 입력칸의 흐린 예시 (열 때마다 하나씩 바뀜) — 무슨 일인지 · 지금 상황 · 어떻게 기도할지 */
+const PRAYER_EX = [
+  "목디스크로 통증이 심한데, 치료 잘 받고 빨리 회복되도록",
+  "다음 주에 위내시경 검사가 있는데, 결과가 좋게 나오고 걱정보다 평안함을 주시도록",
+  "3월에 공무원 시험이 있는데, 지치지 않고 끝까지 집중해서 준비할 수 있도록",
+  "이직을 준비 중인데, 하나님이 원하시는 회사로 인도해 주시고 면접에서 담대하도록",
+  "졸업 논문 마감이 다가오는데, 체력과 지혜를 주셔서 잘 마무리할 수 있도록",
+  "새로 옮긴 부서에서 업무가 많아 힘든데, 빨리 적응하고 동료들과 좋은 관계를 맺도록",
+  "아버지가 허리 수술을 앞두고 계신데, 수술이 잘 되고 가족들이 마음을 모을 수 있도록",
+  "아직 교회에 나오지 않는 동생이 이번 부활절에 함께 예배드릴 수 있도록",
+  "친한 친구와 오해가 생겨 서먹해졌는데, 먼저 용기 내서 대화하고 관계가 회복되도록",
+  "요즘 바빠서 큐티를 자주 놓치는데, 하루 10분이라도 말씀 읽는 습관을 회복하도록",
+  "오래 기다리던 취업이 되어 감사하고, 첫 직장에서도 믿음을 지키며 일할 수 있도록",
+];
 /** 한 사람 작성 팝업 → [완료] = 임시저장 */
 function openPrayWrite(i) {
   const pw = S.pw, m = S.week && S.week.members[i]; if (!pw || !m) return;
   $("#modalHost").innerHTML = `<div class="modal-bg"><form class="modal" id="pwform">
     <h2>${esc(m.name)} 기도제목</h2>
     <p class="muted small" style="margin-top:4px">${dLabel(S.date)} 주일 · ${esc(S.village)}</p>
-    <textarea id="pwText" maxlength="1000" placeholder="${esc(m.name)} 님의 기도제목을 적어 주세요" style="margin-top:12px;width:100%;height:170px;resize:none;line-height:1.6;font-size:16px">${esc(pwText(pw, m.id))}</textarea>
+    <textarea id="pwText" maxlength="1000" placeholder="예) ${esc(PRAYER_EX[Math.floor(Math.random() * PRAYER_EX.length)])}" style="margin-top:12px;width:100%;height:170px;resize:none;line-height:1.6;font-size:16px">${esc(pwText(pw, m.id))}</textarea>
     <div class="err" id="pwErr"></div>
     <div class="foot"><button type="button" class="btn ghost" data-act="mclose">취소</button><button class="btn" id="pwDone">완료</button></div></form></div>`;
   const t = $("#pwText"); t.focus(); t.setSelectionRange(t.value.length, t.value.length);
