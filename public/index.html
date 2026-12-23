@@ -291,6 +291,8 @@
   .btn.danger{color:var(--red);border-color:var(--red-soft)}
   .praybtn{width:100%;margin:0 0 12px;border:1px solid var(--line);background:var(--card);border-radius:16px;padding:16px;font-weight:700;font-size:16px;color:var(--ink)}
   .praybtn:active{background:var(--green-soft)}
+  .savebar .btn.pend{position:relative;overflow:visible}
+  .savebar .btn.pend::after{content:"!";position:absolute;top:-6px;right:-4px;width:19px;height:19px;border-radius:50%;background:#e03e2d;color:#fff;font-size:12px;font-weight:900;line-height:19px;text-align:center;box-shadow:0 0 0 2px #fff}   /* 제출 안 한 변경이 있을 때 */
   .cseg{display:inline-flex;gap:2px;background:#f1ede4;border-radius:999px;padding:2px;margin:0 0 10px}
   .cseg button{border:0;background:none;padding:4px 12px;border-radius:999px;font-weight:700;font-size:12.5px;color:var(--muted);line-height:1.4}
   .cseg button.on{background:#fff;color:var(--green);box-shadow:0 1px 2px rgba(0,0,0,.08)}
@@ -1067,7 +1069,7 @@ function renderSaveBar() {
   if (S.tab === "check" && prOk && isAllMeet(S.date)) {   // 전체모임·프리데이: 출석은 없고 기도제목만
     const st = prPend ? `<div class="st dirty"><b>제출하지 않은 기도제목</b>${dLabel(S.date)} · ${esc(S.village)}</div>`
       : S.pw.at ? `<div class="st"><b>✓ 제출됨</b>${esc(S.pw.at.slice(5, 16).replace("-", "/"))} · ${esc(S.pw.by || "")}</div>` : `<div class="st"><b>기도제목</b>${dLabel(S.date)} · ${esc(S.village)}</div>`;
-    h.innerHTML = `<div class="savebar"><div class="in">${st}<button class="btn" data-act="save" ${S.saving || (S.pw && S.pw.saving) || !prPend ? "disabled" : ""}>${S.saving || (S.pw && S.pw.saving) ? "제출 중…" : "제출하기"}</button></div></div>`;
+    h.innerHTML = `<div class="savebar"><div class="in">${st}<button class="btn ${prPend ? "pend" : ""}" data-act="save" ${S.saving || (S.pw && S.pw.saving) || !prPend ? "disabled" : ""}>${S.saving || (S.pw && S.pw.saving) ? "제출 중…" : "제출하기"}</button></div></div>`;
     return;
   }
   if (S.tab !== "check" || !S.week || S.loadingWeek || !S.draft || isAllMeet(S.date)) { h.innerHTML = ""; return; }
@@ -1081,7 +1083,7 @@ function renderSaveBar() {
   else if (w) st = `<div class="st"><b>✓ 제출됨</b>${esc(w.savedAt.slice(5, 16).replace("-", "/"))} · ${esc(w.savedBy)}</div>`;
   else st = `<div class="st"><b>아직 체크 전</b>${dLabel(S.date)} · ${esc(S.village)}</div>`;
   const busy = S.saving || (S.pw && S.pw.saving);
-  h.innerHTML = `<div class="savebar"><div class="in">${st}<button class="btn" data-act="save" ${busy ? "disabled" : ""}>${busy ? (S.retrying ? "다시 시도 중…" : "제출 중…") : (w && !S.dirty && !prPend ? "다시 제출" : "제출하기")}</button></div></div>`;
+  h.innerHTML = `<div class="savebar"><div class="in">${st}<button class="btn ${(S.dirty || prPend) && !busy ? "pend" : ""}" data-act="save" ${busy ? "disabled" : ""}>${busy ? (S.retrying ? "다시 시도 중…" : "제출 중…") : (w && !S.dirty && !prPend ? "다시 제출" : "제출하기")}</button></div></div>`;
 }
 async function loadWeek() {
   if (S.comm == null || !S.village) { S.week = null; renderView(); return; }
