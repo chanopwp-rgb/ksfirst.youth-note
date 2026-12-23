@@ -926,7 +926,13 @@ function renderView() {
   if (S.tab === "check" && !canCheck()) S.tab = "notice";
   const hd = document.querySelector("#app>header"); if (hd) hd.classList.toggle("ext", S.tab !== "check" || !!S.villages.length);
   if (S.tab === "check") { v.innerHTML = viewCheck(); pwBind(); }
-  else if (S.tab === "stats") v.innerHTML = viewStats();
+  else if (S.tab === "stats") {
+    const prev = $(".months"), keep = prev ? prev.scrollLeft : null;   // 다시 그려도 월 버튼 줄이 처음(1월)으로 돌아가지 않게
+    v.innerHTML = viewStats();
+    const ms = $(".months"), on = ms && ms.querySelector(".on");
+    if (ms) ms.scrollLeft = keep != null ? keep : (on ? on.offsetLeft - (ms.clientWidth - on.offsetWidth) / 2 : 0);
+    if (ms && on && (on.offsetLeft < ms.scrollLeft || on.offsetLeft + on.offsetWidth > ms.scrollLeft + ms.clientWidth)) ms.scrollLeft = on.offsetLeft - (ms.clientWidth - on.offsetWidth) / 2;   // 고른 달이 가려져 있으면 보이게
+  }
   else if (S.tab === "notice") { v.innerHTML = viewNotice(); requestAnimationFrame(markLongNotices); }
   else if (S.tab === "youth") { if (ysub() === "mine") { v.innerHTML = viewMine(); renderMine(); } else { v.innerHTML = viewYouth(); renderYouthList(); } }
   else if (S.tab === "accounts") v.innerHTML = viewAccounts();
