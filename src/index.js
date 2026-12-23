@@ -1621,6 +1621,7 @@ function savePrayerDraft(token, p) {
   const date = str_(p.date), comm = str_(p.comm), village = str_(p.village), id = str_(p.id);
   prayerWriteCheck_(a, date, comm, village);
   if (prayerClosed_(date)) throw new Error('일주일이 지나서 이 주일 기도제목은 작성·수정할 수 없어요.');
+  if (allMeet_()[date] === '프리데이') throw new Error('프리데이에는 기도제목을 작성하지 않아요.');
   if (!id) throw new Error('마을원을 찾을 수 없어요.');
   const text = String(p.text == null ? '' : p.text).trim().slice(0, 1000);
   return withLock_(() => {
@@ -1639,6 +1640,7 @@ function submitPrayers(token, p) {
   const date = str_(p.date), comm = str_(p.comm), village = str_(p.village);
   prayerWriteCheck_(a, date, comm, village);
   if (prayerClosed_(date)) throw new Error('일주일이 지나서 이 주일 기도제목은 작성·수정할 수 없어요.');
+  if (allMeet_()[date] === '프리데이') throw new Error('프리데이에는 기도제목을 작성하지 않아요.');
   return withLock_(() => {
     const items = {};
     prayerRows_(date).filter(r => r.comm === comm && r.village === village).forEach(r => { items[r.id] = r.text; });
@@ -1657,6 +1659,7 @@ function savePrayers(token, p) {
   const date = str_(p.date), comm = str_(p.comm), village = str_(p.village);
   prayerWriteCheck_(a, date, comm, village);
   if (prayerClosed_(date)) throw new Error('일주일이 지나서 이 주일 기도제목은 작성·수정할 수 없어요.');
+  if (allMeet_()[date] === '프리데이') throw new Error('프리데이에는 기도제목을 작성하지 않아요.');
   return withLock_(() => writePrayers_(a, date, comm, village, p.items || {}));
 }
 function writePrayers_(a, date, comm, village, items) {
