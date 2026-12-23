@@ -548,7 +548,7 @@ const monthOf = d => +d.slice(5, 7);
 const dLabel = d => `${monthOf(d)}월 ${+d.slice(8, 10)}일`;
 const dShort = d => `${monthOf(d)}/${+d.slice(8, 10)}`;
 const vkey = (c, v) => c + "|" + v;
-const DIRECT = "청년교구";                                   // 공동체 없이 청년교구에 바로 속한 마을의 표시 이름
+const DIRECT = "공동체리더";                                 // 공동체 칸이 빈 마을(병구마을)이 속한 상위 그룹 이름
 const commLabel = c => c || DIRECT;
 const place = (c, v) => [c, v].filter(Boolean).join(" ");
 /** 오늘과 가장 가까운 주일 (월~수: 지난 주일, 목~토: 다가오는 주일, 2027년 범위 안) */
@@ -894,8 +894,8 @@ function viewCheck() {
       <button data-act="next" ${idx >= SUNDAYS.length - 1 ? "disabled" : ""} aria-label="다음 주"><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 6l6 6-6 6"/></svg></button>
     </div>
     ${canAllMeet() ? `<div class="gmrow">${gm ? `<button class="gmbtn on" data-act="special" data-t="">${specialOf(S.date)} 해제</button>` : `<span>주일 지정</span>${SPECIALS.map(t => `<button class="gmbtn" data-act="special" data-t="${t}">${t}</button>`).join("")}`}</div>` : ""}
-    ${cs.length > 1 ? `<label class="lbl" style="margin-top:14px">공동체</label><div class="chips">${cs.map(c => `<button class="chip comm ${c === S.comm ? "on" : ""} ${todoC(c) ? "todo" : ""}" data-act="comm" data-c="${esc(c)}">${esc(c ? c : (villagesOf("").length === 1 ? villagesOf("")[0].village : DIRECT))}</button>`).join("")}</div>` : ""}
-    ${vs.length > 1 ? `<label class="lbl" style="margin-top:14px">마을</label><div class="chips">${vs.map(v => `<button class="chip ${v.village === S.village ? "on" : ""} ${todoV(v) ? "todo" : ""}" data-act="village" data-v="${esc(v.village)}">${esc(v.village)}</button>`).join("")}</div>` : ""}
+    ${cs.length > 1 ? `<label class="lbl" style="margin-top:14px">공동체</label><div class="chips">${cs.map(c => `<button class="chip comm ${c === S.comm ? "on" : ""} ${todoC(c) ? "todo" : ""}" data-act="comm" data-c="${esc(c)}">${esc(commLabel(c))}</button>`).join("")}</div>` : ""}
+    ${vs.length > 1 || (S.comm === "" && cs.length > 1) ? `<label class="lbl" style="margin-top:14px">마을</label><div class="chips">${vs.map(v => `<button class="chip ${v.village === S.village ? "on" : ""} ${todoV(v) ? "todo" : ""}" data-act="village" data-v="${esc(v.village)}">${esc(v.village)}</button>`).join("")}</div>` : ""}
     ${sum}
   </div>`;
   const spT = specialOf(S.date);
@@ -1038,11 +1038,11 @@ function viewStats() {
   const totalMem = villages.reduce((n, v) => n + (memberCount[vkey(v.comm, v.village)] || 0), 0);
   const sp = rows.reduce((n, r) => n + r.present, 0), stt = rows.reduce((n, r) => n + r.total, 0);
   let body = "";
-  // 공동체별로 묶고, 공동체 없는 단독 마을은 마을 하나씩 따로 묶는다 (머리글 = 마을 이름)
+  // 공동체별로 묶는다 (공동체 칸이 빈 마을은 '공동체리더' 묶음)
   const groups = [];
   for (const c of [...new Set(villages.map(v => v.comm))].sort((a, b) => (a ? 1 : 0) - (b ? 1 : 0))) {
     if (c) groups.push({ c, label: c, vs: villages.filter(v => v.comm === c) });
-    else villages.filter(v => !v.comm).forEach(v => groups.push({ c: "", label: v.village, vs: [v] }));
+    else groups.push({ c: "", label: DIRECT, vs: villages.filter(v => !v.comm) });   // 공동체 칸이 빈 마을(병구마을)은 '공동체리더' 아래로
   }
   const order = groups.map(g => g.label);
   groups.forEach(g => { g.color = groupColor(g.label, order); });
@@ -2183,7 +2183,7 @@ async function loadPrayers(force) {
     if (cbox) {
       if (viewAll() && groups.length > 1) {
         if (!groups.includes(S.pComm)) { const saved = lsGet("pComm"); S.pComm = groups.includes(saved) ? saved : groups[0]; }
-        const label = c => c || (list.filter(v => v.comm === "").length === 1 ? list.find(v => v.comm === "").village : DIRECT);
+        const label = commLabel;
         cbox.innerHTML = `<div class="chips" style="margin-top:14px">${groups.map(c => `<button class="chip comm ${c === S.pComm ? "on" : ""}" data-act="pcomm" data-c="${esc(c)}">${esc(label(c))}${list.some(v => v.comm === c && v.isNew) ? `<span class="newtag">N</span>` : ""}</button>`).join("")}</div>`;
         shown = [S.pComm];
       } else cbox.innerHTML = "";
