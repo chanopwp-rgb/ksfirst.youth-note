@@ -780,7 +780,7 @@ function viewLogin(err) {
 }
 async function doLogout(silent) {
   setUrlToken(null);
-  const t = S.token; S.token = null; S.user = null; S.dirty = false; S.draft = null; S.week = null; S.stats = null; S.villages = []; S.youth = null; S.yq = ""; S.notices = null; S.events = null; S.nsub = null; S.calSel = null; S.calMonth = null; S.weekCache = {}; S.accounts = null; S.mvCache = {}; S.mvKey = null; S.ysub = null; S.prayers = null; S.pDate = null; S.rmMode = false; S.tab = "notice"; S._req = null; lsSet("token", null);
+  const t = S.token; S.token = null; S.user = null; S.dirty = false; S.draft = null; S.week = null; S.stats = null; S.villages = []; S.youth = null; S.yq = ""; S.notices = null; S.events = null; S.nsub = null; S.asub = null; S.calSel = null; S.calMonth = null; S.weekCache = {}; S.accounts = null; S.mvCache = {}; S.mvKey = null; S.ysub = null; S.prayers = null; S.pDate = null; S.rmMode = false; S.tab = "notice"; S._req = null; lsSet("token", null);
   if (t && !silent) call("logout", t).catch(() => {});
   viewLogin();
 }
@@ -1866,18 +1866,27 @@ const ROLE_HELP = {
   "마을리더": "아래 적은 마을만 출석체크해요. 단독 마을이면 공동체는 '없음'으로 둬요.",
 };
 function accScope(a) { return [a.comm, ...(a.villages || [])].filter(Boolean).join(" · ") || "전체"; }
+const isSuper = () => S.user && String(S.user.id).toLowerCase() === "admin";
+const asub = () => (isSuper() && S.asub) || "acc";
 function viewAccounts() {
-  if (!S.accounts) { if (!S.accLoading) loadAccounts(); return `<div class="card center"><span class="spin"></span>불러오는 중…</div>`; }
+  if (asub() === "sys") return adminSubTabs() + viewSystem();
+  if (!S.accounts) { if (!S.accLoading) loadAccounts(); return adminSubTabs() + `<div class="card center"><span class="spin"></span>불러오는 중…</div>`; }
   setTimeout(renderAccountList, 0);
-  return `
+  return adminSubTabs() + `
   <section class="card">
     <div class="ghead"><div><h2>계정</h2><p class="muted small">전체 ${S.accounts.length}개 · 계정을 누르면 수정·삭제할 수 있어요.</p></div>
       <button class="btn" data-act="newAcc">+ 계정</button></div>
     <input id="aq" placeholder="이름·아이디·공동체·마을 검색" value="${esc(S.aq)}" autocomplete="off" style="margin-top:12px">
   </section>
   <section class="card" id="alist"></section>
+  ${isSuper() ? "" : viewSeasons()}`;
+}
+/** System 관리자만: [계정 관리 | 시스템 관리] */
+const adminSubTabs = () => isSuper() ? `<nav class="subtabs"><button class="${asub() === "acc" ? "on" : ""}" data-act="asub" data-s="acc">계정 관리</button><button class="${asub() === "sys" ? "on" : ""}" data-act="asub" data-s="sys">시스템 관리</button></nav>` : "";
+function viewSystem() {
+  return `
   ${viewSeasons()}
-  ${String(S.user.id).toLowerCase() === "admin" ? `<section class="card">
+  <section class="card">
     <div class="ghead"><div><h2>데이터 편집</h2><p class="muted small">청년명단 · 마을원 · 출석 · 주간기록 · 공지 · 일정 · 계정 표를 직접 보고 고쳐요.</p></div>
       <button class="btn" data-act="deOpen">표 열기</button></div>
   </section>
@@ -1905,7 +1914,7 @@ function viewAccounts() {
       <p class="muted small" style="line-height:1.6"><b>데이터 초기화</b>: 연도는 그대로 두고 ${YEAR}년 출석 기록만 비워요. 테스트하느라 쌓인 기록을 정리할 때 써요.</p>
       <button class="btn ghost" data-act="resetData" style="margin-top:8px;color:var(--red);border-color:var(--red)">데이터 초기화</button>
     </div>
-  </section>` : ""}`;
+  </section>`;
 }
 function renderAccountList() {
   const box = $("#alist"); if (!box || !S.accounts) return;
@@ -2300,6 +2309,7 @@ document.addEventListener("click", e => {
     case "newNotice": openNoticeForm(null); break;
     case "toggleNotice": toggleNotice(b.dataset.id); break;
     case "nsub": S.nsub = b.dataset.s; renderView(); window.scrollTo(0, 0); break;
+    case "asub": S.asub = b.dataset.s; renderView(); window.scrollTo(0, 0); break;
     case "calDay": S.calSel = b.dataset.d; if (S.calSel.slice(0, 7) !== S.calMonth) S.calMonth = S.calSel.slice(0, 7); renderView(); break;
     case "calMove": { const [y, m] = S.calMonth.split("-").map(Number), d = new Date(y, m - 1 + +b.dataset.m, 1); S.calMonth = ymdOf(d).slice(0, 7); S.calSel = S.calMonth === todayStr().slice(0, 7) ? todayStr() : S.calMonth + "-01"; renderView(); break; }
     case "newEvent": openEventForm(null, b.dataset.d); break;
