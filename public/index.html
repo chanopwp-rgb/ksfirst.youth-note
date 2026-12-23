@@ -370,6 +370,7 @@
   .hero .chip{background:transparent;border:1.5px solid rgba(255,255,255,.4);color:#fff;padding:6px 13px;font-size:13.5px}
   .hero .chip.on,.hero .chip.comm.on{background:#fff;border-color:#fff;color:var(--green)}
   .hero .chip.todo::after{box-shadow:0 0 0 2px var(--dot)}
+  .chip.newN::after{content:"N";position:absolute;top:-6px;right:-4px;min-width:17px;height:17px;border-radius:50%;background:#e03e2d;color:#fff;font-size:10px;font-weight:800;line-height:17px;text-align:center;letter-spacing:0;box-shadow:0 0 0 2px var(--dot,#fff)}   /* 기도제목: 새 글이 있는 공동체 */
   /* 공동체 버튼: 한 줄에 모두 (칸을 똑같이 나누고 글씨는 화면 폭에 맞춰 줄인다) */
   .chips.onerow{flex-wrap:nowrap;gap:5px}
   .chips.onerow .chip{flex:1 1 0;min-width:0;padding:7px 2px;font-size:min(13.5px, 3.25vw);letter-spacing:-.04em;white-space:nowrap;overflow:visible;text-align:center}
@@ -2195,7 +2196,7 @@ async function loadPrayers(force) {
       if (viewAll() && groups.length > 1) {
         if (!groups.includes(S.pComm)) { const saved = lsGet("pComm"); S.pComm = groups.includes(saved) ? saved : groups[0]; }
         const label = commLabel;
-        cbox.innerHTML = `<div style="margin-top:14px">${commChips(groups, c => `<button class="chip comm ${c === S.pComm ? "on" : ""} ${list.some(v => v.comm === c && v.isNew) ? "todo" : ""}" data-act="pcomm" data-c="${esc(c)}">${esc(label(c))}</button>`)}</div>`;
+        cbox.innerHTML = `<div style="margin-top:14px">${commChips(groups, c => `<button class="chip comm ${c === S.pComm ? "on" : ""} ${list.some(v => v.comm === c && v.isNew) ? "newN" : ""}" data-act="pcomm" data-c="${esc(c)}">${esc(label(c))}</button>`)}</div>`;
         shown = [S.pComm];
       } else cbox.innerHTML = "";
     }
