@@ -412,6 +412,38 @@
   #app>header .hbtn{background:rgba(255,255,255,.14);border:0;color:#fff}
   .card{border:0;border-radius:20px;box-shadow:0 2px 12px rgba(20,40,30,.06)}
   body.adm{--navh:0px}
+  /* System 관리자 테마 (그래파이트): 흰 바탕 + 검정 포인트 */
+  .th-system{--bg:#f4f4f2;--line:#e4e4e0}
+  .th-system body::before{background:#fff}
+  .th-system #app>header{background:#fff;color:#202020}
+  .th-system #app>header .eyebrow{color:#8a8a85}
+  .th-system #app>header h1,.th-system #app>header .brand{color:#202020}
+  .th-system #app>header h1{white-space:nowrap}
+  .th-system #app>header h1::after{content:"SYSTEM";display:inline-block;vertical-align:4px;margin-left:6px;padding:2px 6px;border-radius:5px;background:#202020;color:#fff;font:800 10px/1.3 system-ui,sans-serif;letter-spacing:.06em}
+  .th-system #app>header .who,.th-system #app>header .who button{color:#77776f}
+  .th-system #app>header .who b{color:#202020}
+  .th-system #app>header .hbtn{background:#f0f0ec;color:#202020}
+  .th-system .hero{background:#fff;color:#202020}
+  .th-system .htitle{color:#202020}
+  .th-system .hsub{color:#77776f}
+  .th-system .hero .datebar button{background:#f0f0ec;color:#202020}
+  .th-system .hero .datebar select{color:#202020}
+  .th-system .hero .lbl{color:#77776f}
+  .th-system .hero .chip{border-color:#d9d9d3;color:#202020}
+  .th-system .hero .chip.on,.th-system .hero .chip.comm.on{background:#202020;border-color:#202020;color:#fff}
+  .th-system .hero .actrow .btn{background:#202020;color:#fff}
+  .th-system .hero .kpi{background:#f4f4f2;color:#202020}
+  .th-system .hero .kpi small{color:#77776f}
+  .th-system .ring .c{background:conic-gradient(#2a9d7f var(--pct,0%),#e8e8e3 0)}
+  .th-system .ring .c div{background:#fff;color:#202020}
+  .th-system .ring p{color:#66665f}
+  .th-system .aback{background:#202020;color:#fff;box-shadow:none}
+  .th-system .card,.th-system .acard{box-shadow:none;border:1px solid #e4e4e0}
+  .th-system .acard .aic{background:#f0f0ec;color:#202020}
+  .th-system .akpis>div,.th-system .akpis .akbk{background:#202020;color:#fff;box-shadow:none}
+  .th-system .akpis b{color:#fff}.th-system .akpis .akbk b{color:#7fd8c0}
+  .th-system .akpis span{color:rgba(255,255,255,.65)}
+  .th-system .bkwarn{color:#ff8a7a}
   .akpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
   .akpis>div{background:var(--card);border-radius:18px;padding:12px 6px;text-align:center;box-shadow:0 2px 12px rgba(20,40,30,.06);line-height:1.35;display:flex;flex-direction:column;justify-content:center}
   .akpis b{display:block;font-size:20px;font-weight:800;color:var(--green)}
@@ -697,6 +729,8 @@ const THEMES = {
                bg: "linear-gradient(180deg,#6a58a6 0%,#a987c2 55%,#e7b98a 100%)" },
   harvest:   { name: "맥추감사주일", green: "#9a5a1e", g2: "#b8772f", soft: "#f6ead8", heroB: "#d6a447", accent: "#ffe9a8", ringIn: "#a8682a", dot: "#a46426", deep: "#5e360f", mid: "#fbf4e8", today: "#f3dfbf", cls: "th-harvest th-deco",
                bg: "linear-gradient(180deg,#9a5a1e 0%,#bf8236 55%,#e0b45a 100%)" },
+  // System 관리자 전용 (시즌 테마 목록에는 나오지 않음): 흰 바탕 + 검정 포인트
+  system:    { name: "시스템", green: "#202020", g2: "#3a3a3a", soft: "#f0f0ec", heroB: "#ffffff", accent: "#2a9d7f", ringIn: "#ffffff", dot: "#202020", deep: "#111111", mid: "#f4f4f2", today: "#e8e8e3", cls: "th-system", hidden: true },
   christmas: { name: "성탄절", green: "#a3212b", g2: "#c43a3a", soft: "#f8e4e2", heroB: "#7c1720", accent: "#f4cf72", ringIn: "#8f1c25", dot: "#901d26", deep: "#5a0f15", mid: "#fcf2ef", today: "#f8d7d2", cls: "th-christmas th-deco" },
 };
 const BASE_THEME = "green";
@@ -710,12 +744,15 @@ function applyTheme(key) {
   S.theme = THEMES[key] ? key : BASE_THEME;
 }
 /** 지금 기간에 해당하는 시즌(없으면 null)을 적용. 로그인 화면에서도 보이도록 기기에 기억해 둔다 */
+/** 지금 보여 줄 테마: System 관리자는 항상 시스템 테마, 다른 계정은 시즌 테마(없으면 기본) */
+function curTheme() { return isSuper() ? "system" : (S.season ? S.season.theme : BASE_THEME); }
 function setSeason(se) {
   S.season = se || null;
-  applyTheme(se ? se.theme : BASE_THEME);
+  applyTheme(curTheme());
+  try { localStorage.setItem("mn_sys", isSuper() ? "1" : ""); } catch (e) {}
   try { if (se) localStorage.setItem("mn_season", JSON.stringify(se)); else localStorage.removeItem("mn_season"); } catch (e) {}
 }
-try { const se = JSON.parse(localStorage.getItem("mn_season") || "null"), n = new Date(), t = `${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, "0")}-${String(n.getDate()).padStart(2, "0")}`; applyTheme(se && se.start <= t && t <= se.end ? se.theme : BASE_THEME); } catch (e) {}
+try { const se = JSON.parse(localStorage.getItem("mn_season") || "null"), n = new Date(), t = `${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, "0")}-${String(n.getDate()).padStart(2, "0")}`; applyTheme(localStorage.getItem("mn_sys") === "1" ? "system" : se && se.start <= t && t <= se.end ? se.theme : BASE_THEME); } catch (e) {}
 /** (관리자) 테마 미리보기: 잠깐 바꿔 보고, 창을 닫으면 원래대로 */
 function previewTheme(k) {
   applyTheme(k);
@@ -756,11 +793,11 @@ function viewSeasons() {
 }
 function openSeasonForm(se) {
   const k0 = se ? se.theme : "sunrise", r0 = se || suggestRange(k0);
-  const restore = () => applyTheme(S.season ? S.season.theme : BASE_THEME);
+  const restore = () => applyTheme(curTheme());
   $("#modalHost").innerHTML = `<div class="modal-bg"><form class="modal tall" id="seform">
     <h2>${se ? "시즌 테마 수정" : "시즌 테마 추가"}</h2>
     <p class="muted small" style="margin-top:4px">테마를 누르면 지금 화면에서 미리 볼 수 있어요.</p>
-    <div class="themes">${Object.keys(THEMES).filter(k => k !== BASE_THEME).map(k => { const t = THEMES[k]; return `<button type="button" class="th ${k === k0 ? "on" : ""}" data-act="previewSeason" data-k="${k}"><i style="background:${t.bg || `linear-gradient(160deg,${t.green},${t.heroB})`}"><b style="background:${t.accent}"></b></i><span>${t.name}</span></button>`; }).join("")}</div>
+    <div class="themes">${Object.keys(THEMES).filter(k => k !== BASE_THEME && !THEMES[k].hidden).map(k => { const t = THEMES[k]; return `<button type="button" class="th ${k === k0 ? "on" : ""}" data-act="previewSeason" data-k="${k}"><i style="background:${t.bg || `linear-gradient(160deg,${t.green},${t.heroB})`}"><b style="background:${t.accent}"></b></i><span>${t.name}</span></button>`; }).join("")}</div>
     <input type="hidden" id="seTheme" value="${k0}">
     <label class="lbl" for="seStart">시작일</label><input id="seStart" type="date" value="${r0.start}" required>
     <label class="lbl" for="seEnd">끝나는 날</label><input id="seEnd" type="date" value="${r0.end}" required>
@@ -897,6 +934,8 @@ async function doLogout(silent) {
   setUrlToken(null);
   const t = S.token; S.token = null; S.user = null; S.dirty = false; S.draft = null; S.week = null; S.stats = null; S.villages = []; S.youth = null; S.yq = ""; S.notices = null; S.events = null; S.nsub = null; S.asub = null; S.calSel = null; S.calMonth = null; S.weekCache = {}; S.accounts = null; S.mvCache = {}; S.mvKey = null; S.ysub = null; S.prayers = null; S.pDate = null; S.pNew = false; S.rmMode = false; S.tab = "notice"; S._req = null; lsSet("token", null);
   if (t && !silent) call("logout", t).catch(() => {});
+  try { localStorage.setItem("mn_sys", ""); } catch (e) {}
+  applyTheme(S.season ? S.season.theme : BASE_THEME);
   viewLogin();
 }
 
@@ -936,8 +975,7 @@ function render() {
   </header>
   ${isSuper() ? "" : `<nav class="tabs">${(() => { const extra = tabs.length > 5 ? tabs.filter(([t]) => t === "accounts" || t === "excel") : []; const main = tabs.filter(x => !extra.includes(x));
       return main.map(([t, l]) => `<button class="${S.tab === t ? "on" : ""} ${t === "notice" && hasNewNotice() ? "new" : ""} ${t === "prayer" && S.pNew ? "pnew" : ""}" data-act="tab" data-t="${t}">${ICON[t] || ""}<span>${l}</span></button>`).join("")
-        + (extra.length ? `<button class="${extra.some(([t]) => t === S.tab) ? "on" : ""}" data-act="more">${ICON.more}<span>더보기</span></button>` : ""); })()}</nav>
-  }` }
+        + (extra.length ? `<button class="${extra.some(([t]) => t === S.tab) ? "on" : ""}" data-act="more">${ICON.more}<span>더보기</span></button>` : ""); })()}</nav>` }
   ${S.moreOpen ? `<div class="moresheet">${tabs.filter(([t]) => t === "accounts" || t === "excel").map(([t, l]) => `<button data-act="tab" data-t="${t}">${ICON[t]}${l}</button>`).join("")}</div>` : ""}
   <main id="view"></main>`;
   renderView();
