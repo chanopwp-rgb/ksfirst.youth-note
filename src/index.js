@@ -1890,8 +1890,9 @@ function exportForCloudflare() {
  * Cloudflare 진입점: 화면 요청은 public/ 의 파일, /api 는 Durable Object로
  * ===================================================================== */
 
-const __API = { addMember, addYouth, adminBackups, adminDataDelete, adminDataGet, adminDataList, adminDataSave, adminDeleteBackup, adminImport, bootstrap, changePassword, deleteAccount, deleteEvent, deleteNotice, deleteSeason, getExport, getPrayers, getStats, getVillageMembers, getVillageYouth, getWeek, getYearInfo, hasNewPrayers, listAccounts, listEvents, listNotices, listPrayers, listYouth, login, logout, logoutAll, markNoticeRead, markPrayerSeen, removeMember, resetYearData, saveAccount, saveEvent, saveNotice, savePrayerDraft, savePrayers, saveSeason, saveWeek, searchYouth, setSpecialSunday, startNewYear, submitPrayers, toggleNoticeLike, updateYouth };   // 화면에서 부를 수 있는 서버 함수 (빌드할 때 채워짐)
+const __API = { addMember, addYouth, adminBackupNotice, adminBackups, adminDataDelete, adminDataGet, adminDataList, adminDataSave, adminDeleteBackup, adminImport, bootstrap, changePassword, deleteAccount, deleteEvent, deleteNotice, deleteSeason, getExport, getPrayers, getStats, getVillageMembers, getVillageYouth, getWeek, getYearInfo, hasNewPrayers, listAccounts, listEvents, listNotices, listPrayers, listYouth, login, logout, logoutAll, markNoticeRead, markPrayerSeen, removeMember, resetYearData, saveAccount, saveEvent, saveNotice, savePrayerDraft, savePrayers, saveSeason, saveWeek, searchYouth, setSpecialSunday, startNewYear, submitPrayers, toggleNoticeLike, updateYouth };   // 화면에서 부를 수 있는 서버 함수 (빌드할 때 채워짐)
 const __CHUNK_CHARS = 30000;           // 저장소 한 칸에 넣는 글자 수 (넉넉히 작게)
+const __AUTO_KEEP = 12;                // 월말 자동 백업을 몇 개까지 남길지
 
 export class AppDO extends DurableObject {
   constructor(ctx, env) {
@@ -1926,7 +1927,7 @@ export class AppDO extends DurableObject {
     }
     for (const id in meta.books) {
       const bm = meta.books[id];
-      const b = { id, name: bm.name, backup: bm.backup, at: bm.at, sheets: [] };
+      const b = { id, name: bm.name, backup: bm.backup, at: bm.at, full: !!bm.full, auto: !!bm.auto, sheets: [] };
       for (const s of bm.sheets) {
         if (bm.backup) { const sh = new Sheet(s.name, [], s.uid); sh.lazy = s.chunks; b.sheets.push(sh); continue; }
         let data = [];
@@ -1947,7 +1948,7 @@ export class AppDO extends DurableObject {
     for (const id in this.meta.books) for (const s of this.meta.books[id].sheets) oldUids.set(s.uid, s.chunks);
     for (const id in __RT.books) {
       const b = __RT.books[id];
-      const bm = { name: b.name, backup: !!b.backup, at: b.at || '', sheets: [] };
+      const bm = { name: b.name, backup: !!b.backup, at: b.at || '', full: !!b.full, auto: !!b.auto, sheets: [] };
       for (const sh of b.sheets) {
         const prevChunks = oldUids.get(sh.uid);
         if (sh.dirty || prevChunks === undefined) {
@@ -1986,6 +1987,7 @@ export class AppDO extends DurableObject {
     if (!this.ready) this.ready = this.load().catch(e => { this.ready = null; throw e; });
     await this.ready;
     const url = new URL(request.url);
+    if (url.pathname === '/__cron') return Response.json({ r: await this.cron() });   // 예약 실행 (밖에서는 이 주소로 들어올 수 없음)
     if (url.pathname === '/api/backup') return this.backupDownload(url);
     let body;
     try { body = await request.json(); } catch (e) { return Response.json({ e: '잘못된 요청이에요.' }, { status: 400 }); }
@@ -2005,6 +2007,23 @@ export class AppDO extends DurableObject {
     return Response.json(out);
   }
 
+  /* 매일 밤 11시(한국 시간)에 Cloudflare가 부른다. 그날이 그달 마지막 날이면 전체 백업을 하나 만든다. */
+  async cron() {
+    __resetMemo();
+    const kst = new Date(Date.now() + 9 * 3600e3), tomorrow = new Date(kst.getTime() + 864e5);
+    if (tomorrow.getUTCDate() !== 1) return 'skip';
+    const month = kst.toISOString().slice(0, 7);
+    if (__RT.props.x_bkMonth === month) return 'done';
+    const b = __fullSnapshot('월말_자동백업_' + month, { auto: true });
+    Object.keys(__RT.books).filter(id => __RT.books[id].auto)
+      .sort((x, y) => (__RT.books[x].at < __RT.books[y].at ? 1 : -1))
+      .slice(__AUTO_KEEP).forEach(id => { delete __RT.books[id]; });   // 자동 백업은 최근 12개만 남긴다
+    __RT.metaDirty = true;
+    PropertiesService.getScriptProperties().setProperty('x_bkMonth', month).setProperty('x_bkPending', b.id);
+    await this.persist();
+    return 'ok';
+  }
+
   /* 관리자 백업 내려받기: /api/backup?t=토큰&id=백업ID (id 없으면 지금 데이터) */
   async backupDownload(url) {
     __resetMemo();
@@ -2019,8 +2038,18 @@ export class AppDO extends DurableObject {
       let data = []; for (let k = 0; k < sh.lazy; k++) data = data.concat(JSON.parse(m.get(`c:${sh.uid}:${k}`) || '[]'));
       sh.data = data;
     }
-    const dump = __dumpAll(id === 'ACTIVE');
-    if (id !== 'ACTIVE') { dump.books = { ACTIVE: { name: b.name, sheets: b.sheets.map(s => ({ name: s.name, data: s.data })) } }; b.sheets.forEach(sh => { if (sh.lazy) sh.data = []; }); }
+    let dump = __dumpAll(id === 'ACTIVE');
+    if (b.full) {   // 전체 백업: 모든 표 + 설정
+      const books = {}, props = {};
+      b.sheets.forEach(sh => {
+        if (sh.name === '\u0001props') { sh.data.forEach(r => { props[r[0]] = String(r[1]); }); return; }
+        const [bid, bname, sname] = sh.name.split('\u0001');
+        (books[bid] = books[bid] || { name: bname, sheets: [] }).sheets.push({ name: sname, data: sh.data });
+      });
+      dump = { format: 'maeulnote-1', at: b.at, books, props };
+      b.sheets.forEach(sh => { if (sh.lazy) sh.data = []; });
+      if (__RT.props.x_bkPending === id) { PropertiesService.getScriptProperties().deleteProperty('x_bkPending'); await this.persist(); }   // 월말 백업을 내려받았으면 알림 끄기
+    } else if (id !== 'ACTIVE') { dump.books = { ACTIVE: { name: b.name, sheets: b.sheets.map(s => ({ name: s.name, data: s.data })) } }; b.sheets.forEach(sh => { if (sh.lazy) sh.data = []; }); }
     const name = (id === 'ACTIVE' ? '마을NOTE_백업_' + __formatDate(new Date(), 'Asia/Seoul', 'yyyy-MM-dd_HHmm') : b.name) + '.json';
     return new Response(JSON.stringify(dump), {
       headers: { 'content-type': 'application/json; charset=utf-8', 'content-disposition': `attachment; filename*=UTF-8''${encodeURIComponent(name)}` },
@@ -2037,8 +2066,21 @@ function __dumpAll(withProps) {
     books[id] = { name: b.name, sheets: b.sheets.map(s => ({ name: s.name, data: s.data })) };
   }
   const props = {};
-  if (withProps) Object.keys(__RT.props).forEach(k => { if (!/^(t_|r_)/.test(k)) props[k] = __RT.props[k]; });
+  if (withProps) Object.keys(__RT.props).forEach(k => { if (!/^(t_|r_|x_)/.test(k)) props[k] = __RT.props[k]; });
   return { format: 'maeulnote-1', at: __formatDate(new Date(), 'Asia/Seoul', 'yyyy-MM-dd HH:mm'), books, props };
+}
+
+/** 지금 데이터 전체(모든 표 + 설정)를 백업 하나로 보관한다. 기도제목처럼 따로 있는 표도 함께 들어간다. */
+function __fullSnapshot(name, extra) {
+  const b = __newBook(name, Object.assign({ backup: true, full: true, at: __formatDate(new Date(), 'Asia/Seoul', 'yyyy-MM-dd HH:mm') }, extra || {}));
+  for (const id in __RT.books) {
+    const src = __RT.books[id];
+    if (src.backup) continue;
+    src.sheets.forEach(s => { const c = new Sheet(id + '\u0001' + src.name + '\u0001' + s.name, JSON.parse(JSON.stringify(s.data))); c.dirty = true; b.sheets.push(c); });
+  }
+  const props = Object.keys(__RT.props).filter(k => !/^(t_|r_|x_)/.test(k)).map(k => [k, __RT.props[k]]);
+  const ps = new Sheet('\u0001props', props); ps.dirty = true; b.sheets.push(ps);
+  return b;
 }
 
 function __resetMemo() {
@@ -2056,6 +2098,11 @@ export default {
     }
     return env.ASSETS.fetch(request);
   },
+  /* 예약 실행 (wrangler.jsonc의 crons) → 월말 자동 백업 */
+  async scheduled(event, env, ctx) {
+    const stub = env.APP.get(env.APP.idFromName('main'));
+    ctx.waitUntil(stub.fetch('https://do/__cron', { method: 'POST' }));
+  },
 };
 
 /* =====================================================================
@@ -2069,7 +2116,7 @@ function adminImport(token, dump) {
   const names = (dump.books.ACTIVE.sheets || []).map(s => s.name);
   need.forEach(n => { if (names.indexOf(n) < 0) throw new Error('이전 파일에 "' + n + '" 표가 없어요.'); });
   // 1) 지금 데이터 백업
-  DriveApp.getFileById('ACTIVE').makeCopy('가져오기전_백업_' + __formatDate(new Date(), 'Asia/Seoul', 'yyyy-MM-dd_HHmm'));
+  __fullSnapshot('가져오기전_백업_' + __formatDate(new Date(), 'Asia/Seoul', 'yyyy-MM-dd_HHmm'));
   // 2) 바꾸기 (백업 파일들은 남긴다)
   Object.keys(__RT.books).forEach(id => { if (!__RT.books[id].backup) delete __RT.books[id]; });
   Object.keys(dump.books).forEach(id => {
@@ -2077,9 +2124,9 @@ function adminImport(token, dump) {
     __RT.books[id] = { id, name: String(src.name || id), sheets: (src.sheets || []).map(s => { const sh = new Sheet(String(s.name), (s.data || []).map(r => (r || []).map(v => (v == null ? '' : v)))); sh.dirty = true; return sh; }) };
   });
   const keepTokens = {};
-  Object.keys(__RT.props).forEach(k => { if (/^t_/.test(k)) keepTokens[k] = __RT.props[k]; else __RT.deletedProps.add(k); });
+  Object.keys(__RT.props).forEach(k => { if (/^(t_|x_)/.test(k)) keepTokens[k] = __RT.props[k]; else __RT.deletedProps.add(k); });
   __RT.props = Object.assign({}, keepTokens);
-  Object.keys(dump.props || {}).forEach(k => { if (!/^(t_|r_)/.test(k)) { __RT.props[k] = String(dump.props[k]); __RT.dirtyProps.add(k); __RT.deletedProps.delete(k); } });
+  Object.keys(dump.props || {}).forEach(k => { if (!/^(t_|r_|x_)/.test(k)) { __RT.props[k] = String(dump.props[k]); __RT.dirtyProps.add(k); __RT.deletedProps.delete(k); } });
   __RT.metaDirty = true;
   __CACHE.clear();
   __resetMemo();
@@ -2094,11 +2141,18 @@ function adminBackups(token) {
   return Object.keys(__RT.books).filter(id => __RT.books[id].backup).map(id => ({ id, name: __RT.books[id].name, at: __RT.books[id].at || '' }))
     .sort((a, b) => (a.at < b.at ? 1 : -1));
 }
+/** System 관리자: 아직 내려받지 않은 월말 자동 백업이 있으면 알려 준다 */
+function adminBackupNotice(token) {
+  requireSuper_(auth_(token));
+  const id = __RT.props.x_bkPending, b = id && __RT.books[id];
+  return b ? { id, name: b.name, at: b.at || '' } : null;
+}
 /** 백업 지우기 */
 function adminDeleteBackup(token, id) {
   requireSuper_(auth_(token));
   const b = __RT.books[id];
   if (!b || !b.backup) throw new Error('없는 백업이에요.');
   delete __RT.books[id]; __RT.metaDirty = true;
+  if (__RT.props.x_bkPending === id) PropertiesService.getScriptProperties().deleteProperty('x_bkPending');
   return true;
 }
