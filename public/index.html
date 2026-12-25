@@ -408,6 +408,23 @@
   #app>header .who button{color:rgba(255,255,255,.72)}
   #app>header .hbtn{background:rgba(255,255,255,.14);border:0;color:#fff}
   .card{border:0;border-radius:20px;box-shadow:0 2px 12px rgba(20,40,30,.06)}
+  body.adm{--navh:0px}
+  .akpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+  .akpis>div{background:var(--card);border-radius:18px;padding:12px 6px;text-align:center;box-shadow:0 2px 12px rgba(20,40,30,.06);line-height:1.35;display:flex;flex-direction:column;justify-content:center}
+  .akpis b{display:block;font-size:20px;font-weight:800;color:var(--green)}
+  .akpis span{font-size:11px;color:var(--muted)}
+  .asec{font-size:13px;font-weight:700;color:var(--muted);margin:18px 4px 8px}
+  .agrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .acard{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:10px;text-align:left;background:var(--card);border:0;border-radius:18px;padding:14px;box-shadow:0 2px 12px rgba(20,40,30,.06);font:inherit;color:var(--ink);cursor:pointer}
+  .acard:active{transform:scale(.98)}
+  .acard .aic{width:38px;height:38px;border-radius:12px;background:var(--soft);color:var(--green);display:flex;align-items:center;justify-content:center;flex:none}
+  .acard .aic svg{width:23px!important;height:23px!important;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .acard .atx{display:flex;flex-direction:column;gap:2px}
+  .acard b{font-size:15px;font-weight:800}
+  .acard small{font-size:12px;color:var(--muted);line-height:1.4}
+  .acard.wide{grid-column:1/-1;flex-direction:row;align-items:center;gap:12px}
+  .acard.anew::after{content:"N";position:absolute;top:12px;right:12px;width:18px;height:18px;border-radius:50%;background:#2f6fe0;color:#fff;font:800 11px/18px system-ui,sans-serif;text-align:center}
+  .aback{display:inline-block;background:rgba(255,255,255,.16);border:0;color:#fff;border-radius:99px;padding:6px 12px 6px 10px;font:inherit;font-size:13px;font-weight:700;margin-bottom:12px;cursor:pointer}
   .bknote{background:var(--gold-soft);color:#6b4d12}.bknote .muted{color:#7a6230;line-height:1.6;margin:6px 0 0}.bkn-t{font-weight:800;font-size:15px}.bknote .btn{margin-top:12px}
   .kpi{border:0;box-shadow:0 2px 10px rgba(20,40,30,.05)}
   .btn{border-radius:14px}
@@ -723,7 +740,7 @@ function suggestRange(k) {
 }
 function viewSeasons() {
   const list = S.seasons || [], t = todayStr();
-  return `<section class="card">
+  return `<section class="card" id="sec-seasons">
     <div class="ghead"><div><h2>시즌 테마</h2><p class="muted small">정한 기간에만 모든 사람의 앱 색이 바뀌고, 끝나면 기본 색으로 돌아와요.</p></div>
       <button class="btn" data-act="newSeason">+ 테마</button></div>
     ${list.length ? `<div class="selist">${list.map(x => { const th = THEMES[x.theme] || THEMES[BASE_THEME], now = x.start <= t && t <= x.end, past = x.end < t;
@@ -888,6 +905,11 @@ const ICON = {
   accounts: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>',
   excel: '<svg viewBox="0 0 24 24"><path d="M12 4v11"/><path d="M7.5 10.5L12 15l4.5-4.5"/><path d="M5 19.5h14"/></svg>',
   more: '<svg viewBox="0 0 24 24"><circle cx="5.5" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="18.5" cy="12" r="1.4"/></svg>',
+  board: '<svg viewBox="0 0 24 24"><path d="M5 9.5v5"/><path d="M5 10l11-4.5v13L5 14"/><path d="M8.5 15.2l1 4.3h2.3l-.9-3.6"/><path d="M19 10.2a2.6 2.6 0 0 1 0 3.6"/></svg>',
+  table: '<svg viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M3.5 9.5h17M3.5 14.5h17M9.5 9.5v10"/></svg>',
+  backup: '<svg viewBox="0 0 24 24"><ellipse cx="12" cy="6" rx="7" ry="2.6"/><path d="M5 6v6c0 1.4 3.1 2.6 7 2.6s7-1.2 7-2.6V6"/><path d="M5 12v6c0 1.4 3.1 2.6 7 2.6s7-1.2 7-2.6v-6"/></svg>',
+  palette: '<svg viewBox="0 0 24 24"><path d="M12 3.5a8.5 8.5 0 1 0 0 17c1.1 0 1.7-.8 1.7-1.6 0-1.2-1-1.5-1-2.6 0-.9.7-1.5 1.6-1.5h2.2a4 4 0 0 0 4-4C20.5 6.8 16.7 3.5 12 3.5z"/><circle cx="7.6" cy="11" r="1"/><circle cx="10.2" cy="7.4" r="1"/><circle cx="14.6" cy="7.4" r="1"/></svg>',
+  year: '<svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/><path d="M9.5 15.2l1.8 1.8 3.4-3.6"/></svg>',
 };
 function render() {
   if (!S.user) return;
@@ -899,15 +921,17 @@ function render() {
   if (S.user.role === "관리자") tabs.push(["accounts", "관리"]);
   if (canExport()) tabs.push(["excel", "엑셀"]);
   const scope = S.user.role === "목사" ? (S.villages.filter(v => isEditable(v.comm, v.village)).map(v => v.village).join(", ") || "전체") : viewAll() ? "전체" : [S.user.comm, ...S.villages.filter(v => !v.comm).map(v => v.village)].filter(Boolean).join(" · ");
+  document.body.classList.toggle("adm", isSuper());   // System 관리자: 아래 탭 바 없이 '관리 홈' 카드 화면
   $("#app").innerHTML = `
   <header>
     <div><div class="eyebrow">계산제일교회 청년교구 · ${YEAR}</div><h1 class="appname">마을<span class="brand">NOTE</span></h1></div>
     <div class="hright"><div class="who"><b>${esc(S.user.name)}</b><br>${esc(S.user.role)} · ${esc(scope)}<br><span class="links"><button data-act="changePw">비밀번호 변경</button> · <button data-act="logout">로그아웃</button></span></div>
       <button class="hbtn ${S.refreshing ? "busy" : ""}" data-act="refresh" aria-label="새로고침" title="새로고침">↻</button></div>
   </header>
-  <nav class="tabs">${(() => { const extra = tabs.length > 5 ? tabs.filter(([t]) => t === "accounts" || t === "excel") : []; const main = tabs.filter(x => !extra.includes(x));
+  ${isSuper() ? "" : `<nav class="tabs">${(() => { const extra = tabs.length > 5 ? tabs.filter(([t]) => t === "accounts" || t === "excel") : []; const main = tabs.filter(x => !extra.includes(x));
       return main.map(([t, l]) => `<button class="${S.tab === t ? "on" : ""} ${t === "notice" && hasNewNotice() ? "new" : ""} ${t === "prayer" && S.pNew ? "pnew" : ""}" data-act="tab" data-t="${t}">${ICON[t] || ""}<span>${l}</span></button>`).join("")
         + (extra.length ? `<button class="${extra.some(([t]) => t === S.tab) ? "on" : ""}" data-act="more">${ICON.more}<span>더보기</span></button>` : ""); })()}</nav>
+  }` }
   ${S.moreOpen ? `<div class="moresheet">${tabs.filter(([t]) => t === "accounts" || t === "excel").map(([t, l]) => `<button data-act="tab" data-t="${t}">${ICON[t]}${l}</button>`).join("")}</div>` : ""}
   <main id="view"></main>`;
   renderView();
@@ -942,7 +966,8 @@ function renderView() {
   const v = $("#view"); if (!v) return;
   if (S.tab === "check" && !canCheck()) S.tab = "notice";
   const hd = document.querySelector("#app>header"); if (hd) hd.classList.toggle("ext", S.tab !== "check" || !!S.villages.length);
-  if (S.tab === "check") { v.innerHTML = viewCheck(); pwBind(); }
+  if (S.tab === "ahome") v.innerHTML = viewAdminHome();
+  else if (S.tab === "check") { v.innerHTML = viewCheck(); pwBind(); }
   else if (S.tab === "stats") {
     const prev = $(".months"), keep = prev ? prev.scrollLeft : null;   // 다시 그려도 월 버튼 줄이 처음(1월)으로 돌아가지 않게
     v.innerHTML = viewStats();
@@ -956,19 +981,22 @@ function renderView() {
   else if (S.tab === "prayer") { v.innerHTML = viewPrayer(); loadPrayers(); }
   else v.innerHTML = viewExcel();
   heroize(v);
+  if (isSuper() && S.tab !== "ahome") { const h = v.querySelector(".hero"); if (h) h.insertAdjacentHTML("afterbegin", `<button type="button" class="aback" data-act="ago" data-t="ahome">‹ 관리 홈</button>`); }
   bkBanner(v);
   renderSaveBar();
 }
 /* 월말 자동 백업 알림 (System 관리자만): 홈과 시스템 관리 화면 위쪽에 보여 주고, 내려받으면 사라진다 */
 function bkBanner(v) {
   if (!window.MN_CF || !isSuper() || !S.bkNotice) return;
-  if (!(S.tab === "notice" || (S.tab === "accounts" && asub() === "sys"))) return;
+  if (!(S.tab === "ahome" || S.tab === "notice" || (S.tab === "accounts" && asub() === "sys"))) return;
   const n = S.bkNotice, el = document.createElement("section");
   el.className = "card bknote";
   el.innerHTML = `<div class="bkn-t">${esc(n.name.replace("월말_자동백업_", "").replace("-", "년 ") + "월")} 자동 백업이 만들어졌어요</div>
     <p class="muted small">앱 안의 백업은 같은 Cloudflare 계정에 저장돼요. 계정에 문제가 생겨도 지킬 수 있게 내려받아서 컴퓨터나 구글 드라이브에 보관해 주세요.</p>
     <a class="btn" href="/api/backup?t=${encodeURIComponent(S.token)}&id=${encodeURIComponent(n.id)}" download>백업 내려받기</a>`;
   el.querySelector("a").addEventListener("click", () => setTimeout(() => { S.bkNotice = null; const b = $(".bknote"); if (b) b.remove(); toast("내려받은 파일을 바깥에 보관해 주세요"); }, 400));
+  const ak = v.querySelector(".akpis");
+  if (ak) { ak.after(el); el.style.marginTop = "12px"; return; }   // 관리 홈: 숫자 칸 아래
   const hero = v.querySelector(".hero"), anchor = hero || v.querySelector(".subtabs");
   if (hero) {   // 초록 영역에 살짝 겹쳐 올라가는 자리를 알림이 대신 차지한다
     const lifted = v.querySelector(".lift");
@@ -2101,6 +2129,38 @@ function impOpen() {
     }
   };
 }
+/* ---------- System 관리자 '관리 홈' (아래 탭 바 대신 카드로 기능을 고른다) ---------- */
+function viewAdminHome() {
+  if (!S.asum && !S.asumLoading) {
+    S.asumLoading = true;
+    api("adminSummary", defaultSunday()).then(r => { S.asum = r || {}; }).catch(() => { S.asum = {}; })
+      .finally(() => { S.asumLoading = false; if (S.tab === "ahome") renderView(); });
+  }
+  const s = S.asum || {}, t = new Date(), d = defaultSunday(), num = x => (x == null ? "–" : x);
+  const card = (ic, title, sub, attrs, extra) => `<button type="button" class="acard ${extra || ""}" data-act="ago" ${attrs}><span class="aic">${ICON[ic]}</span><span class="atx"><b>${title}</b><small>${sub}</small></span></button>`;
+  return `<div class="hero hs"><div class="hrow"><div><h2 class="htitle">관리 홈</h2><p class="hsub">${t.getMonth() + 1}월 ${t.getDate()}일 ${HWD[t.getDay()]}요일</p></div></div></div>
+  <div class="akpis">
+    <div><b>${num(s.accounts)}</b><span>계정</span></div>
+    <div><b>${num(s.youth)}</b><span>청년</span></div>
+    <div><b>${s.present == null ? "–" : s.present + "명"}</b><span>${dLabel(d)} 출석${s.done == null ? "" : `<br>${s.done}/${s.villages} 마을 제출`}</span></div>
+  </div>
+  <div class="asec">운영</div>
+  <div class="agrid">
+    ${card("check", "출석체크", "마을별 출석 확인 · 수정", 'data-t="check"')}
+    ${card("board", "공지 · 일정", "공지 작성 · 일정 관리", 'data-t="notice"', hasNewNotice() ? "anew" : "")}
+    ${card("stats", "현황", "공동체 · 마을 출석률", 'data-t="stats"')}
+    ${card("youth", "청년명단", "검색 · 추가 · 수정", 'data-t="youth"')}
+    ${card("excel", "엑셀", "출석 · 명단 내려받기", 'data-t="excel"', "wide")}
+  </div>
+  <div class="asec">관리</div>
+  <div class="agrid">
+    ${card("accounts", "계정 관리", "계정 추가 · 권한 · 수정", 'data-t="accounts" data-s="acc"')}
+    ${card("table", "데이터 편집", "표 직접 보고 고치기", 'data-t="deOpen"')}
+    ${window.MN_CF ? card("backup", "백업 · 가져오기", "내려받기 · 되돌리기", 'data-t="accounts" data-s="sys" data-sec="sec-backup"') : ""}
+    ${card("palette", "시즌 테마", "기간별 앱 색", 'data-t="accounts" data-s="sys" data-sec="sec-seasons"')}
+    ${card("year", "연도 · 로그인 관리", "새해 시작 · 모든 계정 로그아웃", 'data-t="accounts" data-s="sys" data-sec="sec-year"', "wide")}
+  </div>`;
+}
 async function bkDel(id) {
   if (!(await confirmBox("이 백업을 지울까요?", "지우기"))) return;
   try { await api("adminDeleteBackup", id); toast("백업을 지웠어요"); bkOpen(); } catch (e) { if (!/AUTH/.test(errMsg(e))) toast(errMsg(e)); }
@@ -2153,7 +2213,7 @@ function viewSystem() {
     <div class="ghead"><div><h2>데이터 편집</h2><p class="muted small">청년명단 · 마을원 · 출석 · 주간기록 · 공지 · 일정 · 계정 표를 직접 보고 고쳐요.</p></div>
       <button class="btn" data-act="deOpen">표 열기</button></div>
   </section>
-  ${window.MN_CF ? `<section class="card">
+  ${window.MN_CF ? `<section class="card" id="sec-backup">
     <div class="ghead"><div><h2>데이터 가져오기 · 백업</h2></div></div>
     <p class="muted small" style="margin-top:8px;line-height:1.6">구글 시트에서 만든 <b>이전 파일(.json)</b>이나 백업 파일을 올리면 지금 데이터를 그 내용으로 바꿔요. 바꾸기 전 데이터는 자동으로 백업돼요.</p>
     <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">
@@ -2162,12 +2222,12 @@ function viewSystem() {
       <button class="btn ghost" data-act="bkOpen">백업 목록</button>
     </div>
   </section>` : ""}
-  <section class="card">
+  <section class="card" id="sec-login">
     <div class="ghead"><div><h2>로그인 관리</h2></div></div>
     <p class="muted small" style="margin-top:8px;line-height:1.6">모든 계정을 로그아웃시켜요. 지금 이 기기만 로그인 상태로 남고, 다른 사람들은 다음에 앱을 열 때 다시 로그인해야 해요.</p>
     <button class="btn ghost" data-act="logoutAll" style="margin-top:10px">모든 계정 로그아웃</button>
   </section>
-  <section class="card">
+  <section class="card" id="sec-year">
     <div class="ghead"><div><h2>연도 관리</h2><p class="muted small">지금 앱 연도: <b>${YEAR}년</b></p></div></div>
     <p class="muted small" style="margin-top:10px;line-height:1.6">해가 바뀌면 <b>새해 시작하기</b>로 지난해 데이터를 백업해 두고 출석 기록을 비운 뒤 새 연도로 넘어가요. 청년명단과 계정은 그대로 남아요.</p>
     <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">
@@ -2541,7 +2601,7 @@ async function refreshAll() {
   try {
     const r = await api("bootstrap", true);
     applyYear(r.year); S.user = r.user; S.villages = r.villages; S.editable = r.editable || []; S.manage = r.manage || r.editable || []; S.special = r.special || {}; setSeason(r.season); S.seasons = r.seasons || null; S.comms = r.comms || []; fixSelection();
-    S.stats = null; S.notices = null; S.weekCache = {}; S.accounts = null;
+    S.stats = null; S.notices = null; S.weekCache = {}; S.accounts = null; S.asum = null;
     S.mvCache = {}; S.prayers = null;
     await Promise.all([loadNotices(), loadWeek(), S.tab === "youth" && ysub() === "search" && S.yq.trim() ? loadYouth() : null, S.tab === "youth" && ysub() === "mine" ? renderMine(true) : null]);
     toast("최신 내용으로 새로고침했어요");
@@ -2586,6 +2646,16 @@ document.addEventListener("click", e => {
     case "expNotice": expNotice(b.dataset.id); break;
     case "nsub": S.nsub = b.dataset.s; renderView(); window.scrollTo(0, 0); break;
     case "asub": S.asub = b.dataset.s; renderView(); window.scrollTo(0, 0); break;
+    case "ago": {   // 관리 홈 카드
+      const t = b.dataset.t, sec = b.dataset.sec;
+      if (t === "deOpen") { S.de = null; deOpen(); break; }
+      S.tab = t; if (b.dataset.s) S.asub = b.dataset.s;
+      if (t === "ahome") S.asum = null;
+      if (t === "notice") markNoticesSeen();
+      render(); window.scrollTo(0, 0);
+      if (sec) setTimeout(() => { const e = document.getElementById(sec); if (e) window.scrollTo({ top: e.getBoundingClientRect().top + window.scrollY - 14, behavior: "smooth" }); }, 80);
+      break;
+    }
     case "calDay": S.calSel = b.dataset.d; if (S.calSel.slice(0, 7) !== S.calMonth) S.calMonth = S.calSel.slice(0, 7); renderView(); break;
     case "calMove": { const [y, m] = S.calMonth.split("-").map(Number), d = new Date(y, m - 1 + +b.dataset.m, 1); S.calMonth = ymdOf(d).slice(0, 7); S.calSel = S.calMonth === todayStr().slice(0, 7) ? todayStr() : S.calMonth + "-01"; renderView(); break; }
     case "newEvent": openEventForm(null, b.dataset.d); break;
@@ -2716,7 +2786,7 @@ async function boot(fromLogin) {
   if (!fromLogin && !$("#app .boot")) $("#app").innerHTML = BOOT_HTML;   // 로고에 색이 차오르는 로딩 화면
   try {
     const [r] = await Promise.all([api("bootstrap"), fromLogin ? null : waitLogoFill()]);   // 데이터는 기다리는 동안 미리 받아 둔다
-    applyYear(r.year); S.user = r.user; S.villages = r.villages; S.editable = r.editable || []; S.manage = r.manage || r.editable || []; S.special = r.special || {}; setSeason(r.season); S.seasons = r.seasons || null; S.comms = r.comms || []; S.tab = "notice"; fixSelection(true);
+    applyYear(r.year); S.user = r.user; S.villages = r.villages; S.editable = r.editable || []; S.manage = r.manage || r.editable || []; S.special = r.special || {}; setSeason(r.season); S.seasons = r.seasons || null; S.comms = r.comms || []; S.tab = isSuper() ? "ahome" : "notice"; S.asum = null; fixSelection(true);
     setUrlToken(S.token);
     render(); loadWeek(); loadNotices(); prefetch();
     if (window.MN_CF && isSuper()) api("adminBackupNotice").then(n => { S.bkNotice = n; if (n) renderView(); }).catch(() => {});
