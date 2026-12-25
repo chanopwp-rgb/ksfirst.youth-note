@@ -370,6 +370,9 @@
   .mtype.assoc{color:#c0761f}
   .chk{display:flex;align-items:center;gap:8px;margin-top:14px;font-weight:700;font-size:14px}
   .chk input{width:20px;height:20px;accent-color:var(--green)}
+  .nylist{margin-top:12px;padding:4px 14px 14px;border:1px solid var(--line);border-radius:14px}
+  .nylist .nyh{font-size:12px;font-weight:800;color:var(--muted);margin-top:10px}
+  .nylist .chk .muted{font-weight:400}
   .hright{display:flex;align-items:flex-start;gap:10px}
   .hbtn{flex:none;width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:#fff;font-size:20px;line-height:1;color:var(--ink);display:flex;align-items:center;justify-content:center}
   .hbtn.busy{animation:sp 1s linear infinite;pointer-events:none;opacity:.6}
@@ -2286,7 +2289,7 @@ function viewSystemAll() {
   </section>
   <section class="card" id="sec-year">
     <div class="ghead"><div><h2>연도 관리</h2><p class="muted small">지금 앱 연도: <b>${YEAR}년</b></p></div></div>
-    <p class="muted small" style="margin-top:10px;line-height:1.6">해가 바뀌면 <b>새해 시작하기</b>로 지난해 데이터를 백업해 두고 출석 기록을 비운 뒤 새 연도로 넘어가요. 청년명단과 계정은 그대로 남아요.</p>
+    <p class="muted small" style="margin-top:10px;line-height:1.6">해가 바뀌면 <b>새해 시작하기</b>로 지난해 데이터를 ${window.MN_CF ? "" : "드라이브에 "}백업하고, 고른 기록만 비운 뒤 새 연도로 넘어가요. 청년명단과 계정은 그대로 남아요.</p>
     <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">
       <button class="btn" data-act="newYear">새해 시작하기</button>
     </div>
@@ -2374,16 +2377,16 @@ async function openNewYear() {
       <div style="font-size:20px;color:var(--muted)">→</div>
       <div style="flex:1;text-align:center"><div class="muted small">새 연도</div><div style="font-size:22px;font-weight:800">${cur + 1}년</div></div>
     </div>
-    <p class="muted small" style="margin-top:10px;line-height:1.6">아래 순서로 한 번에 진행돼요.</p>
-    <ol class="small" style="line-height:1.8;padding-left:20px;margin:8px 0 0">
-      <li><b>${cur}년 데이터 전체를 백업</b> — [관리 → 백업 목록]에 보관</li>
-      <li><b>출석·주간기록 비우기</b> (출석 ${info.att}줄, 주간기록 ${info.week}줄)</li>
-      <li>아래에서 고른 것 비우기</li>
-      <li><b>새 연도로 전환</b></li>
-    </ol>
-    <label class="chk"><input type="checkbox" id="nyMem" checked> 마을원 배정도 비우기 (${info.mem}명) — 새로 배정할 때</label>
-    <label class="chk"><input type="checkbox" id="nyNotice"> 공지도 비우기 (${info.notice}개)</label>
-    <p class="muted small" style="margin-top:10px">청년명단(${info.youth}명)과 계정(${info.acc}개)은 그대로 남아요. 마을리더 계정의 담당 마을은 [관리]에서 바꿔 주세요.</p>
+    <p class="muted small" style="margin-top:10px;line-height:1.6">${window.MN_CF ? `먼저 <b>${cur}년 데이터 전체를 백업</b>해요 (관리 홈 → 백업 · 가져오기 → 백업 목록). 그다음 아래에서 고른 것만 비우고 새 연도로 넘어가요.` : `먼저 <b>${cur}년 시트 전체를 드라이브에 백업</b>해요. 그다음 아래에서 고른 것만 비우고 새 연도로 넘어가요.`}</p>
+    <div class="nylist">
+      <div class="nyh">비울 것 고르기</div>
+      <label class="chk"><input type="checkbox" id="nyAtt" checked> 출석 · 주간기록 <span class="muted small">(${info.att}줄 · ${info.week}줄)</span></label>
+      <label class="chk"><input type="checkbox" id="nyMem"> 마을원 배정 <span class="muted small">(${info.mem}명)</span></label>
+      <label class="chk"><input type="checkbox" id="nyPray"> 기도제목 <span class="muted small">(${info.prayer || 0}개 · 임시저장 포함)</span></label>
+      <label class="chk"><input type="checkbox" id="nyNotice"> 공지 <span class="muted small">(${info.notice}개)</span></label>
+      <label class="chk"><input type="checkbox" id="nyEvent"> 일정 <span class="muted small">(직접 등록한 일정 ${info.events || 0}개)</span></label>
+    </div>
+    <p class="muted small" style="margin-top:10px;line-height:1.6">청년명단(${info.youth}명)과 계정(${info.acc}개)은 지우지 않아요. 일정은 계정으로 직접 등록한 것만 지워요. 마을리더 계정의 담당 마을은 [계정 관리]에서 바꿔 주세요.</p>
     <label class="lbl" for="nyConfirm">확인을 위해 <b style="color:var(--red)">${esc(phrase)}</b> 를 그대로 입력하세요</label>
     <input id="nyConfirm" placeholder="${esc(phrase)}" required>
     <div class="err" id="nyerr"></div>
@@ -2394,12 +2397,12 @@ async function openNewYear() {
     if ($("#nyConfirm").value.trim() !== phrase) { err.textContent = `'${phrase}'를 정확히 입력해 주세요.`; return; }
     const btn = $("#nyGo"); btn.disabled = true; btn.innerHTML = `<span class="spin"></span>백업하고 정리하는 중…`;
     try {
-      const r = await api("startNewYear", { newYear: cur + 1, resetMembers: $("#nyMem").checked, resetNotices: $("#nyNotice").checked, confirm: phrase });
-      applyYear(r.year); S.notices = null; S.accounts = null;
+      const r = await api("startNewYear", { newYear: cur + 1, resetAttendance: $("#nyAtt").checked, resetMembers: $("#nyMem").checked, resetNotices: $("#nyNotice").checked, resetPrayers: $("#nyPray").checked, resetEvents: $("#nyEvent").checked, confirm: phrase });
+      applyYear(r.year); S.notices = null; S.accounts = null; S.events = null; S.prayers = null; S.pw = null; S.weekCache = {}; S.stats = null; S.asum = null;
       $("#modalHost").innerHTML = `<div class="modal-bg"><div class="modal">
         <h2>🎉 ${r.year}년을 시작했어요</h2>
-        <p class="small" style="line-height:1.7;margin-top:10px">${cur}년 데이터를 백업했어요.<br><b>${esc(r.backupName)}</b> <span class="muted">(관리 → 백업 목록)</span></p>
-        <p class="muted small" style="line-height:1.6">이제 청년명단에서 마을원을 새로 배정하고, 필요하면 [관리]에서 마을리더 계정의 담당 마을을 바꿔 주세요.</p>
+        ${window.MN_CF ? `<p class="small" style="line-height:1.7;margin-top:10px">${cur}년 데이터를 <b>${esc(r.backupName)}</b>(으)로 백업했어요.<br><span class="muted">백업 · 가져오기 → 백업 목록에서 내려받을 수 있어요.</span></p>` : `<p class="small" style="line-height:1.7;margin-top:10px">${cur}년 데이터를 백업했어요.<br><b>${esc(r.backupName)}</b> <span class="muted">(관리 → 백업 목록)</span></p>`}
+        <p class="muted small" style="line-height:1.6">이제 청년명단에서 마을원을 새로 배정하고, 필요하면 [계정 관리]에서 마을리더 계정의 담당 마을을 바꿔 주세요.</p>
         <div class="foot"><button class="btn" data-act="mclose">확인</button></div></div></div>`;
       render(); loadWeek(); loadNotices();
     } catch (er) { if (!/AUTH/.test(errMsg(er)) && $("#nyerr")) { err.textContent = errMsg(er); btn.disabled = false; btn.textContent = "백업하고 새해 시작"; } }
@@ -2431,7 +2434,7 @@ async function openResetData() {
       <div class="muted small">연도는 바뀌지 않아요</div>
     </div>
     <p class="small" style="margin-top:12px;line-height:1.6"><b>출석·주간기록을 모두 비워요</b> (출석 ${info.att}줄, 주간기록 ${info.week}줄)</p>
-    <label class="chk"><input type="checkbox" id="rdBackup" checked> 지우기 전에 백업하기</label>
+    <label class="chk"><input type="checkbox" id="rdBackup" checked> 지우기 전에 ${window.MN_CF ? "" : "드라이브에 "}백업하기</label>
     <label class="chk"><input type="checkbox" id="rdMem"> 마을원 배정도 비우기 (${info.mem}명)</label>
     <label class="chk"><input type="checkbox" id="rdNotice"> 공지도 비우기 (${info.notice}개)</label>
     <p class="muted small" style="margin-top:10px">청년명단(${info.youth}명)과 계정(${info.acc}개)은 그대로 남아요.</p>
@@ -2449,7 +2452,7 @@ async function openResetData() {
       S.weekCache = {}; S.stats = null; S.week = null; S.draft = null; S.dirty = false; S.doneCache = null; S.notices = null;
       $("#modalHost").innerHTML = `<div class="modal-bg"><div class="modal">
         <h2>${r.year}년 데이터를 초기화했어요</h2>
-        ${r.backupUrl ? `<p class="small" style="line-height:1.7;margin-top:10px">지우기 전 백업:<br><b>${esc(r.backupName)}</b> <span class="muted">(관리 → 백업 목록)</span></p>` : `<p class="muted small" style="margin-top:10px">백업 없이 초기화했어요.</p>`}
+        ${r.backupUrl && window.MN_CF ? `<p class="small" style="line-height:1.7;margin-top:10px">지우기 전 데이터를 <b>${esc(r.backupName)}</b>(으)로 백업했어요.<br><span class="muted">백업 · 가져오기 → 백업 목록에서 내려받을 수 있어요.</span></p>` : r.backupUrl ? `<p class="small" style="line-height:1.7;margin-top:10px">지우기 전 백업:<br><b>${esc(r.backupName)}</b> <span class="muted">(관리 → 백업 목록)</span></p>` : `<p class="muted small" style="margin-top:10px">백업 없이 초기화했어요.</p>`}
         <div class="foot"><button class="btn" data-act="mclose">확인</button></div></div></div>`;
       render(); loadWeek(); loadNotices();
     } catch (er) { if (!/AUTH/.test(errMsg(er)) && $("#rderr")) { err.textContent = errMsg(er); btn.disabled = false; btn.textContent = "초기화"; } }
