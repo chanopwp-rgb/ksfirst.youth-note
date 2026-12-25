@@ -951,7 +951,7 @@ function heroize(v) {
   let hero = v.firstElementChild && v.firstElementChild.classList.contains("hero") ? v.firstElementChild : null;
   if (!hero) {
     const t = new Date();
-    const T = { notice: [`${esc(homeName())} 노트`, `${t.getMonth() + 1}월 ${t.getDate()}일 ${HWD[t.getDay()]}요일`], stats: ["현황", ""], youth: ["청년명단", ""], accounts: [isSuper() ? (asub() === "sys" ? "시스템 관리" : "계정 관리") : "관리", ""], excel: ["엑셀", ""], prayer: ["기도제목", ""] }[S.tab] || ["", ""];
+    const T = { notice: [`${esc(homeName())} 노트`, `${t.getMonth() + 1}월 ${t.getDate()}일 ${HWD[t.getDay()]}요일`], stats: ["현황", ""], youth: ["청년명단", ""], accounts: [isSuper() ? ({ seasons: "시즌 테마", backup: "백업 · 가져오기", year: "연도 · 로그인 관리", sys: "시스템 관리" }[asub()] || "계정 관리") : "관리", ""], excel: ["엑셀", ""], prayer: ["기도제목", ""] }[S.tab] || ["", ""];
     hero = document.createElement("div"); hero.className = "hero hs";
     hero.innerHTML = `<div class="hrow"><div><h2 class="htitle">${T[0]}</h2>${T[1] ? `<p class="hsub">${T[1]}</p>` : ""}</div></div>`;
     let el;
@@ -989,7 +989,7 @@ function renderView() {
 /* 월말 자동 백업 알림 (System 관리자만): 홈과 시스템 관리 화면 위쪽에 보여 주고, 내려받으면 사라진다 */
 function bkBanner(v) {
   if (!window.MN_CF || !isSuper() || !S.bkNotice) return;
-  if (!(S.tab === "ahome" || S.tab === "notice" || (S.tab === "accounts" && asub() === "sys"))) return;
+  if (!(S.tab === "ahome" || S.tab === "notice" || (S.tab === "accounts" && (asub() === "backup" || asub() === "sys")))) return;
   const n = S.bkNotice, el = document.createElement("section");
   el.className = "card bknote";
   el.innerHTML = `<div class="bkn-t">${esc(n.name.replace("월말_자동백업_", "").replace("-", "년 ") + "월")} 자동 백업이 만들어졌어요</div>
@@ -2157,9 +2157,9 @@ function viewAdminHome() {
   <div class="agrid">
     ${card("accounts", "계정 관리", "계정 추가 · 권한 · 수정", 'data-t="accounts" data-s="acc"')}
     ${card("table", "데이터 편집", "표 직접 보고 고치기", 'data-t="deOpen"')}
-    ${window.MN_CF ? card("backup", "백업 · 가져오기", "내려받기 · 되돌리기", 'data-t="accounts" data-s="sys" data-sec="sec-backup"') : ""}
-    ${card("palette", "시즌 테마", "기간별 앱 색", 'data-t="accounts" data-s="sys" data-sec="sec-seasons"')}
-    ${card("year", "연도 · 로그인 관리", "새해 시작 · 모든 계정 로그아웃", 'data-t="accounts" data-s="sys" data-sec="sec-year"', "wide")}
+    ${window.MN_CF ? card("backup", "백업 · 가져오기", "내려받기 · 되돌리기", 'data-t="accounts" data-s="backup"') : ""}
+    ${card("palette", "시즌 테마", "기간별 앱 색", 'data-t="accounts" data-s="seasons"')}
+    ${card("year", "연도 · 로그인 관리", "새해 시작 · 모든 계정 로그아웃", 'data-t="accounts" data-s="year"', "wide")}
   </div>`;
 }
 /** 백업(또는 지금 데이터)을 엑셀 파일로: 표마다 시트 하나씩 */
@@ -2229,7 +2229,7 @@ function accScope(a) { return [a.comm, ...(a.villages || [])].filter(Boolean).jo
 const isSuper = () => S.user && String(S.user.id).toLowerCase() === "admin";
 const asub = () => (isSuper() && S.asub) || "acc";
 function viewAccounts() {
-  if (asub() === "sys") return adminSubTabs() + viewSystem();
+  if (asub() !== "acc") return adminSubTabs() + viewSystem();
   if (!S.accounts) { if (!S.accLoading) loadAccounts(); return adminSubTabs() + `<div class="card center"><span class="spin"></span>불러오는 중…</div>`; }
   setTimeout(renderAccountList, 0);
   return adminSubTabs() + `
@@ -2244,7 +2244,18 @@ function viewAccounts() {
 /** System 관리자만: [계정 관리 | 시스템 관리] */
 const adminSubTabs = () => "";   // 관리 홈 카드로 계정 관리 · 시스템 관리를 따로 들어가므로 탭은 쓰지 않는다
 const adminSubTabsOld = () => isSuper() ? `<nav class="subtabs"><button class="${asub() === "acc" ? "on" : ""}" data-act="asub" data-s="acc">계정 관리</button><button class="${asub() === "sys" ? "on" : ""}" data-act="asub" data-s="sys">시스템 관리</button></nav>` : "";
+/** 시스템 관리: 관리 홈의 카드마다 자기 화면만 보여 준다 (seasons · backup · year) */
 function viewSystem() {
+  const part = asub();
+  if (part === "seasons") return viewSeasons();
+  const html = viewSystemAll();
+  const keep = { backup: ["sec-backup"], year: ["sec-login", "sec-year"] }[part];
+  if (!keep) return html;
+  const box = document.createElement("div"); box.innerHTML = html;
+  [...box.children].forEach(el => { if (!keep.includes(el.id)) el.remove(); });
+  return box.innerHTML;
+}
+function viewSystemAll() {
   return `
   ${viewSeasons()}
   <section class="card">
