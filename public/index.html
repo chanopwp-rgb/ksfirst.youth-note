@@ -951,7 +951,7 @@ function heroize(v) {
   let hero = v.firstElementChild && v.firstElementChild.classList.contains("hero") ? v.firstElementChild : null;
   if (!hero) {
     const t = new Date();
-    const T = { notice: [`${esc(homeName())} 노트`, `${t.getMonth() + 1}월 ${t.getDate()}일 ${HWD[t.getDay()]}요일`], stats: ["현황", ""], youth: ["청년명단", ""], accounts: ["관리", ""], excel: ["엑셀", ""], prayer: ["기도제목", ""] }[S.tab] || ["", ""];
+    const T = { notice: [`${esc(homeName())} 노트`, `${t.getMonth() + 1}월 ${t.getDate()}일 ${HWD[t.getDay()]}요일`], stats: ["현황", ""], youth: ["청년명단", ""], accounts: [isSuper() ? (asub() === "sys" ? "시스템 관리" : "계정 관리") : "관리", ""], excel: ["엑셀", ""], prayer: ["기도제목", ""] }[S.tab] || ["", ""];
     hero = document.createElement("div"); hero.className = "hero hs";
     hero.innerHTML = `<div class="hrow"><div><h2 class="htitle">${T[0]}</h2>${T[1] ? `<p class="hsub">${T[1]}</p>` : ""}</div></div>`;
     let el;
@@ -2242,7 +2242,8 @@ function viewAccounts() {
   ${isSuper() ? "" : viewSeasons()}`;
 }
 /** System 관리자만: [계정 관리 | 시스템 관리] */
-const adminSubTabs = () => isSuper() ? `<nav class="subtabs"><button class="${asub() === "acc" ? "on" : ""}" data-act="asub" data-s="acc">계정 관리</button><button class="${asub() === "sys" ? "on" : ""}" data-act="asub" data-s="sys">시스템 관리</button></nav>` : "";
+const adminSubTabs = () => "";   // 관리 홈 카드로 계정 관리 · 시스템 관리를 따로 들어가므로 탭은 쓰지 않는다
+const adminSubTabsOld = () => isSuper() ? `<nav class="subtabs"><button class="${asub() === "acc" ? "on" : ""}" data-act="asub" data-s="acc">계정 관리</button><button class="${asub() === "sys" ? "on" : ""}" data-act="asub" data-s="sys">시스템 관리</button></nav>` : "";
 function viewSystem() {
   return `
   ${viewSeasons()}
