@@ -425,7 +425,7 @@
   .acard.wide{grid-column:1/-1;flex-direction:row;align-items:center;gap:12px}
   .acard.anew::after{content:"N";position:absolute;top:12px;right:12px;width:18px;height:18px;border-radius:50%;background:#2f6fe0;color:#fff;font:800 11px/18px system-ui,sans-serif;text-align:center}
   .aback{display:inline-block;background:rgba(255,255,255,.16);border:0;color:#fff;border-radius:99px;padding:6px 12px 6px 10px;font:inherit;font-size:13px;font-weight:700;margin-bottom:12px;cursor:pointer}
-  .bknote{background:var(--gold-soft);color:#6b4d12}.bknote .muted{color:#7a6230;line-height:1.6;margin:6px 0 0}.bkn-t{font-weight:800;font-size:15px}.bknote .btn{margin-top:12px}
+  .bknote{background:var(--gold-soft);color:#6b4d12}.bknote .muted{color:#7a6230;line-height:1.6;margin:6px 0 0}.bkn-t{font-weight:800;font-size:15px}.bkbtns{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
   .kpi{border:0;box-shadow:0 2px 10px rgba(20,40,30,.05)}
   .btn{border-radius:14px}
   nav.tabs{border-top:0;border-radius:22px 22px 0 0;box-shadow:0 -4px 18px rgba(20,40,30,.07);background:#fff}
@@ -992,8 +992,8 @@ function bkBanner(v) {
   const n = S.bkNotice, el = document.createElement("section");
   el.className = "card bknote";
   el.innerHTML = `<div class="bkn-t">${esc(n.name.replace("월말_자동백업_", "").replace("-", "년 ") + "월")} 자동 백업이 만들어졌어요</div>
-    <p class="muted small">앱 안의 백업은 같은 Cloudflare 계정에 저장돼요. 계정에 문제가 생겨도 지킬 수 있게 내려받아서 컴퓨터나 구글 드라이브에 보관해 주세요.</p>
-    <a class="btn" href="/api/backup?t=${encodeURIComponent(S.token)}&id=${encodeURIComponent(n.id)}" download>백업 내려받기</a>`;
+    <p class="muted small">앱 안의 백업은 같은 Cloudflare 계정에 저장돼요. 계정에 문제가 생겨도 지킬 수 있게 내려받아서 컴퓨터나 구글 드라이브에 보관해 주세요. JSON은 [데이터 가져오기]로 되돌릴 때, 엑셀은 내용을 열어 볼 때 써요.</p>
+    <div class="bkbtns"><a class="btn" href="/api/backup?t=${encodeURIComponent(S.token)}&id=${encodeURIComponent(n.id)}" download>JSON 받기</a><button type="button" class="btn" data-act="bkXlsx" data-id="${esc(n.id)}">엑셀 받기</button></div>`;
   el.querySelector("a").addEventListener("click", () => setTimeout(() => { S.bkNotice = null; const b = $(".bknote"); if (b) b.remove(); toast("내려받은 파일을 바깥에 보관해 주세요"); }, 400));
   const ak = v.querySelector(".akpis");
   if (ak) { ak.after(el); el.style.marginTop = "12px"; return; }   // 관리 홈: 숫자 칸 아래
@@ -2161,6 +2161,41 @@ function viewAdminHome() {
     ${card("year", "연도 · 로그인 관리", "새해 시작 · 모든 계정 로그아웃", 'data-t="accounts" data-s="sys" data-sec="sec-year"', "wide")}
   </div>`;
 }
+/** 백업(또는 지금 데이터)을 엑셀 파일로: 표마다 시트 하나씩 */
+async function bkXlsx(id, btn) {
+  if (typeof XLSX === "undefined") { toast("엑셀 기능을 불러오지 못했어요. 잠시 후 다시 해 주세요."); return; }
+  const label = btn ? btn.textContent : "";
+  if (btn) { btn.disabled = true; btn.textContent = "만드는 중…"; }
+  try {
+    const res = await fetch(`/api/backup?t=${encodeURIComponent(S.token)}` + (id ? `&id=${encodeURIComponent(id)}` : ""), { cache: "no-store" });
+    if (!res.ok) throw new Error(await res.text());
+    const dump = await res.json();
+    const m = (res.headers.get("content-disposition") || "").match(/filename\*=UTF-8''([^;]+)/);
+    const name = m ? decodeURIComponent(m[1]).replace(/\.json$/, "") : "마을NOTE_백업";
+    const wb = XLSX.utils.book_new(), used = new Set();
+    const add = (nm, aoa) => {
+      nm = String(nm).replace(/[\[\]:*?\/\\]/g, " ").trim().slice(0, 31) || "Sheet";
+      let base = nm, k = 2; while (used.has(nm)) nm = base.slice(0, 28) + "_" + k++;
+      used.add(nm);
+      const pc = (aoa[0] || []).indexOf("비밀번호");   // 엑셀은 열어 보는 용도라 비밀번호는 가린다 (JSON에는 그대로)
+      if (pc >= 0) aoa = aoa.map((r, i) => (i ? r.map((v, j) => (j === pc && v !== "" ? "(숨김)" : v)) : r));
+      const ws = XLSX.utils.aoa_to_sheet(aoa.length ? aoa : [[""]]);
+      const w = []; aoa.slice(0, 300).forEach(r => (r || []).forEach((v, i) => { w[i] = Math.max(w[i] || 6, Math.min(40, String(v == null ? "" : v).length + 2)); }));
+      ws["!cols"] = w.map(x => ({ wch: x || 8 }));
+      xStyle(ws);
+      XLSX.utils.book_append_sheet(wb, ws, nm);
+    };
+    Object.keys(dump.books || {}).sort((a, b) => (a === "ACTIVE" ? -1 : b === "ACTIVE" ? 1 : 0)).forEach(bid => {
+      const bk = dump.books[bid], many = (bk.sheets || []).length > 1;
+      (bk.sheets || []).forEach(sh => add(bid === "ACTIVE" ? sh.name : (many ? bk.name + "_" + sh.name : bk.name), sh.data || []));
+    });
+    const props = Object.keys(dump.props || {});
+    if (props.length) add("설정", [["항목", "값"], ...props.map(k => [k, dump.props[k]])]);
+    XLSX.writeFile(wb, name + ".xlsx");
+    if (S.bkNotice && id && id === S.bkNotice.id) { S.bkNotice = null; const b = $(".bknote"); if (b) b.remove(); }
+  } catch (e) { toast("엑셀로 받지 못했어요. " + ((e && e.message) || "")); }
+  finally { if (btn) { btn.disabled = false; btn.textContent = label; } }
+}
 async function bkDel(id) {
   if (!(await confirmBox("이 백업을 지울까요?", "지우기"))) return;
   try { await api("adminDeleteBackup", id); toast("백업을 지웠어요"); bkOpen(); } catch (e) { if (!/AUTH/.test(errMsg(e))) toast(errMsg(e)); }
@@ -2171,9 +2206,10 @@ async function bkOpen() {
   try { list = await api("adminBackups"); } catch (e) { $("#modalHost").innerHTML = ""; if (!/AUTH/.test(errMsg(e))) toast(errMsg(e)); return; }
   $("#modalHost").innerHTML = `<div class="modal-bg"><div class="modal tall">
     <h2>백업 목록</h2>
-    <p class="muted small" style="margin-top:6px;line-height:1.6">매달 마지막 날 밤 11시 · 새해 시작 · 데이터 초기화 · 가져오기 전에 자동으로 만들어진 백업이에요. 월말 자동 백업은 최근 12개만 남아요. 내려받은 파일은 [데이터 가져오기]로 되돌릴 수 있어요.</p>
+    <p class="muted small" style="margin-top:6px;line-height:1.6">매달 마지막 날 밤 11시 · 새해 시작 · 데이터 초기화 · 가져오기 전에 자동으로 만들어진 백업이에요. 월말 자동 백업은 최근 12개만 남아요. JSON 파일은 [데이터 가져오기]로 되돌릴 때, 엑셀 파일은 내용을 열어 볼 때 써요.</p>
     <div style="margin-top:10px">${list.length ? list.map(b => `<div class="bkrow"><div><b>${esc(b.name)}</b><div class="muted small">${esc(b.at)}</div></div>
-      <a class="btn ghost small" href="/api/backup?t=${encodeURIComponent(S.token)}&id=${encodeURIComponent(b.id)}" download>내려받기</a>
+      <a class="btn ghost small" href="/api/backup?t=${encodeURIComponent(S.token)}&id=${encodeURIComponent(b.id)}" download>JSON</a>
+      <button type="button" class="btn ghost small" data-act="bkXlsx" data-id="${esc(b.id)}">엑셀</button>
       <button type="button" class="btn ghost small" data-act="bkDel" data-id="${esc(b.id)}" style="color:var(--red)">삭제</button></div>`).join("") : `<p class="muted small center" style="padding:16px">백업이 아직 없어요.</p>`}</div>
     <div class="foot"><button type="button" class="btn ghost" data-act="mclose">닫기</button></div>
   </div></div>`;
@@ -2215,10 +2251,11 @@ function viewSystem() {
   </section>
   ${window.MN_CF ? `<section class="card" id="sec-backup">
     <div class="ghead"><div><h2>데이터 가져오기 · 백업</h2></div></div>
-    <p class="muted small" style="margin-top:8px;line-height:1.6">구글 시트에서 만든 <b>이전 파일(.json)</b>이나 백업 파일을 올리면 지금 데이터를 그 내용으로 바꿔요. 바꾸기 전 데이터는 자동으로 백업돼요.</p>
+    <p class="muted small" style="margin-top:8px;line-height:1.6">구글 시트에서 만든 <b>이전 파일(.json)</b>이나 백업 파일을 올리면 지금 데이터를 그 내용으로 바꿔요. 바꾸기 전 데이터는 자동으로 백업돼요.<br>JSON 파일은 [데이터 가져오기]로 되돌릴 때, 엑셀 파일은 내용을 열어 볼 때 써요.</p>
     <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">
       <button class="btn" data-act="impOpen">데이터 가져오기</button>
-      <a class="btn ghost" href="/api/backup?t=${encodeURIComponent(S.token)}" download>지금 데이터 내려받기</a>
+      <a class="btn ghost" href="/api/backup?t=${encodeURIComponent(S.token)}" download>지금 데이터 받기 (JSON)</a>
+      <button class="btn ghost" data-act="bkXlsx" data-id="">지금 데이터 받기 (엑셀)</button>
       <button class="btn ghost" data-act="bkOpen">백업 목록</button>
     </div>
   </section>` : ""}
@@ -2698,6 +2735,7 @@ document.addEventListener("click", e => {
     case "deEdit": deEdit(+b.dataset.row); break;
     case "impOpen": impOpen(); break;
     case "bkOpen": bkOpen(); break;
+    case "bkXlsx": bkXlsx(b.dataset.id || "", b); break;
     case "bkDel": bkDel(b.dataset.id); break;
     case "newYear": openNewYear(); break;
     case "resetData": openResetData(); break;
