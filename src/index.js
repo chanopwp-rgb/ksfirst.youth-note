@@ -274,6 +274,10 @@ const DriveApp = {
       getId: () => id, getUrl: () => '', getName: () => id,
       makeCopy(name) {
         const src = __RT.books[id === 'ACTIVE' || !__RT.books[id] ? 'ACTIVE' : id];
+        if (src === __RT.books.ACTIVE) {   // 출석 시트 백업 = 전체 백업 (기도제목 · 설정까지 함께)
+          const fb = __fullSnapshot(name);
+          return { getId: () => fb.id, getUrl: () => '#backups', getName: () => name };
+        }
         const b = __newBook(name, { backup: true, at: __formatDate(new Date(), 'Asia/Seoul', 'yyyy-MM-dd HH:mm') });
         src.sheets.forEach(s => { const c = new Sheet(s.name, JSON.parse(JSON.stringify(s.data))); c.dirty = true; b.sheets.push(c); });
         return { getId: () => b.id, getUrl: () => '#backups', getName: () => name };
@@ -1451,7 +1455,9 @@ function changePassword(token, current, next) {
 function getYearInfo(token) {
   requireSuper_(auth_(token));
   const n = name => { const sh = SpreadsheetApp.getActive().getSheetByName(name); return sh ? Math.max(sh.getLastRow() - 1, 0) : 0; };
-  return { year: yearOf_(), att: n(SH.ATT), week: n(SH.WEEK), mem: n(SH.MEM), notice: n(SH.NOTICE), youth: n(SH.YOUTH), acc: n(SH.ACC) };
+  let prayer = 0; try { prayer = Math.max(prayerSheet_().getLastRow() - 1, 0); } catch (e) {}
+  return { year: yearOf_(), att: n(SH.ATT), week: n(SH.WEEK), mem: n(SH.MEM), notice: n(SH.NOTICE), youth: n(SH.YOUTH), acc: n(SH.ACC),
+    prayer: prayer, events: eventRows_().filter(e => e.authorId).length };
 }
 
 /**
@@ -1474,16 +1480,9 @@ function startNewYear(token, p) {
     let copy;
     try { copy = DriveApp.getFileById(ss.getId()).makeCopy(name, backupFolder_()); }
     catch (e) { throw new Error('백업에 실패해서 아무것도 지우지 않았어요. (' + e.message + ')'); }
-    // 2) 비우기 (머리글 줄은 남김)
-    const targets = [SH.ATT, SH.WEEK];
-    if (p.resetMembers) targets.push(SH.MEM);
-    if (p.resetNotices) targets.push(SH.NOTICE);
-    targets.forEach(n => {
-      const sh = ss.getSheetByName(n);
-      if (sh && sh.getLastRow() >= 2) sh.getRange(2, 1, sh.getLastRow() - 1, Math.max(sh.getLastColumn(), 1)).clearContent();
-    });
+    // 2) 고른 것만 비우기 (청년명단 · 계정은 절대 지우지 않음)
+    const targets = clearChosen_(ss, p);
     const props = PropertiesService.getScriptProperties();
-    if (p.resetNotices) Object.keys(props.getProperties()).forEach(k => { if (k.indexOf('r_') === 0) props.deleteProperty(k); });
     // 3) 새 연도로
     clearCache();
     props.setProperty('year', String(next));
@@ -1493,6 +1492,33 @@ function startNewYear(token, p) {
     SpreadsheetApp.flush();
     return { year: next, backupName: name, backupUrl: copy.getUrl(), cleared: targets };
   });
+}
+
+/**
+ * 새해 시작 · 데이터 초기화에서 고른 것만 비운다 (머리글 줄은 남김). 청년명단 · 계정은 여기서 지우지 않는다.
+ * resetAttendance(출석·주간기록, 빠지면 기본 켬) · resetMembers(마을원 배정) · resetNotices(공지)
+ * resetPrayers(기도제목 · 임시저장) · resetEvents(계정으로 직접 등록한 일정만)
+ */
+function clearChosen_(ss, p) {
+  const wipe = sh => { if (sh && sh.getLastRow() >= 2) sh.getRange(2, 1, sh.getLastRow() - 1, Math.max(sh.getLastColumn(), 1)).clearContent(); };
+  const done = [];
+  if (p.resetAttendance !== false) { wipe(ss.getSheetByName(SH.ATT)); wipe(ss.getSheetByName(SH.WEEK)); done.push(SH.ATT, SH.WEEK); }
+  if (p.resetMembers) { wipe(ss.getSheetByName(SH.MEM)); done.push(SH.MEM); }
+  if (p.resetNotices) {
+    wipe(ss.getSheetByName(SH.NOTICE)); done.push(SH.NOTICE);
+    const props = PropertiesService.getScriptProperties();
+    Object.keys(props.getProperties()).forEach(k => { if (k.indexOf('r_') === 0) props.deleteProperty(k); });
+  }
+  if (p.resetPrayers) {
+    try { wipe(prayerSheet_()); wipe(prayerDraftSheet_()); done.push('기도제목'); } catch (e) {}
+    MEMO_.prayerSh = null; MEMO_.draftSh = null;
+  }
+  if (p.resetEvents) {   // 계정으로 등록한 일정(작성자아이디가 있는 줄)만 지운다 — 아래 줄부터 지워야 줄 번호가 안 밀린다
+    const sh = ss.getSheetByName(SH.EVENT);
+    eventRows_().filter(e => e.authorId).map(e => e.row).sort((a, b) => b - a).forEach(r => sh.deleteRow(r));
+    done.push(SH.EVENT);
+  }
+  return done;
 }
 
 /**
@@ -1513,15 +1539,7 @@ function resetYearData(token, p) {
       try { url = DriveApp.getFileById(ss.getId()).makeCopy(name, backupFolder_()).getUrl(); }
       catch (e) { throw new Error('백업에 실패해서 아무것도 지우지 않았어요. (' + e.message + ')'); }
     }
-    const targets = [SH.ATT, SH.WEEK];
-    if (p.resetMembers) targets.push(SH.MEM);
-    if (p.resetNotices) targets.push(SH.NOTICE);
-    targets.forEach(n => {
-      const sh = ss.getSheetByName(n);
-      if (sh && sh.getLastRow() >= 2) sh.getRange(2, 1, sh.getLastRow() - 1, Math.max(sh.getLastColumn(), 1)).clearContent();
-    });
-    const props = PropertiesService.getScriptProperties();
-    if (p.resetNotices) Object.keys(props.getProperties()).forEach(k => { if (k.indexOf('r_') === 0) props.deleteProperty(k); });
+    const targets = clearChosen_(ss, p);
     clearCache();
     SpreadsheetApp.flush();
     return { year: cur, backupName: name, backupUrl: url, cleared: targets };
