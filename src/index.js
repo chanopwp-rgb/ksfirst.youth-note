@@ -648,6 +648,7 @@ function login(id, pw) {
   id = str_(id); pw = str_(pw);
   const a = findAccount_(id, true); // 로그인은 항상 시트에서 최신으로 확인 (방금 추가한 계정도 바로 로그인)
   if (!a || !a.pw || a.pw !== pw) throw new Error('아이디 또는 비밀번호가 맞지 않아요.');
+  if (badAdmin_(a)) throw new Error('이 계정은 쓸 수 없어요. 관리자 권한은 System 관리자만 쓸 수 있어요.');
   const token = Utilities.getUuid();
   const props = PropertiesService.getScriptProperties();
   props.setProperty('t_' + token, JSON.stringify({ id: a.id, pw: hash_(a.pw), exp: Date.now() + TOKEN_DAYS * 864e5 }));
@@ -715,13 +716,16 @@ function auth_(token) {
   const t = JSON.parse(raw);
   let a = findAccount_(t.id);
   if (!a || hash_(a.pw) !== t.pw) a = findAccount_(t.id, true); // 캐시가 오래됐을 수 있으니 한 번 더 확인
-  if (t.exp < Date.now() || !a || hash_(a.pw) !== t.pw) { props.deleteProperty('t_' + token); throw new Error('AUTH'); }
+  if (t.exp < Date.now() || !a || hash_(a.pw) !== t.pw || badAdmin_(a)) { props.deleteProperty('t_' + token); throw new Error('AUTH'); }
   return a;
 }
 /** 연도 관리·초기화는 System 관리자('admin' 아이디) 계정만 */
 const SUPER_ID = 'admin';
 function requireSuper_(a) { if (a.role !== ROLE.ADMIN || str_(a.id).toLowerCase() !== SUPER_ID) throw new Error("연도 관리와 초기화는 System 관리자 계정만 할 수 있어요."); }
-function requireAdmin_(a) { if (a.role !== ROLE.ADMIN) throw new Error('관리자만 할 수 있어요.'); }
+function requireAdmin_(a) { if (!isSuperAcc_(a)) throw new Error('관리자만 할 수 있어요.'); }
+/** 관리자 권한은 System 관리자('admin') 계정만 가질 수 있다 */
+function isSuperAcc_(a) { return !!a && a.role === ROLE.ADMIN && str_(a.id).toLowerCase() === SUPER_ID; }
+function badAdmin_(a) { return !!a && a.role === ROLE.ADMIN && !isSuperAcc_(a); }
 /** 모든 공동체를 볼 수 있는 권한: 관리자·목사·임원 */
 function viewAll_(a) { return a.role === ROLE.ADMIN || a.role === ROLE.PASTOR || a.role === ROLE.EXEC; }
 function requireAdminOrComm_(a) { if (a.role !== ROLE.ADMIN && a.role !== ROLE.COMM) throw new Error('관리자와 공동체리더만 할 수 있어요.'); }
@@ -1385,6 +1389,8 @@ function saveAccount(token, p) {
   let villages = (Array.isArray(p.villages) ? p.villages : str_(p.villages).split(/[,，]/)).map(str_).filter(Boolean);
   if (!/^[A-Za-z0-9._-]{2,30}$/.test(id)) throw new Error('아이디는 영문·숫자·._- 로 2~30자여야 해요.');
   if (!role) throw new Error('권한을 골라 주세요.');
+  if (role === ROLE.ADMIN && id.toLowerCase() !== SUPER_ID) throw new Error('관리자 권한은 System 관리자만 쓸 수 있어요. 다른 권한을 골라 주세요.');
+  if (str_(origId).toLowerCase() === SUPER_ID && (id.toLowerCase() !== SUPER_ID || role !== ROLE.ADMIN)) throw new Error('System 관리자 계정의 아이디와 권한은 바꿀 수 없어요.');
   if (role === ROLE.ADMIN || role === ROLE.EXEC) { comm = ''; villages = []; }
   if (role === ROLE.COMM && !comm) throw new Error('공동체리더는 공동체를 골라 주세요.');
   if ((role === ROLE.LEADER || role === ROLE.PASTOR) && !villages.length) throw new Error('체크할 마을을 적어 주세요.');
