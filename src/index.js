@@ -1111,6 +1111,16 @@ function getStats(token, month) {
   return { villages: villages, rows: rows, memberCount: memberCount, special: specialYear_() };
 }
 
+/** (System 관리자) 관리 홈 요약: 계정 수 · 청년 수 · 그 주일 출석 인원과 제출한 마을 수 */
+function adminSummary(token, date) {
+  requireSuper_(auth_(token));
+  const mems = memRows_().filter(active_);
+  const vk = {}; mems.forEach(m => { vk[vkey_(m.comm, m.village)] = 1; });
+  let present = 0, done = 0;
+  (weekByDate_(String(date || '')) || []).forEach(r => { if (vk[vkey_(r[0], r[1])]) { present += Number(r[2]) || 0; done++; } });
+  return { accounts: accounts_().length, youth: youthRows_().length, members: mems.length, present: present, done: done, villages: Object.keys(vk).length };
+}
+
 /** 청년명단 탭 '마을원 정보': 볼 수 있는 마을의 마을원 정보 + 올해 출석률 + 연속 결석 주 수 */
 /** (System 관리자) 마을원을 마을에서 해제 — 마을원 시트 상태를 '제외'로 (지난 출석 기록은 그대로) */
 function removeMember(token, comm, village, youthId) {
@@ -1890,7 +1900,7 @@ function exportForCloudflare() {
  * Cloudflare 진입점: 화면 요청은 public/ 의 파일, /api 는 Durable Object로
  * ===================================================================== */
 
-const __API = { addMember, addYouth, adminBackupNotice, adminBackups, adminDataDelete, adminDataGet, adminDataList, adminDataSave, adminDeleteBackup, adminImport, bootstrap, changePassword, deleteAccount, deleteEvent, deleteNotice, deleteSeason, getExport, getPrayers, getStats, getVillageMembers, getVillageYouth, getWeek, getYearInfo, hasNewPrayers, listAccounts, listEvents, listNotices, listPrayers, listYouth, login, logout, logoutAll, markNoticeRead, markPrayerSeen, removeMember, resetYearData, saveAccount, saveEvent, saveNotice, savePrayerDraft, savePrayers, saveSeason, saveWeek, searchYouth, setSpecialSunday, startNewYear, submitPrayers, toggleNoticeLike, updateYouth };   // 화면에서 부를 수 있는 서버 함수 (빌드할 때 채워짐)
+const __API = { addMember, addYouth, adminBackupNotice, adminBackups, adminDataDelete, adminDataGet, adminDataList, adminDataSave, adminDeleteBackup, adminImport, adminSummary, bootstrap, changePassword, deleteAccount, deleteEvent, deleteNotice, deleteSeason, getExport, getPrayers, getStats, getVillageMembers, getVillageYouth, getWeek, getYearInfo, hasNewPrayers, listAccounts, listEvents, listNotices, listPrayers, listYouth, login, logout, logoutAll, markNoticeRead, markPrayerSeen, removeMember, resetYearData, saveAccount, saveEvent, saveNotice, savePrayerDraft, savePrayers, saveSeason, saveWeek, searchYouth, setSpecialSunday, startNewYear, submitPrayers, toggleNoticeLike, updateYouth };   // 화면에서 부를 수 있는 서버 함수 (빌드할 때 채워짐)
 const __CHUNK_CHARS = 30000;           // 저장소 한 칸에 넣는 글자 수 (넉넉히 작게)
 const __AUTO_KEEP = 12;                // 월말 자동 백업을 몇 개까지 남길지
 
