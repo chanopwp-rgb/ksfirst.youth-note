@@ -1115,14 +1115,10 @@ function getStats(token, month) {
   return { villages: villages, rows: rows, memberCount: memberCount, special: specialYear_() };
 }
 
-/** (System 관리자) 관리 홈 요약: 계정 수 · 청년 수 · 그 주일 출석 인원과 제출한 마을 수 */
-function adminSummary(token, date) {
+/** (System 관리자) 관리 홈 요약: 계정 수 · 청년 수 */
+function adminSummary(token) {
   requireSuper_(auth_(token));
-  const mems = memRows_().filter(active_);
-  const vk = {}; mems.forEach(m => { vk[vkey_(m.comm, m.village)] = 1; });
-  let present = 0, done = 0;
-  (weekByDate_(String(date || '')) || []).forEach(r => { if (vk[vkey_(r[0], r[1])]) { present += Number(r[2]) || 0; done++; } });
-  return { accounts: accounts_().length, youth: youthRows_().length, members: mems.length, present: present, done: done, villages: Object.keys(vk).length };
+  return { accounts: accounts_().length, youth: youthRows_().length };
 }
 
 /** 청년명단 탭 '마을원 정보': 볼 수 있는 마을의 마을원 정보 + 올해 출석률 + 연속 결석 주 수 */
