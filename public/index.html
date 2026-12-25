@@ -956,7 +956,7 @@ function heroize(v) {
   let hero = v.firstElementChild && v.firstElementChild.classList.contains("hero") ? v.firstElementChild : null;
   if (!hero) {
     const t = new Date();
-    const T = { notice: [`${esc(homeName())} 노트`, `${t.getMonth() + 1}월 ${t.getDate()}일 ${HWD[t.getDay()]}요일`], stats: ["현황", ""], youth: ["청년명단", ""], accounts: [isSuper() ? ({ seasons: "시즌 테마", backup: "백업 · 가져오기", year: "연도 · 로그인 관리", sys: "시스템 관리" }[asub()] || "계정 관리") : "관리", ""], excel: ["엑셀", ""], prayer: ["기도제목", ""] }[S.tab] || ["", ""];
+    const T = { notice: [`${esc(homeName())} 노트`, `${t.getMonth() + 1}월 ${t.getDate()}일 ${HWD[t.getDay()]}요일`], stats: ["현황", ""], youth: ["청년명단", ""], accounts: [isSuper() ? ({ seasons: "시즌 테마", backup: "백업 · 가져오기", year: "연도 관리", sys: "시스템 관리" }[asub()] || "계정 관리") : "관리", ""], excel: ["엑셀", ""], prayer: ["기도제목", ""] }[S.tab] || ["", ""];
     hero = document.createElement("div"); hero.className = "hero hs";
     hero.innerHTML = `<div class="hrow"><div><h2 class="htitle">${T[0]}</h2>${T[1] ? `<p class="hsub">${T[1]}</p>` : ""}</div></div>`;
     let el;
@@ -2169,7 +2169,7 @@ function viewAdminHome() {
     ${card("accounts", "계정 관리", "계정 추가 · 권한 · 수정", 'data-t="accounts" data-s="acc"')}
     ${card("table", "데이터 편집", "표 직접 보고 고치기", 'data-t="deOpen"')}
     ${window.MN_CF ? card("backup", "백업 · 가져오기", "내려받기 · 되돌리기", 'data-t="accounts" data-s="backup"') : ""}
-    ${card("year", "연도 · 로그인 관리", "새해 시작 · 전체 로그아웃", 'data-t="accounts" data-s="year"')}
+    ${card("year", "연도 관리", "새해 시작 · 데이터 초기화", 'data-t="accounts" data-s="year"')}
   </div>`;
 }
 /** 백업(또는 지금 데이터)을 엑셀 파일로: 표마다 시트 하나씩 */
@@ -2249,7 +2249,7 @@ function viewAccounts() {
     <input id="aq" placeholder="이름·아이디·공동체·마을 검색" value="${esc(S.aq)}" autocomplete="off" style="margin-top:12px">
   </section>
   <section class="card" id="alist"></section>
-  ${isSuper() ? "" : viewSeasons()}`;
+  ${isSuper() ? viewLoginSec() : viewSeasons()}`;
 }
 /** System 관리자만: [계정 관리 | 시스템 관리] */
 const adminSubTabs = () => "";   // 관리 홈 카드로 계정 관리 · 시스템 관리를 따로 들어가므로 탭은 쓰지 않는다
@@ -2259,11 +2259,20 @@ function viewSystem() {
   const part = asub();
   if (part === "seasons") return viewSeasons();
   const html = viewSystemAll();
-  const keep = { backup: ["sec-backup"], year: ["sec-login", "sec-year"] }[part];
+  const keep = { backup: ["sec-backup"], year: ["sec-year"] }[part];
   if (!keep) return html;
   const box = document.createElement("div"); box.innerHTML = html;
   [...box.children].forEach(el => { if (!keep.includes(el.id)) el.remove(); });
   return box.innerHTML;
+}
+/** 로그인 관리 (계정 관리 화면 맨 아래) */
+function viewLoginSec() {
+  return `
+  <section class="card" id="sec-login">
+    <div class="ghead"><div><h2>로그인 관리</h2></div></div>
+    <p class="muted small" style="margin-top:8px;line-height:1.6">모든 계정을 로그아웃시켜요. 지금 이 기기만 로그인 상태로 남고, 다른 사람들은 다음에 앱을 열 때 다시 로그인해야 해요.</p>
+    <button class="btn ghost" data-act="logoutAll" style="margin-top:10px">모든 계정 로그아웃</button>
+  </section>`;
 }
 function viewSystemAll() {
   return `
@@ -2282,11 +2291,6 @@ function viewSystemAll() {
       <button class="btn ghost" data-act="bkOpen">백업 목록</button>
     </div>
   </section>` : ""}
-  <section class="card" id="sec-login">
-    <div class="ghead"><div><h2>로그인 관리</h2></div></div>
-    <p class="muted small" style="margin-top:8px;line-height:1.6">모든 계정을 로그아웃시켜요. 지금 이 기기만 로그인 상태로 남고, 다른 사람들은 다음에 앱을 열 때 다시 로그인해야 해요.</p>
-    <button class="btn ghost" data-act="logoutAll" style="margin-top:10px">모든 계정 로그아웃</button>
-  </section>
   <section class="card" id="sec-year">
     <div class="ghead"><div><h2>연도 관리</h2><p class="muted small">지금 앱 연도: <b>${YEAR}년</b></p></div></div>
     <p class="muted small" style="margin-top:10px;line-height:1.6">해가 바뀌면 <b>새해 시작하기</b>로 지난해 데이터를 ${window.MN_CF ? "" : "드라이브에 "}백업하고, 고른 기록만 비운 뒤 새 연도로 넘어가요. 청년명단과 계정은 그대로 남아요.</p>
