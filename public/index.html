@@ -408,6 +408,7 @@
   #app>header .who button{color:rgba(255,255,255,.72)}
   #app>header .hbtn{background:rgba(255,255,255,.14);border:0;color:#fff}
   .card{border:0;border-radius:20px;box-shadow:0 2px 12px rgba(20,40,30,.06)}
+  .bknote{background:var(--gold-soft);color:#6b4d12}.bknote .muted{color:#7a6230;line-height:1.6;margin:6px 0 0}.bkn-t{font-weight:800;font-size:15px}.bknote .btn{margin-top:12px}
   .kpi{border:0;box-shadow:0 2px 10px rgba(20,40,30,.05)}
   .btn{border-radius:14px}
   nav.tabs{border-top:0;border-radius:22px 22px 0 0;box-shadow:0 -4px 18px rgba(20,40,30,.07);background:#fff}
@@ -955,7 +956,26 @@ function renderView() {
   else if (S.tab === "prayer") { v.innerHTML = viewPrayer(); loadPrayers(); }
   else v.innerHTML = viewExcel();
   heroize(v);
+  bkBanner(v);
   renderSaveBar();
+}
+/* 월말 자동 백업 알림 (System 관리자만): 홈과 시스템 관리 화면 위쪽에 보여 주고, 내려받으면 사라진다 */
+function bkBanner(v) {
+  if (!window.MN_CF || !isSuper() || !S.bkNotice) return;
+  if (!(S.tab === "notice" || (S.tab === "accounts" && asub() === "sys"))) return;
+  const n = S.bkNotice, el = document.createElement("section");
+  el.className = "card bknote";
+  el.innerHTML = `<div class="bkn-t">${esc(n.name.replace("월말_자동백업_", "").replace("-", "년 ") + "월")} 자동 백업이 만들어졌어요</div>
+    <p class="muted small">앱 안의 백업은 같은 Cloudflare 계정에 저장돼요. 계정에 문제가 생겨도 지킬 수 있게 내려받아서 컴퓨터나 구글 드라이브에 보관해 주세요.</p>
+    <a class="btn" href="/api/backup?t=${encodeURIComponent(S.token)}&id=${encodeURIComponent(n.id)}" download>백업 내려받기</a>`;
+  el.querySelector("a").addEventListener("click", () => setTimeout(() => { S.bkNotice = null; const b = $(".bknote"); if (b) b.remove(); toast("내려받은 파일을 바깥에 보관해 주세요"); }, 400));
+  const hero = v.querySelector(".hero"), anchor = hero || v.querySelector(".subtabs");
+  if (hero) {   // 초록 영역에 살짝 겹쳐 올라가는 자리를 알림이 대신 차지한다
+    const lifted = v.querySelector(".lift");
+    if (lifted) { lifted.classList.remove("lift"); lifted.style.marginTop = "0"; }
+    el.classList.add("lift");
+  }
+  if (anchor) anchor.after(el); else v.prepend(el);
 }
 
 
@@ -2091,7 +2111,7 @@ async function bkOpen() {
   try { list = await api("adminBackups"); } catch (e) { $("#modalHost").innerHTML = ""; if (!/AUTH/.test(errMsg(e))) toast(errMsg(e)); return; }
   $("#modalHost").innerHTML = `<div class="modal-bg"><div class="modal tall">
     <h2>백업 목록</h2>
-    <p class="muted small" style="margin-top:6px;line-height:1.6">새해 시작 · 데이터 초기화 · 가져오기 전에 자동으로 만들어진 백업이에요. 내려받은 파일은 [데이터 가져오기]로 되돌릴 수 있어요.</p>
+    <p class="muted small" style="margin-top:6px;line-height:1.6">매달 마지막 날 밤 11시 · 새해 시작 · 데이터 초기화 · 가져오기 전에 자동으로 만들어진 백업이에요. 월말 자동 백업은 최근 12개만 남아요. 내려받은 파일은 [데이터 가져오기]로 되돌릴 수 있어요.</p>
     <div style="margin-top:10px">${list.length ? list.map(b => `<div class="bkrow"><div><b>${esc(b.name)}</b><div class="muted small">${esc(b.at)}</div></div>
       <a class="btn ghost small" href="/api/backup?t=${encodeURIComponent(S.token)}&id=${encodeURIComponent(b.id)}" download>내려받기</a>
       <button type="button" class="btn ghost small" data-act="bkDel" data-id="${esc(b.id)}" style="color:var(--red)">삭제</button></div>`).join("") : `<p class="muted small center" style="padding:16px">백업이 아직 없어요.</p>`}</div>
@@ -2699,6 +2719,7 @@ async function boot(fromLogin) {
     applyYear(r.year); S.user = r.user; S.villages = r.villages; S.editable = r.editable || []; S.manage = r.manage || r.editable || []; S.special = r.special || {}; setSeason(r.season); S.seasons = r.seasons || null; S.comms = r.comms || []; S.tab = "notice"; fixSelection(true);
     setUrlToken(S.token);
     render(); loadWeek(); loadNotices(); prefetch();
+    if (window.MN_CF && isSuper()) api("adminBackupNotice").then(n => { S.bkNotice = n; if (n) renderView(); }).catch(() => {});
   } catch (e) { await waitLogoFill(); if (!/AUTH/.test(errMsg(e))) viewLogin(errMsg(e)); }
   tellReady();
 }
