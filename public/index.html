@@ -413,6 +413,8 @@
   .akpis>div{background:var(--card);border-radius:18px;padding:12px 6px;text-align:center;box-shadow:0 2px 12px rgba(20,40,30,.06);line-height:1.35;display:flex;flex-direction:column;justify-content:center}
   .akpis b{display:block;font-size:20px;font-weight:800;color:var(--green)}
   .akpis span{font-size:11px;color:var(--muted)}
+  .akpis .akbk{background:var(--card);border:0;border-radius:18px;padding:12px 6px;text-align:center;box-shadow:0 2px 12px rgba(20,40,30,.06);line-height:1.35;display:flex;flex-direction:column;justify-content:center;font:inherit;color:var(--ink);cursor:pointer}
+  .bkwarn{font-style:normal;color:var(--red);font-weight:800}
   .asec{font-size:13px;font-weight:700;color:var(--muted);margin:18px 4px 8px}
   .agrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
   .acard{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:10px;text-align:left;background:var(--card);border:0;border-radius:18px;padding:14px;box-shadow:0 2px 12px rgba(20,40,30,.06);font:inherit;color:var(--ink);cursor:pointer}
@@ -2134,16 +2136,21 @@ function impOpen() {
 function viewAdminHome() {
   if (!S.asum && !S.asumLoading) {
     S.asumLoading = true;
-    api("adminSummary", defaultSunday()).then(r => { S.asum = r || {}; }).catch(() => { S.asum = {}; })
+    Promise.all([api("adminSummary"), window.MN_CF ? api("adminBackups").catch(() => []) : Promise.resolve(null)])
+      .then(([r, bk]) => { S.asum = Object.assign({}, r || {}, { backups: bk }); }).catch(() => { S.asum = {}; })
       .finally(() => { S.asumLoading = false; if (S.tab === "ahome") renderView(); });
   }
-  const s = S.asum || {}, t = new Date(), d = defaultSunday(), num = x => (x == null ? "–" : x);
+  const s = S.asum || {}, t = new Date(), num = x => (x == null ? "–" : x);
+  // 세 번째 칸: 백업 현황 (가장 최근 백업 날짜 + 월말 백업을 내려받았는지)
+  const last = (s.backups || [])[0], lastMD = last ? `${+last.at.slice(5, 7)}/${+last.at.slice(8, 10)}` : "–";
+  const bkSub = s.backups == null ? "백업" : !last ? "백업 없음"
+    : S.bkNotice ? `마지막 백업<br><em class="bkwarn">내려받기 전</em>` : /^월말_자동백업_/.test(last.name) ? "마지막 백업<br>보관 완료" : "마지막 백업";
   const card = (ic, title, sub, attrs, extra) => `<button type="button" class="acard ${extra || ""}" data-act="ago" ${attrs}><span class="aic">${ICON[ic]}</span><span class="atx"><b>${title}</b><small>${sub}</small></span></button>`;
   return `<div class="hero hs"><div class="hrow"><div><h2 class="htitle">관리 홈</h2><p class="hsub">${t.getMonth() + 1}월 ${t.getDate()}일 ${HWD[t.getDay()]}요일</p></div></div></div>
   <div class="akpis">
     <div><b>${num(s.accounts)}</b><span>계정</span></div>
     <div><b>${num(s.youth)}</b><span>청년</span></div>
-    <div><b>${s.present == null ? "–" : s.present + "명"}</b><span>${dLabel(d)} 출석${s.done == null ? "" : `<br>${s.done}/${s.villages} 마을 제출`}</span></div>
+    ${window.MN_CF ? `<button type="button" class="akbk" data-act="ago" data-t="accounts" data-s="backup"><b>${lastMD}</b><span>${bkSub}</span></button>` : ""}
   </div>
   <div class="asec">운영</div>
   <div class="agrid">
