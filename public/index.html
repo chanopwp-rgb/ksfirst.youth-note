@@ -2298,7 +2298,7 @@ function viewSystemAll() {
       <button class="btn" data-act="newYear">새해 시작하기</button>
     </div>
     <div style="border-top:1px solid var(--line);margin-top:16px;padding-top:14px">
-      <p class="muted small" style="line-height:1.6"><b>데이터 초기화</b>: 연도는 그대로 두고 ${YEAR}년 출석 기록만 비워요. 테스트하느라 쌓인 기록을 정리할 때 써요.</p>
+      <p class="muted small" style="line-height:1.6"><b>데이터 초기화</b>: 연도는 그대로 두고 ${YEAR}년 기록 중 고른 것만 비워요. 테스트하느라 쌓인 기록을 정리할 때 써요.</p>
       <button class="btn ghost" data-act="resetData" style="margin-top:8px;color:var(--red);border-color:var(--red)">데이터 초기화</button>
     </div>
   </section>`;
@@ -2437,11 +2437,16 @@ async function openResetData() {
       <div class="muted small">초기화할 연도</div><div style="font-size:22px;font-weight:800;color:var(--red)">${cur}년</div>
       <div class="muted small">연도는 바뀌지 않아요</div>
     </div>
-    <p class="small" style="margin-top:12px;line-height:1.6"><b>출석·주간기록을 모두 비워요</b> (출석 ${info.att}줄, 주간기록 ${info.week}줄)</p>
     <label class="chk"><input type="checkbox" id="rdBackup" checked> 지우기 전에 ${window.MN_CF ? "" : "드라이브에 "}백업하기</label>
-    <label class="chk"><input type="checkbox" id="rdMem"> 마을원 배정도 비우기 (${info.mem}명)</label>
-    <label class="chk"><input type="checkbox" id="rdNotice"> 공지도 비우기 (${info.notice}개)</label>
-    <p class="muted small" style="margin-top:10px">청년명단(${info.youth}명)과 계정(${info.acc}개)은 그대로 남아요.</p>
+    <div class="nylist">
+      <div class="nyh">비울 것 고르기</div>
+      <label class="chk"><input type="checkbox" id="rdAtt" checked> 출석 · 주간기록 <span class="muted small">(${info.att}줄 · ${info.week}줄)</span></label>
+      <label class="chk"><input type="checkbox" id="rdMem"> 마을원 배정 <span class="muted small">(${info.mem}명)</span></label>
+      <label class="chk"><input type="checkbox" id="rdPray"> 기도제목 <span class="muted small">(${info.prayer || 0}개 · 임시저장 포함)</span></label>
+      <label class="chk"><input type="checkbox" id="rdNotice"> 공지 <span class="muted small">(${info.notice}개)</span></label>
+      <label class="chk"><input type="checkbox" id="rdEvent"> 일정 <span class="muted small">(직접 등록한 일정 ${info.events || 0}개)</span></label>
+    </div>
+    <p class="muted small" style="margin-top:10px;line-height:1.6">청년명단(${info.youth}명)과 계정(${info.acc}개)은 지우지 않아요. 일정은 계정으로 직접 등록한 것만 지워요.</p>
     <label class="lbl" for="rdConfirm">확인을 위해 <b style="color:var(--red)">${esc(phrase)}</b> 를 그대로 입력하세요</label>
     <input id="rdConfirm" placeholder="${esc(phrase)}" required>
     <div class="err" id="rderr"></div>
@@ -2452,7 +2457,9 @@ async function openResetData() {
     if ($("#rdConfirm").value.trim() !== phrase) { err.textContent = `'${phrase}'를 정확히 입력해 주세요.`; return; }
     const btn = $("#rdGo"); btn.disabled = true; btn.innerHTML = `<span class="spin"></span>초기화하는 중…`;
     try {
-      const r = await api("resetYearData", { backup: $("#rdBackup").checked, resetMembers: $("#rdMem").checked, resetNotices: $("#rdNotice").checked, confirm: phrase });
+      if (![...document.querySelectorAll("#rdform .nylist input")].some(x => x.checked)) { err.textContent = "비울 것을 하나 이상 골라 주세요."; btn.disabled = false; btn.textContent = "초기화"; return; }
+      const r = await api("resetYearData", { backup: $("#rdBackup").checked, resetAttendance: $("#rdAtt").checked, resetMembers: $("#rdMem").checked, resetNotices: $("#rdNotice").checked, resetPrayers: $("#rdPray").checked, resetEvents: $("#rdEvent").checked, confirm: phrase });
+      S.events = null; S.prayers = null; S.pw = null; S.asum = null;
       S.weekCache = {}; S.stats = null; S.week = null; S.draft = null; S.dirty = false; S.doneCache = null; S.notices = null;
       $("#modalHost").innerHTML = `<div class="modal-bg"><div class="modal">
         <h2>${r.year}년 데이터를 초기화했어요</h2>
