@@ -412,41 +412,11 @@
   #app>header .hbtn{background:rgba(255,255,255,.14);border:0;color:#fff}
   .card{border:0;border-radius:20px;box-shadow:0 2px 12px rgba(20,40,30,.06)}
   body.adm{--navh:0px}
-  /* System 관리자 테마 (그래파이트): 흰 바탕 + 검정 포인트 */
-  .th-system{--bg:#f4f4f2;--line:#e4e4e0}
-  .th-system body::before{background:#fff}
-  .th-system #app>header{background:#fff;color:#202020}
-  .th-system #app>header .eyebrow{color:#8a8a85}
-  .th-system #app>header h1,.th-system #app>header .brand{color:#202020}
+  /* System 관리자 테마 (블랙 + 민트): 화면 구성은 다른 계정과 같고 색만 다르다 */
   .th-system #app>header h1{white-space:nowrap}
-  .th-system #app>header h1::after{content:"SYSTEM";display:inline-block;vertical-align:4px;margin-left:6px;padding:2px 6px;border-radius:5px;background:#202020;color:#fff;font:800 10px/1.3 system-ui,sans-serif;letter-spacing:.06em}
-  .th-system #app>header .who,.th-system #app>header .who button{color:#77776f}
-  .th-system #app>header .who b{color:#202020}
-  .th-system #app>header .hbtn{background:#f0f0ec;color:#202020}
-  .th-system .hero{background:#fff;color:#202020}
-  .th-system .htitle{color:#202020}
-  .th-system .hsub{color:#77776f}
-  .th-system .hero .datebar button{background:#f0f0ec;color:#202020}
-  .th-system .hero .datebar select{color:#202020}
-  .th-system .hero .lbl{color:#77776f}
-  .th-system .hero .chip{border-color:#d9d9d3;color:#202020}
-  .th-system .hero .chip.on,.th-system .hero .chip.comm.on{background:#202020;border-color:#202020;color:#fff}
-  .th-system .hero .actrow .btn{background:#202020;color:#fff}
-  .th-system .hero .subtabs{background:#f0f0ec}
-  .th-system .hero .subtabs button{color:#77776f}
-  .th-system .hero .subtabs button.on{background:#202020;color:#fff;box-shadow:none}
-  .th-system .hero .kpi{background:#f4f4f2;color:#202020}
-  .th-system .hero .kpi small{color:#77776f}
-  .th-system .ring .c{background:conic-gradient(#2a9d7f var(--pct,0%),#e8e8e3 0)}
-  .th-system .ring .c div{background:#fff;color:#202020}
-  .th-system .ring p{color:#66665f}
-  .th-system .aback{background:#202020;color:#fff;box-shadow:none}
-  .th-system .card,.th-system .acard{box-shadow:none;border:1px solid #e4e4e0}
-  .th-system .acard .aic{background:#f0f0ec;color:#202020}
-  .th-system .akpis>div,.th-system .akpis .akbk{background:#202020;color:#fff;box-shadow:none}
-  .th-system .akpis b{color:#fff}.th-system .akpis .akbk b{color:#7fd8c0}
-  .th-system .akpis span{color:rgba(255,255,255,.65)}
-  .th-system .bkwarn{color:#ff8a7a}
+  .th-system #app>header h1::after{content:"SYSTEM";display:inline-block;vertical-align:4px;margin-left:6px;padding:2px 6px;border-radius:5px;background:var(--accent);color:#111;font:800 10px/1.3 system-ui,sans-serif;letter-spacing:.06em}
+  .th-system .acard .aic{color:#1f8f72}
+  .th-system .akpis b{color:#111}
   .akpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
   .akpis>div{background:var(--card);border-radius:18px;padding:12px 6px;text-align:center;box-shadow:0 2px 12px rgba(20,40,30,.06);line-height:1.35;display:flex;flex-direction:column;justify-content:center}
   .akpis b{display:block;font-size:20px;font-weight:800;color:var(--green)}
@@ -457,7 +427,7 @@
   .agrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
   .acard{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:10px;text-align:left;background:var(--card);border:0;border-radius:18px;padding:14px;box-shadow:0 2px 12px rgba(20,40,30,.06);font:inherit;color:var(--ink);cursor:pointer}
   .acard:active{transform:scale(.98)}
-  .acard .aic{width:38px;height:38px;border-radius:12px;background:var(--soft);color:var(--green);display:flex;align-items:center;justify-content:center;flex:none}
+  .acard .aic{width:38px;height:38px;border-radius:12px;background:var(--green-soft);color:var(--green);display:flex;align-items:center;justify-content:center;flex:none}
   .acard .aic svg{width:23px!important;height:23px!important;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
   .acard .atx{display:flex;flex-direction:column;gap:2px}
   .acard b{font-size:15px;font-weight:800}
@@ -735,8 +705,9 @@ const THEMES = {
                bg: "linear-gradient(180deg,#6a58a6 0%,#a987c2 55%,#e7b98a 100%)" },
   harvest:   { name: "맥추감사주일", green: "#9a5a1e", g2: "#b8772f", soft: "#f6ead8", heroB: "#d6a447", accent: "#ffe9a8", ringIn: "#a8682a", dot: "#a46426", deep: "#5e360f", mid: "#fbf4e8", today: "#f3dfbf", cls: "th-harvest th-deco",
                bg: "linear-gradient(180deg,#9a5a1e 0%,#bf8236 55%,#e0b45a 100%)" },
-  // System 관리자 전용 (시즌 테마 목록에는 나오지 않음): 흰 바탕 + 검정 포인트
-  system:    { name: "시스템", green: "#202020", g2: "#3a3a3a", soft: "#f0f0ec", heroB: "#ffffff", accent: "#2a9d7f", ringIn: "#ffffff", dot: "#202020", deep: "#111111", mid: "#f4f4f2", today: "#e8e8e3", cls: "th-system", hidden: true },
+  // System 관리자 전용 (시즌 테마 목록에는 나오지 않음): 블랙 + 민트
+  system:    { name: "시스템", green: "#1a1a1a", g2: "#3a3a3a", soft: "#e3f4ef", heroB: "#111111", accent: "#5fd3b3", ringIn: "#222222", dot: "#1a1a1a", deep: "#000000", mid: "#f3f3f1", today: "#e5e5e2",
+               head: "#1c1c1c", bg: "linear-gradient(180deg,#1c1c1c 0%,#161616 50%,#0e0e0e 100%)", cls: "th-system", hidden: true },
   christmas: { name: "성탄절", green: "#a3212b", g2: "#c43a3a", soft: "#f8e4e2", heroB: "#7c1720", accent: "#f4cf72", ringIn: "#8f1c25", dot: "#901d26", deep: "#5a0f15", mid: "#fcf2ef", today: "#f8d7d2", cls: "th-christmas th-deco" },
 };
 const BASE_THEME = "green";
