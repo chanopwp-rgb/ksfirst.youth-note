@@ -197,6 +197,7 @@
   .notice .nsub{display:flex;align-items:center;gap:8px;margin-top:5px;font-size:12px;color:var(--muted);flex-wrap:wrap}
   .notice .ntg{font-weight:700;color:var(--muted)}
   .notice .ntg.in{color:var(--green)}
+  .notice .ntg.pin{color:#b07d1e}
   .notice .nlk{display:inline-flex;align-items:center;gap:3px;color:#e0483c}
   .notice .nlk svg{width:13px;height:13px;fill:currentColor}
   .notice .chev{flex:none;font-size:22px;line-height:1;color:var(--muted);transition:transform .2s}
@@ -1894,12 +1895,13 @@ function viewNotice() {
   const head = canPost() ? `<div class="actrow"><button class="btn pill" data-act="newNotice">+ 공지 작성</button></div>` : "";   // 공지 목록 위 오른쪽에 버튼만
   const evc = noticeSubTabs();
   if (!S.notices.length) return evc + head + `<div class="card center"><p class="muted">아직 올라온 공지가 없어요.</p></div>`;
-  const all = S.notices.filter(n => n.pinned).concat(S.notices.filter(n => !n.pinned));
+  // 고정 공지는 맨 위에 펼쳐서 보여 주고, 아래 공지 목록에도 다른 공지와 함께 (올린 순서대로) 들어간다
+  const pins = S.notices.filter(n => n.pinned), all = S.notices;
   const pages = Math.max(1, Math.ceil(all.length / NOTICE_PER_PAGE));
   S.noticePage = Math.min(Math.max(1, S.noticePage), pages);
   const shown = all.slice((S.noticePage - 1) * NOTICE_PER_PAGE, S.noticePage * NOTICE_PER_PAGE);
-  const firstNormal = shown.findIndex(n => !n.pinned);
-  return evc + head + shown.map((n, i) => (i > 0 && i === firstNormal ? `<div class="divider">일반 공지</div>` : "") + noticeCard(n)).join("")
+  const top = S.noticePage === 1 && pins.length ? pins.map(n => noticeCard(n)).join("") + `<div class="divider">공지 목록</div>` : "";
+  return evc + head + top + shown.map(n => noticeCard(n, true)).join("")
     + (pages > 1 ? pagerHTML(S.noticePage, pages) : "");
 }
 const NOTICE_PER_PAGE = 5;
@@ -1935,26 +1937,30 @@ async function likeNotice(id) {
   n._liking = false; redrawNotice(n);
 }
 function redrawNotice(n, pop) {
-  const el = document.querySelector(`article.notice[data-nid="${CSS.escape(n.id)}"]`); if (!el) return;
-  const t = document.createElement("div"); t.innerHTML = noticeCard(n).trim();
-  const nu = t.firstElementChild; el.replaceWith(nu);
-  if (pop && n.liked) { const b = nu.querySelector(".like"); b.classList.add("pop"); setTimeout(() => b.classList.remove("pop"), 400); }
+  // 고정 공지는 맨 위와 목록에 두 번 나올 수 있어서 둘 다 다시 그린다
+  document.querySelectorAll(`article.notice[data-nid="${CSS.escape(n.id)}"]`).forEach(el => {
+    const t = document.createElement("div"); t.innerHTML = noticeCard(n, el.dataset.inlist === "1").trim();
+    const nu = t.firstElementChild; el.replaceWith(nu);
+    if (pop && n.liked) { const b = nu.querySelector(".like"); if (b) { b.classList.add("pop"); setTimeout(() => b.classList.remove("pop"), 400); } }
+  });
+  markLongNotices();
 }
 /** 일반 공지는 제목만 보이고(접힘), 누르면 그 자리에서 펼쳐진다. 고정 공지는 항상 펼침 */
-function noticeCard(n) {
+function noticeCard(n, inList) {
+  const pinned = n.pinned && !inList;   // 목록 안의 고정 공지는 일반 공지처럼 접혀 있다
   const tgt = n.target === "전체" ? "전체 공지" : n.target, date = n.at.slice(5, 16).replace("-", "/");
   const udot = n.unread ? `<i class="udot" role="img" aria-label="읽지 않음"><svg viewBox="0 0 14 14" width="14" height="14" aria-hidden="true"><path d="M5 9.6V4.4l4 5.2V4.4" fill="none" stroke="#fff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></i>` : "";   // N을 글자 대신 선으로 그려 원 정가운데에
-  if (!n.pinned && !S.expNotices[n.id]) return `
-  <article class="card notice fold ${n.unread ? "unread" : ""}" data-nid="${esc(n.id)}">
+  if (!pinned && !S.expNotices[n.id]) return `
+  <article class="card notice fold ${n.unread ? "unread" : ""}" data-nid="${esc(n.id)}"${inList ? ' data-inlist="1"' : ""}>
     <div class="nhead" role="button" tabindex="0" data-act="expNotice" data-id="${esc(n.id)}" aria-expanded="false">
       <div class="nmain"><h3>${udot}${esc(n.title)}</h3>
-        <div class="nsub"><span class="ntg ${n.target === "전체" ? "in" : ""}">${esc(tgt)}</span><span>${esc(n.author)} · ${esc(date)}${n.editedAt ? " (수정됨)" : ""}</span>${n.likes ? `<span class="nlk">${HEART_ICON}${n.likes}</span>` : ""}</div></div>
+        <div class="nsub">${n.pinned ? `<span class="ntg pin">고정</span>` : ""}<span class="ntg ${n.target === "전체" ? "in" : ""}">${esc(tgt)}</span><span>${esc(n.author)} · ${esc(date)}${n.editedAt ? " (수정됨)" : ""}</span>${n.likes ? `<span class="nlk">${HEART_ICON}${n.likes}</span>` : ""}</div></div>
       <span class="chev" aria-hidden="true">›</span>
     </div>
   </article>`;
-  const open = !n.pinned;   // 펼친 일반 공지: 본문 전체
+  const open = !pinned;   // 펼친 일반 공지: 본문 전체
   return `
-  <article class="card notice ${n.pinned ? "pin" : "opened"} ${n.unread ? "unread" : ""}" data-nid="${esc(n.id)}">
+  <article class="card notice ${pinned ? "pin" : "opened"} ${n.unread ? "unread" : ""}" data-nid="${esc(n.id)}"${inList ? ' data-inlist="1"' : ""}>
     <div class="${open ? "nhead" : ""}" ${open ? `role="button" tabindex="0" data-act="expNotice" data-id="${esc(n.id)}" aria-expanded="true"` : ""}>
       <div class="nmain"><div class="tagrow">${n.pinned ? `<span class="badge free">📌 고정</span>` : ""}<span class="badge ${n.target === "전체" ? "in" : ""}">${esc(tgt)}</span></div>
       <h3>${udot}${esc(n.title)}</h3></div>${open ? `<span class="chev" aria-hidden="true">›</span>` : ""}
