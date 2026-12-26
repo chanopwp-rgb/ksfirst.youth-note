@@ -1552,7 +1552,7 @@ function openSearch() {
     <h2>마을원 추가</h2><p class="muted small">${esc(commLabel(S.comm))} · ${esc(S.village)}</p>
     <input id="sq" placeholder="이름으로 검색" autocomplete="off" style="margin-top:12px">
     <div id="sres" class="sres"><p class="muted small">이름을 검색해 추가하세요.</p></div>
-    <p class="muted small" style="margin-top:12px">${admin ? `명단에 없나요? <button class="link" data-act="goYouth">청년명단에 새로 등록</button>` : "명단에 없는 사람은 관리자 · 목사 · 공동체리더 · 임원에게 등록을 요청해 주세요."}</p>
+    <p class="muted small" style="margin-top:12px">${admin ? `명단에 없나요? <button class="link" data-act="goYouth">청년명단에 새로 등록</button>` : "명단에 없는 사람은 목사님이나 임원에게 등록을 요청해 주세요."}</p>
     <div class="foot"><button class="btn ghost" data-act="mclose">닫기</button></div></div></div>`;
   const inp = $("#sq"); inp.focus(); inp.oninput = debounce(runSearch, 250);
 }
@@ -1646,7 +1646,7 @@ async function renderMine(force) {
 function viewYouth() {
   return subTabs() + `
   <section class="card">
-    <div class="ghead"><div><h2>명단 검색</h2><p class="muted small">${seesPhone() ? "이름·생년·연락처 일부를 띄어 써서 검색하세요." : "이름·생년 일부를 띄어 써서 검색하세요."}${canPost() ? " 이름을 누르면 정보를 수정할 수 있어요." : ""}</p></div>
+    <div class="ghead"><div><h2>명단 검색</h2><p class="muted small">${seesPhone() ? "이름·생년·연락처 일부를 띄어 써서 검색하세요." : "이름·생년 일부를 띄어 써서 검색하세요."}${canEditYouth() ? " 이름을 누르면 정보를 수정할 수 있어요." : ""}</p></div>
       ${canAddYouth() ? `<button class="btn" data-act="newYouth">+ 등록</button>` : ""}</div>
     <input id="yq" placeholder="${seesPhone() ? "예) 홍길동 1998 5678" : "예) 홍길동 1998"}" value="${esc(S.yq)}" autocomplete="off" style="margin-top:12px">
   </section>
@@ -1730,8 +1730,8 @@ function openYouthForm(name, edit) {
 
 /* ---------- notices ---------- */
 const canPost = () => S.user && ["관리자", "공동체리더", "목사", "임원"].includes(S.user.role);   // 공지 올리기
-const canAddYouth = () => S.user && ["관리자", "목사", "공동체리더", "임원"].includes(S.user.role);       // 청년명단 새로 등록
-const canEditYouth = () => S.user && ["관리자", "목사", "공동체리더", "임원"].includes(S.user.role);             // 청년 정보 수정
+const canAddYouth = () => S.user && ["관리자", "목사", "임원"].includes(S.user.role);       // 청년명단 새로 등록 (공동체리더는 검색만)
+const canEditYouth = () => S.user && ["관리자", "목사", "임원"].includes(S.user.role);             // 청년 정보 수정 (공동체리더는 검색만)
 function hasNewNotice() { return (S.notices || []).some(n => n.unread); }
 /** 아래 [기도제목] 탭의 빨간 점 (안 본 새 기도제목) */
 async function loadPrayerBadge() {
