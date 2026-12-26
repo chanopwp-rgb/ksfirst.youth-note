@@ -465,7 +465,6 @@
   .aback svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
   .mrow.miss{background:#fff1ee;box-shadow:0 0 0 8px #fff1ee;border-radius:6px}
   .mrow.miss .mname{color:var(--red)}
-  .missnames{margin-top:10px;padding:10px 12px;background:#fff1ee;color:var(--red);border-radius:12px;font-weight:700;line-height:1.6}
   .bknote{background:var(--gold-soft);color:#6b4d12}.bknote .muted{color:#7a6230;line-height:1.6;margin:6px 0 0}.bkn-t{font-weight:800;font-size:15px}.bkbtns{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
   .kpi{border:0;box-shadow:0 2px 10px rgba(20,40,30,.05)}
   .btn{border-radius:14px}
@@ -876,10 +875,7 @@ async function removeMem(i) {
 }
 /** 체크 안 된 마을원 안내 → [확인]을 누르면 첫 번째 사람 자리로 이동 */
 function missBox(miss) {
-  const names = miss.slice(0, 5).map(m => m.name).join(", ") + (miss.length > 5 ? ` 외 ${miss.length - 5}명` : "");
-  $("#modalHost").innerHTML = `<div class="modal-bg"><div class="modal"><h2>체크하지 않은 마을원이 있어요</h2>
-    <p style="line-height:1.7;margin-top:8px">출석이나 결석 중 하나를 골라야 제출할 수 있어요.</p>
-    <p class="missnames">${esc(names)}</p>
+  $("#modalHost").innerHTML = `<div class="modal-bg"><div class="modal"><p style="font-size:16px;font-weight:700;line-height:1.6;margin:6px 0 4px">체크하지 않은 마을원이 있어요</p>
     <div class="foot"><button class="btn" id="mOk">확인</button></div></div></div>`;
   $("#mOk").onclick = () => {
     $("#modalHost").innerHTML = "";
