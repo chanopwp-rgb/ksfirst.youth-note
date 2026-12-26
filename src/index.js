@@ -1044,7 +1044,7 @@ function listYouth(token, q) {
  *  이름·성별·생일이 같은 청년이 이미 있으면 등록하지 않고 { dup: [...] }를 돌려준다 → 화면에서 '그래도 등록'(p.force)을 누르면 등록 */
 function addYouth(token, p) {
   const a = auth_(token);
-  if (a.role !== ROLE.ADMIN && a.role !== ROLE.COMM && a.role !== ROLE.EXEC && a.role !== ROLE.PASTOR) throw new Error('청년 등록은 관리자 · 목사 · 공동체리더 · 임원만 할 수 있어요.');
+  if (a.role !== ROLE.ADMIN && a.role !== ROLE.EXEC && a.role !== ROLE.PASTOR) throw new Error('청년 등록은 관리자 · 목사 · 임원만 할 수 있어요.');   // 공동체리더는 검색만
   const name = str_(p.name).slice(0, 20), gender = ['남', '여'].indexOf(str_(p.gender)) >= 0 ? str_(p.gender) : '';
   const birth = str_(p.birth).slice(0, 10), phone = phoneDigits_(p.phone).slice(0, 20), note = str_(p.note).slice(0, 100), bday = bday_(p.bday), type = '준회원', course = courses_([].concat(p.course || []).join(','));   // 마을에 들어가면 자동으로 정회원
   if (!name) throw new Error('이름을 입력해 주세요.');
@@ -1071,7 +1071,7 @@ function addYouth(token, p) {
 /** (관리자·목사·공동체리더·임원) 청년 정보 수정. 연락처·비고는 관리자·임원만 바꿀 수 있다. 이름을 바꾸면 마을원 시트의 이름도 맞춘다. */
 function updateYouth(token, p) {
   const a = auth_(token);
-  if (a.role !== ROLE.ADMIN && a.role !== ROLE.COMM && a.role !== ROLE.EXEC && a.role !== ROLE.PASTOR) throw new Error('청년 정보 수정은 관리자 · 목사 · 공동체리더 · 임원만 할 수 있어요.');
+  if (a.role !== ROLE.ADMIN && a.role !== ROLE.EXEC && a.role !== ROLE.PASTOR) throw new Error('청년 정보 수정은 관리자 · 목사 · 임원만 할 수 있어요.');   // 공동체리더는 검색만
   const full = a.role === ROLE.ADMIN || a.role === ROLE.EXEC;   // 연락처·비고 수정: 관리자 · 임원
   const id = str_(p.id);
   const name = str_(p.name).slice(0, 20), gender = ['남', '여'].indexOf(str_(p.gender)) >= 0 ? str_(p.gender) : '';
