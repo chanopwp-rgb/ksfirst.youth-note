@@ -463,6 +463,9 @@
   .acard.anew::after{content:"N";position:absolute;top:12px;right:12px;width:18px;height:18px;border-radius:50%;background:#2f6fe0;color:#fff;font:800 11px/18px system-ui,sans-serif;text-align:center}
   .aback{display:inline-flex;align-items:center;gap:6px;background:#fff;border:0;color:var(--green);border-radius:99px;padding:7px 14px 7px 11px;font:inherit;font-size:13px;font-weight:800;margin-bottom:12px;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.12)}
   .aback svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  .mrow.miss{background:#fff1ee;box-shadow:0 0 0 8px #fff1ee;border-radius:6px}
+  .mrow.miss .mname{color:var(--red)}
+  .missnames{margin-top:10px;padding:10px 12px;background:#fff1ee;color:var(--red);border-radius:12px;font-weight:700;line-height:1.6}
   .bknote{background:var(--gold-soft);color:#6b4d12}.bknote .muted{color:#7a6230;line-height:1.6;margin:6px 0 0}.bkn-t{font-weight:800;font-size:15px}.bkbtns{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
   .kpi{border:0;box-shadow:0 2px 10px rgba(20,40,30,.05)}
   .btn{border-radius:14px}
@@ -871,6 +874,19 @@ async function removeMem(i) {
   } catch (e) { if (!/AUTH/.test(errMsg(e))) toast(errMsg(e)); }
   renderView();
 }
+/** 체크 안 된 마을원 안내 → [확인]을 누르면 첫 번째 사람 자리로 이동 */
+function missBox(miss) {
+  const names = miss.slice(0, 5).map(m => m.name).join(", ") + (miss.length > 5 ? ` 외 ${miss.length - 5}명` : "");
+  $("#modalHost").innerHTML = `<div class="modal-bg"><div class="modal"><h2>체크하지 않은 마을원이 있어요</h2>
+    <p style="line-height:1.7;margin-top:8px">출석이나 결석 중 하나를 골라야 제출할 수 있어요.</p>
+    <p class="missnames">${esc(names)}</p>
+    <div class="foot"><button class="btn" id="mOk">확인</button></div></div></div>`;
+  $("#mOk").onclick = () => {
+    $("#modalHost").innerHTML = "";
+    const r = $(".mrow.miss");
+    if (r) window.scrollTo({ top: r.getBoundingClientRect().top + window.scrollY - 140, behavior: "smooth" });
+  };
+}
 function confirmBox(msg, ok) {
   return new Promise(res => {
     $("#modalHost").innerHTML = `<div class="modal-bg"><div class="modal"><h2>확인</h2><p style="line-height:1.6;margin-top:8px;white-space:pre-line">${esc(msg)}</p><div class="foot"><button class="btn ghost" id="cNo">취소</button><button class="btn" id="cYes">${esc(ok)}</button></div></div></div>`;
@@ -1094,7 +1110,7 @@ function viewCheck() {
   <section class="card sheet">${S.ctabs}
     <div class="shead"><b>마을원</b>${ro ? `<span class="badge">확인 전용</span>` : `<span>${S.user.role === "관리자" && mem.length ? `<button class="link${S.rmMode ? " rmon" : ""}" data-act="rmMode">${S.rmMode ? "완료" : "마을원 해제"}</button>` : ""}${S.rmMode ? "" : `<button class="link" data-act="allP" ${mem.length ? "" : "disabled"}>모두 출석</button>`}</span>`}</div>
     <div>${mem.length ? mem.map((m, i) => { const s = st[m.id] || ""; return `
-      <div class="mrow s-${s}"><button class="mname" data-act="tap" data-i="${i}" ${ro ? "disabled" : ""}><span>${esc(m.name)}${dupName(mem, m) && m.birth ? ` <small>${esc(m.birth.slice(-2))}</small>` : ""}${m.bday && +m.bday.slice(0, 2) === monthOf(S.date) ? ` <span class="cake" title="${+m.bday.slice(0, 2)}월 ${+m.bday.slice(3, 5)}일 생일">${CAKE}<em>${+m.bday.slice(0, 2)}/${+m.bday.slice(3, 5)}</em></span>` : ""}${longTag(s === "A" ? (m.streak || 0) + 1 : s === "P" ? 0 : m.streak || 0)}</span></button>
+      <div class="mrow s-${s}${!s && S.missHi && S.missHi.has(m.id) ? " miss" : ""}"><button class="mname" data-act="tap" data-i="${i}" ${ro ? "disabled" : ""}><span>${esc(m.name)}${dupName(mem, m) && m.birth ? ` <small>${esc(m.birth.slice(-2))}</small>` : ""}${m.bday && +m.bday.slice(0, 2) === monthOf(S.date) ? ` <span class="cake" title="${+m.bday.slice(0, 2)}월 ${+m.bday.slice(3, 5)}일 생일">${CAKE}<em>${+m.bday.slice(0, 2)}/${+m.bday.slice(3, 5)}</em></span>` : ""}${longTag(s === "A" ? (m.streak || 0) + 1 : s === "P" ? 0 : m.streak || 0)}</span></button>
         ${S.rmMode && !ro ? `<button class="rmbtn" data-act="rmMem" data-i="${i}">해제</button>` : `<div class="tg"><button class="${s === "P" ? "onP" : ""}" data-act="mark" data-i="${i}" data-s="P" aria-label="출석" title="출석" ${ro ? "disabled" : ""}>${CK}</button><button class="${s === "A" ? "onA" : ""}" data-act="mark" data-i="${i}" data-s="A" aria-label="결석" title="결석" ${ro ? "disabled" : ""}>${XX}</button></div>`}</div>`; }).join("")
       : `<p class="muted small" style="padding:12px 0">마을원이 없어요. ${canAddMem() ? "아래에서 추가해 주세요." : "공동체리더나 목사님에게 마을원 추가를 요청해 주세요."}</p>`}</div>
     ${!canAddMem() || !(S.manage || S.editable || []).includes(vkey(S.comm, S.village)) ? "" : `<button class="addbtn" data-act="openSearch">+ 마을원 추가</button>`}
@@ -1224,6 +1240,7 @@ async function loadWeek() {
   S._req = req;
   // 한 번 본 마을·주일은 기억해 둔 내용을 바로 보여 주고, 뒤에서 최신 내용으로 바꾼다
   const cached = S.weekCache[req];
+  S.missHi = null;
   if (cached) { S.week = cached; S.doneCache = { date: S.date, list: cached.done }; S.draft = { status: { ...cached.status } }; S.dirty = false; S.loadingWeek = false; }
   else S.loadingWeek = true;
   renderView();
@@ -1264,6 +1281,10 @@ async function submitAll() {
 }
 async function save(quiet) {
   if (S.saving || !S.draft) return;
+  // 출석·결석 중 하나도 안 고른 마을원이 있으면 제출하지 않고 알려 준다
+  const miss = (S.week && S.week.members || []).filter(m => !S.draft.status[m.id]);
+  if (miss.length) { S.missHi = new Set(miss.map(m => m.id)); renderView(); missBox(miss); return; }
+  S.missHi = null;
   S.saving = true; renderSaveBar();
   try {
     await api("saveWeek", { date: S.date, comm: S.comm, village: S.village, status: S.draft.status },
