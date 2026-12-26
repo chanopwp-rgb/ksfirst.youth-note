@@ -440,6 +440,7 @@
   .mrow.miss{background:#fff1ee;border-radius:14px;padding:10px 6px 10px 12px;border-top-color:transparent}
   .mrow.miss + .mrow{border-top-color:transparent}
   .mrow.miss .mname{color:var(--red)}
+  .pnote{background:var(--gold-soft);color:#6b4d12;border-radius:16px;padding:12px 14px;font-size:13px;line-height:1.65;margin-bottom:12px;word-break:keep-all}
   .bknote{background:var(--gold-soft);color:#6b4d12}.bknote .muted{color:#7a6230;line-height:1.6;margin:6px 0 0}.bkn-t{font-weight:800;font-size:15px}.bkbtns{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
   .kpi{border:0;box-shadow:0 2px 10px rgba(20,40,30,.05)}
   .btn{border-radius:14px}
@@ -1606,6 +1607,8 @@ async function addFromSearch(b) {
 /* ---------- roster (admin) ---------- */
 /* ---------- 청년명단 탭: 명단 검색 / 마을원 정보 ---------- */
 const ysub = () => canSeeRoster() ? (S.ysub || "mine") : "mine";
+/** 청년명단 개인정보 안내 (두 탭 모두 맨 위) */
+const privacyNote = () => `<div class="pnote">한 사람 한 사람을 맡겨 주신 마음으로 개인정보를 소중히 지켜 주세요. 명단과 연락처는 섬김을 위해서만 사용하고, 캡처나 외부 공유는 하지 말아 주세요.</div>`;
 const subTabs = () => canSeeRoster() ? `<nav class="subtabs"><button class="${ysub() === "mine" ? "on" : ""}" data-act="ysub" data-s="mine">마을원 정보</button><button class="${ysub() === "search" ? "on" : ""}" data-act="ysub" data-s="search">명단 검색</button></nav>` : "";
 function mineKey() {
   const ks = S.villages.map(v => vkey(v.comm, v.village));
@@ -1617,7 +1620,7 @@ function mineKey() {
 function viewMine() {
   const k = mineKey(), vs = S.villages;
   const sel = vs.length > 1 ? `<select class="inp" id="mvSel" style="margin-top:12px">${vs.map(v => { const kk = vkey(v.comm, v.village); return `<option value="${esc(kk)}" ${kk === k ? "selected" : ""}>${esc(v.comm ? v.comm + " · " + v.village : v.village)}</option>`; }).join("")}</select>` : "";
-  return subTabs() + `
+  return subTabs() + privacyNote() + `
   <section class="card">
     <div class="ghead"><div><h2>마을원 정보</h2><p class="muted small">마을원들의 정보와 상태를 볼 수 있어요.</p></div></div>
     ${sel}
@@ -1644,7 +1647,7 @@ async function renderMine(force) {
   catch (e) { if (!/AUTH/.test(errMsg(e)) && $("#mlist") === box && !S.mvCache[k]) box.innerHTML = `<p class="err">${esc(errMsg(e))}</p>`; }
 }
 function viewYouth() {
-  return subTabs() + `
+  return subTabs() + privacyNote() + `
   <section class="card">
     <div class="ghead"><div><h2>명단 검색</h2><p class="muted small">${seesPhone() ? "이름·생년·연락처 일부를 띄어 써서 검색하세요." : "이름·생년 일부를 띄어 써서 검색하세요."}${canEditYouth() ? " 이름을 누르면 정보를 수정할 수 있어요." : ""}</p></div>
       ${canAddYouth() ? `<button class="btn" data-act="newYouth">+ 등록</button>` : ""}</div>
