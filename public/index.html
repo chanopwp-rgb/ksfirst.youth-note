@@ -1940,7 +1940,9 @@ function redrawNotice(n, pop) {
   // 고정 공지는 맨 위와 목록에 두 번 나올 수 있어서 둘 다 다시 그린다
   document.querySelectorAll(`article.notice[data-nid="${CSS.escape(n.id)}"]`).forEach(el => {
     const t = document.createElement("div"); t.innerHTML = noticeCard(n, el.dataset.inlist === "1").trim();
-    const nu = t.firstElementChild; el.replaceWith(nu);
+    const nu = t.firstElementChild;
+    if (el.classList.contains("lift")) nu.classList.add("lift");   // 초록 영역에 겹쳐 올라간 자리를 그대로 유지
+    el.replaceWith(nu);
     if (pop && n.liked) { const b = nu.querySelector(".like"); if (b) { b.classList.add("pop"); setTimeout(() => b.classList.remove("pop"), 400); } }
   });
   markLongNotices();
