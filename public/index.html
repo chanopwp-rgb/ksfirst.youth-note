@@ -440,6 +440,8 @@
   .mrow.miss{background:#fff1ee;border-radius:14px;padding:10px 6px 10px 12px;border-top-color:transparent}
   .mrow.miss + .mrow{border-top-color:transparent}
   .mrow.miss .mname{color:var(--red)}
+  .wmark{position:relative}
+  .wmark::after{content:"";position:absolute;inset:0;background:var(--wm);pointer-events:none;border-radius:inherit}
   .pnote{display:flex;gap:7px;margin:10px 0 0;padding:10px 12px;background:#fdf0e3;border-radius:12px;font-size:12.5px;line-height:1.6;color:#8a5a2b;word-break:keep-all}
   .pnote svg{flex:none;width:15px;height:15px;margin-top:2px;stroke:#c07a3a;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
   .bknote{background:var(--gold-soft);color:#6b4d12}.bknote .muted{color:#7a6230;line-height:1.6;margin:6px 0 0}.bkn-t{font-weight:800;font-size:15px}.bkbtns{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
@@ -1608,6 +1610,13 @@ async function addFromSearch(b) {
 /* ---------- roster (admin) ---------- */
 /* ---------- 청년명단 탭: 명단 검색 / 마을원 정보 ---------- */
 const ysub = () => canSeeRoster() ? (S.ysub || "mine") : "mine";
+/** 청년 정보 목록에 연하게 까는 워터마크: 로그인한 사람 이름 · 오늘 날짜 (캡처해서 퍼지는 것을 막기 위해) */
+function wmStyle() {
+  const d = new Date(), t = `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, "0")}.${String(d.getDate()).padStart(2, "0")}`;
+  const txt = esc(((S.user && S.user.name) || "") + " · " + t);
+  const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='300' height='170'><text x='150' y='90' text-anchor='middle' transform='rotate(-22 150 85)' font-family='sans-serif' font-size='15' font-weight='700' fill='rgba(30,40,35,0.09)'>${txt}</text></svg>`;
+  return `--wm:url(&quot;data:image/svg+xml;utf8,${encodeURIComponent(svg)}&quot;)`;
+}
 /** 청년명단 개인정보 안내 (두 탭 모두 카드 설명 바로 아래, 작은 회색 글씨) */
 const privacyNote = () => `<p class="pnote"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><span>한 사람 한 사람을 맡겨 주신 마음으로 개인정보를 소중히 지켜 주세요. 명단과 연락처는 섬김을 위해서만 사용하고, 캡처나 외부 공유는 하지 말아 주세요.</span></p>`;
 const subTabs = () => canSeeRoster() ? `<nav class="subtabs"><button class="${ysub() === "mine" ? "on" : ""}" data-act="ysub" data-s="mine">마을원 정보</button><button class="${ysub() === "search" ? "on" : ""}" data-act="ysub" data-s="search">명단 검색</button></nav>` : "";
@@ -1626,7 +1635,7 @@ function viewMine() {
     <div class="ghead"><div><h2>마을원 정보</h2><p class="muted small">마을원들의 정보와 상태를 볼 수 있어요.</p>${privacyNote()}</div></div>
     ${sel}
   </section>
-  <section class="card" id="mlist"></section>`;
+  <section class="card wmark" id="mlist" style="${wmStyle()}"></section>`;
 }
 async function renderMine(force) {
   const box = $("#mlist"); if (!box) return;
@@ -1654,7 +1663,7 @@ function viewYouth() {
       ${canAddYouth() ? `<button class="btn" data-act="newYouth">+ 등록</button>` : ""}</div>
     <input id="yq" placeholder="${seesPhone() ? "예) 홍길동 1998 5678" : "예) 홍길동 1998"}" value="${esc(S.yq)}" autocomplete="off" style="margin-top:12px">
   </section>
-  <section class="card" id="ylist"></section>`;
+  <section class="card wmark" id="ylist" style="${wmStyle()}"></section>`;
 }
 // 앱에서는 010-1234-5678처럼 보여 주기 (시트에는 숫자만 저장)
 const fmtPhone = p => { p = String(p || ""); return /^01\d{9}$/.test(p) ? p.replace(/(\d{3})(\d{4})(\d{4})/, "$1-$2-$3") : /^01\d{8}$/.test(p) ? p.replace(/(\d{3})(\d{3})(\d{4})/, "$1-$2-$3") : p; };
