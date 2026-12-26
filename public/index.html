@@ -173,6 +173,10 @@
   .mname>span .cake{gap:5px}
   .mname>span .cake em{line-height:1.3}
   .addbtn{width:100%;margin-top:12px;border:1.5px dashed var(--line);background:#fff;border-radius:12px;padding:12px;font-weight:700;color:var(--green)}
+  .fab{position:fixed;right:18px;bottom:calc(var(--navh) + var(--navpad) + 16px);z-index:6;display:flex;align-items:center;gap:6px;background:var(--green);color:#fff;border:0;border-radius:99px;padding:13px 18px 13px 15px;font:inherit;font-size:14px;font-weight:800;box-shadow:0 6px 18px rgba(20,60,60,.28);cursor:pointer}
+  .fab svg{width:18px;height:18px;stroke:#fff;fill:none;stroke-width:2.4;stroke-linecap:round}
+  .fab:active{transform:scale(.97)}
+  .fabpad{height:64px}
   nav.tabs button{position:relative}
   nav.tabs .pnew::after{content:"";position:absolute;top:4px;right:calc(50% - 17px);width:8px;height:8px;border-radius:50%;background:#e03e2d;box-shadow:0 0 0 2px #fff}
   nav.tabs .new::after{content:"";position:absolute;top:4px;right:calc(50% - 17px);width:8px;height:8px;border-radius:50%;background:#2f6fdb;box-shadow:0 0 0 2px #fff}
@@ -1905,17 +1909,18 @@ async function deleteEventUI(id) {
 function viewNotice() {
   if (S.notices && nsub() === "event") return noticeSubTabs() + viewEventsTab();
   if (!S.notices) { if (!S.noticesLoading) loadNotices(); return `<div class="card center"><span class="spin"></span>불러오는 중…</div>`; }
-  const head = canPost() ? `<div class="actrow"><button class="btn pill" data-act="newNotice">+ 공지 작성</button></div>` : "";   // 공지 목록 위 오른쪽에 버튼만
+  // 공지 작성: 오른쪽 아래에 떠 있는 버튼 (스크롤해도 같은 자리). 목록 끝이 가리지 않게 아래 여백도 함께
+  const fab = canPost() ? `<div class="fabpad"></div><button class="fab" data-act="newNotice"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>공지 작성</button>` : "";
   const evc = noticeSubTabs();
-  if (!S.notices.length) return evc + head + `<div class="card center"><p class="muted">아직 올라온 공지가 없어요.</p></div>`;
+  if (!S.notices.length) return evc + `<div class="card center"><p class="muted">아직 올라온 공지가 없어요.</p></div>` + fab;
   // 고정 공지는 맨 위에 펼쳐서 보여 주고, 아래 공지 목록에도 다른 공지와 함께 (올린 순서대로) 들어간다
   const pins = S.notices.filter(n => n.pinned), all = S.notices;
   const pages = Math.max(1, Math.ceil(all.length / NOTICE_PER_PAGE));
   S.noticePage = Math.min(Math.max(1, S.noticePage), pages);
   const shown = all.slice((S.noticePage - 1) * NOTICE_PER_PAGE, S.noticePage * NOTICE_PER_PAGE);
   const top = S.noticePage === 1 && pins.length ? pins.map(n => noticeCard(n)).join("") + `<div class="divider">공지 목록</div>` : "";
-  return evc + head + top + shown.map(n => noticeCard(n, true)).join("")
-    + (pages > 1 ? pagerHTML(S.noticePage, pages) : "");
+  return evc + top + shown.map(n => noticeCard(n, true)).join("")
+    + (pages > 1 ? pagerHTML(S.noticePage, pages) : "") + fab;
 }
 const NOTICE_PER_PAGE = 5;
 const COPY_ICON = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2.5"/><path d="M15 9V5.5A2.5 2.5 0 0 0 12.5 3h-7A2.5 2.5 0 0 0 3 5.5v7A2.5 2.5 0 0 0 5.5 15H9"/></svg>`;
