@@ -900,7 +900,7 @@ function bootstrap(token, fresh) {
   const a = auth_(token);
   const mems = memRows_();
   const comms = viewAll_(a) ? allVillages_(mems).map(x => x.comm).filter((c, i, arr) => c && arr.indexOf(c) === i) : [a.comm].filter(Boolean);
-  return { user: publicUser_(a), villages: allowedVillages_(a, mems), editable: editableVillages_(a, mems).map(x => vkey_(x.comm, x.village)), manage: manageVillages_(a, mems).map(x => vkey_(x.comm, x.village)), comms: comms, year: yearOf_(), special: specialYear_(),
+  return { user: publicUser_(a), villages: allowedVillages_(a, mems), editable: editableVillages_(a, mems).map(x => vkey_(x.comm, x.village)), manage: manageVillages_(a, mems).map(x => vkey_(x.comm, x.village)), comms: comms, year: yearOf_(), special: specialYear_(), winOv: winOvYear_(),
     season: activeSeason_(), seasons: a.role === ROLE.ADMIN ? seasons_() : null };
 }
 
@@ -935,7 +935,7 @@ function getWeek(token, date, comm, village) {
   const sp = allMeet_()[date] || '';
   const win = isSuperAcc_(a) ? '' : attWindow_(date);   // 출석체크 기간 밖이면 확인만
   const editable = !sp && !win && editableVillages_(a, mems).some(x => x.comm === comm && x.village === village);
-  return { members: members, status: status, week: week, done: Object.keys(done), editable: editable, allMeet: !!sp, special: sp, attWin: win };
+  return { members: members, status: status, week: week, done: Object.keys(done), editable: editable, allMeet: !!sp, special: sp, attWin: win, winOv: winOv_()[date] || '' };
 }
 
 function saveWeek(token, p) {
@@ -1575,7 +1575,33 @@ function prayerSheet_() {
 const canViewPrayer_ = a => a.role === ROLE.PASTOR || a.role === ROLE.COMM || a.role === ROLE.LEADER;   // 마을리더는 자기 마을만. 관리자는 탭만 보이고 내용은 못 본다
 /** 출석체크는 그 주일 당일부터 그 주 토요일까지만 제출·수정 (System 관리자는 예외)
  *  '' = 가능, 'before' = 아직 그 주일이 아님, 'after' = 일주일이 지남 */
+/** System 관리자가 주일별로 기간을 직접 풀거나(open) 잠근(lock) 목록 { 날짜: 'open' | 'lock' } */
+function winOv_() {
+  try { return JSON.parse(PropertiesService.getScriptProperties().getProperty('winov') || '{}') || {}; } catch (e) { return {}; }
+}
+function winOvYear_() {
+  const m = winOv_(), out = {};
+  Object.keys(m).filter(d => +d.slice(0, 4) === yearOf_()).forEach(d => { out[d] = m[d]; });
+  return out;
+}
+/** (System 관리자) 주일 기간 풀기 'open' · 잠그기 'lock' · 자동으로 '' → 올해 목록 */
+function setWeekWindow(token, date, mode) {
+  requireAdmin_(auth_(token));
+  date = str_(date); validDate_(date); mode = str_(mode);
+  if (sundays_().indexOf(date) < 0) throw new Error('주일만 정할 수 있어요.');
+  if (mode && mode !== 'open' && mode !== 'lock') throw new Error('정할 수 없는 값이에요.');
+  return withLock_(() => {
+    const m = winOv_();
+    if (mode) m[date] = mode; else delete m[date];
+    PropertiesService.getScriptProperties().setProperty('winov', JSON.stringify(m));
+    return winOvYear_();
+  });
+}
+/** '' = 가능, 'before' = 아직 그 주일이 아님, 'after' = 일주일이 지남, 'lock' = System 관리자가 잠금 */
 function attWindow_(date) {
+  const ov = winOv_()[date];
+  if (ov === 'open') return '';
+  if (ov === 'lock') return 'lock';
   const [y, m, d] = date.split('-').map(Number);
   const limit = new Date(Date.UTC(y, m - 1, d + 7)).toISOString().slice(0, 10);
   const today = Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd');
@@ -1586,12 +1612,14 @@ function attWindowCheck_(a, date) {
   const w = attWindow_(date);
   if (w === 'before') throw new Error('아직 출석체크를 할 수 없어요. 그 주일 당일부터 할 수 있어요.');
   if (w === 'after') throw new Error('일주일이 지나서 이 주일 출석은 수정할 수 없어요.');
+  if (w === 'lock') throw new Error('이 주일 출석체크는 잠겨 있어요.');
 }
 /** 기도제목도 출석처럼 그 주일 당일부터 그 주 토요일까지만 작성·수정 */
 function prayerWindowCheck_(date) {
   const w = attWindow_(date);
   if (w === 'before') throw new Error('아직 기도제목을 작성할 수 없어요. 그 주일 당일부터 할 수 있어요.');
   if (w === 'after') throw new Error('일주일이 지나서 이 주일 기도제목은 작성·수정할 수 없어요.');
+  if (w === 'lock') throw new Error('이 주일 기도제목은 잠겨 있어요.');
 }
 /** 기도제목은 그 주일부터 일주일(토요일)까지만 작성·수정 — 다음 주일부터 마감 */
 function prayerClosed_(date) {
@@ -1942,7 +1970,7 @@ function exportForCloudflare() {
  * Cloudflare 진입점: 화면 요청은 public/ 의 파일, /api 는 Durable Object로
  * ===================================================================== */
 
-const __API = { addMember, addYouth, adminBackupNotice, adminBackups, adminDataDelete, adminDataGet, adminDataList, adminDataSave, adminDeleteBackup, adminImport, adminSummary, bootstrap, changePassword, deleteAccount, deleteEvent, deleteNotice, deleteSeason, getExport, getPrayers, getStats, getVillageMembers, getVillageYouth, getWeek, getYearInfo, hasNewPrayers, listAccounts, listEvents, listNotices, listPrayers, listYouth, login, logout, logoutAll, markNoticeRead, markPrayerSeen, removeMember, resetYearData, saveAccount, saveEvent, saveNotice, savePrayerDraft, savePrayers, saveSeason, saveWeek, searchYouth, setSpecialSunday, startNewYear, submitPrayers, toggleNoticeLike, updateYouth };   // 화면에서 부를 수 있는 서버 함수 (빌드할 때 채워짐)
+const __API = { addMember, addYouth, adminBackupNotice, adminBackups, adminDataDelete, adminDataGet, adminDataList, adminDataSave, adminDeleteBackup, adminImport, adminSummary, bootstrap, changePassword, deleteAccount, deleteEvent, deleteNotice, deleteSeason, getExport, getPrayers, getStats, getVillageMembers, getVillageYouth, getWeek, getYearInfo, hasNewPrayers, listAccounts, listEvents, listNotices, listPrayers, listYouth, login, logout, logoutAll, markNoticeRead, markPrayerSeen, removeMember, resetYearData, saveAccount, saveEvent, saveNotice, savePrayerDraft, savePrayers, saveSeason, saveWeek, searchYouth, setSpecialSunday, setWeekWindow, startNewYear, submitPrayers, toggleNoticeLike, updateYouth };   // 화면에서 부를 수 있는 서버 함수 (빌드할 때 채워짐)
 const __CHUNK_CHARS = 30000;           // 저장소 한 칸에 넣는 글자 수 (넉넉히 작게)
 const __AUTO_KEEP = 12;                // 월말 자동 백업을 몇 개까지 남길지
 
