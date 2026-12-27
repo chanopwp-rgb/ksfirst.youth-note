@@ -754,9 +754,11 @@ function easterOf(y) {
   return `${y}-${String(mo).padStart(2, "0")}-${String(da).padStart(2, "0")}`;
 }
 const addDays = (d, n) => { const x = new Date(d + "T00:00:00"); x.setDate(x.getDate() + n); return ymdOf(x); };
-/** 기도제목은 그 주일부터 일주일(토요일)까지만 작성·수정 — 다음 주일부터 마감 */
-const prayerClosed = d => ymdOf(new Date()) >= addDays(d, 7);
-const prayBtn = () => prayerClosed(S.date) ? `<div class="praybtn closed">${ICON.prayer}<span>기도제목 작성 기간이 지났어요</span></div>` : `<button class="praybtn" data-act="openPrayer">${ICON.prayer}<span>기도제목 작성</span></button>`;
+/** 기도제목도 출석처럼 그 주일 당일부터 그 주 토요일까지만 작성·수정 */
+const prayerBefore = d => ymdOf(new Date()) < d;
+const prayerClosed = d => prayerBefore(d) || ymdOf(new Date()) >= addDays(d, 7);
+const prayerClosedMsg = d => prayerBefore(d) ? "그 주일 당일부터 토요일까지 기도제목을 작성할 수 있어요." : "일주일이 지나서 이 주일 기도제목은 작성·수정할 수 없어요.";
+const prayBtn = () => prayerClosed(S.date) ? `<div class="praybtn closed">${ICON.prayer}<span>${prayerBefore(S.date) ? "아직 기도제목 작성 기간이 아니에요" : "기도제목 작성 기간이 지났어요"}</span></div>` : `<button class="praybtn" data-act="openPrayer">${ICON.prayer}<span>기도제목 작성</span></button>`;
 /** 테마를 고르면 기간을 알맞게 채워 준다 (크리스마스 주 · 부활주일 주 등) */
 function suggestRange(k) {
   const t = todayStr(), y = +t.slice(0, 4);
@@ -1110,12 +1112,12 @@ function viewPrayWrite(hero) {
   const pw = S.pw, mem = S.week && !S.loadingWeek ? S.week.members : null;
   const n = mem ? mem.filter(m => pwText(pw, m.id).trim()).length : 0;
   const sum = `<div class="ring"><div class="c" style="--pct:${mem && mem.length ? Math.round(n / mem.length * 100) : 0}%"><div>${n}</div></div>
-    <div><b>${esc(S.village || "")} 기도제목</b><p>${mem ? `${mem.length}명 중 ${n}명 작성` : "불러오는 중…"}</p><p>${closed ? "작성 기간이 지났어요" : "제출해야 목사님과 공동체리더가 볼 수 있어요"}</p></div></div>`;
+    <div><b>${esc(S.village || "")} 기도제목</b><p>${mem ? `${mem.length}명 중 ${n}명 작성` : "불러오는 중…"}</p><p>${closed ? (prayerBefore(S.date) ? "아직 작성 기간이 아니에요" : "작성 기간이 지났어요") : "제출해야 목사님과 공동체리더가 볼 수 있어요"}</p></div></div>`;
   if (!mem || pw.loading) return hero(sum) + `<section class="card sheet">${S.ctabs}<div class="center"><span class="spin"></span>불러오는 중…</div></section>`;
   if (!mem.length) return hero(sum) + `<section class="card sheet">${S.ctabs}<p class="muted small">마을원이 없어요.</p></section>`;
   return hero(sum) + `
   <section class="card sheet pwrite">${S.ctabs}
-    ${closed ? `<p class="pwclosed">일주일이 지나서 이 주일 기도제목은 작성·수정할 수 없어요.</p>` : ""}
+    ${closed ? `<p class="pwclosed">${prayerClosedMsg(S.date)}</p>` : ""}
     ${mem.map((m, i) => {
       const t = pwText(pw, m.id).trim();
       return `<div class="pwrow"><div class="pwh"><b>${esc(m.name)}${dupName(mem, m) && m.birth ? ` <small>${esc(m.birth.slice(-2))}</small>` : ""}</b>${t && pwPo(pw, m.id) ? `<span class="potag">목사님만</span>` : ""}
@@ -2535,7 +2537,7 @@ async function openResetData() {
 async function openPrayer() {
   const w = S.week; if (!w) return;
   const date = S.date, comm = S.comm, village = S.village, mem = w.members;
-  if (prayerClosed(date)) { toast("일주일이 지나서 이 주일 기도제목은 작성·수정할 수 없어요"); return; }
+  if (prayerClosed(date)) { toast(prayerClosedMsg(date)); return; }
   $("#modalHost").innerHTML = `<div class="modal-bg"><div class="modal center"><span class="spin"></span>기도제목을 불러오는 중…</div></div>`;
   let cur;
   try { cur = await api("getPrayers", date, comm, village); }
