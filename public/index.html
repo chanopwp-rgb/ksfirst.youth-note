@@ -562,6 +562,7 @@
   .gmday .btn{flex:none;padding:8px 12px;font-size:13px}
 
   .gmrow{align-items:center;gap:6px} .gmrow>span{font-size:12px;color:rgba(255,255,255,.75);margin-right:2px}
+  .winrow{margin-top:6px} .winrow>span{margin-right:auto} .winrow>span b{color:#fff;font-weight:800}
   .gmcard.free b{color:#b4601e}
   .cday .gmd.free{color:#b4601e}
   .gmday.free{background:#fbefe4} .gmday.free b{color:#b4601e}
@@ -755,10 +756,13 @@ function easterOf(y) {
 }
 const addDays = (d, n) => { const x = new Date(d + "T00:00:00"); x.setDate(x.getDate() + n); return ymdOf(x); };
 /** 기도제목도 출석처럼 그 주일 당일부터 그 주 토요일까지만 작성·수정 */
-const prayerBefore = d => ymdOf(new Date()) < d;
-const prayerClosed = d => prayerBefore(d) || ymdOf(new Date()) >= addDays(d, 7);
-const prayerClosedMsg = d => prayerBefore(d) ? "그 주일 당일부터 토요일까지 기도제목을 작성할 수 있어요." : "일주일이 지나서 이 주일 기도제목은 작성·수정할 수 없어요.";
-const prayBtn = () => prayerClosed(S.date) ? `<div class="praybtn closed">${ICON.prayer}<span>${prayerBefore(S.date) ? "아직 기도제목 작성 기간이 아니에요" : "기도제목 작성 기간이 지났어요"}</span></div>` : `<button class="praybtn" data-act="openPrayer">${ICON.prayer}<span>기도제목 작성</span></button>`;
+/** 주일 기간: '' 가능 · 'before' 기간 전 · 'after' 기간 지남 · 'lock' 잠금 (System 관리자가 풀거나 잠글 수 있음) */
+const winAuto = d => ymdOf(new Date()) < d ? "before" : ymdOf(new Date()) >= addDays(d, 7) ? "after" : "";
+const winOf = d => { const o = (S.winOv || {})[d]; return o === "open" ? "" : o === "lock" ? "lock" : winAuto(d); };
+const prayerBefore = d => winOf(d) === "before";
+const prayerClosed = d => !!winOf(d);
+const prayerClosedMsg = d => ({ before: "그 주일 당일부터 토요일까지 기도제목을 작성할 수 있어요.", lock: "이 주일 기도제목은 잠겨 있어요." }[winOf(d)] || "일주일이 지나서 이 주일 기도제목은 작성·수정할 수 없어요.");
+const prayBtn = () => prayerClosed(S.date) ? `<div class="praybtn closed">${ICON.prayer}<span>${prayerBefore(S.date) ? "아직 기도제목 작성 기간이 아니에요" : winOf(S.date) === "lock" ? "이 주일 기도제목은 잠겨 있어요" : "기도제목 작성 기간이 지났어요"}</span></div>` : `<button class="praybtn" data-act="openPrayer">${ICON.prayer}<span>기도제목 작성</span></button>`;
 /** 테마를 고르면 기간을 알맞게 채워 준다 (크리스마스 주 · 부활주일 주 등) */
 function suggestRange(k) {
   const t = todayStr(), y = +t.slice(0, 4);
@@ -1072,6 +1076,7 @@ function viewCheck() {
       <button data-act="next" ${idx >= SUNDAYS.length - 1 ? "disabled" : ""} aria-label="다음 주"><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 6l6 6-6 6"/></svg></button>
     </div>
     ${canAllMeet() ? `<div class="gmrow">${gm ? `<button class="gmbtn on" data-act="special" data-t="">${specialOf(S.date)} 해제</button>` : `<span>주일 지정</span>${SPECIALS.map(t => `<button class="gmbtn" data-act="special" data-t="${t}">${t}</button>`).join("")}`}</div>` : ""}
+    ${isSuper() ? winRow() : ""}
     ${cs.length > 1 ? `<label class="lbl" style="margin-top:14px">공동체</label>${commChips(cs, c => `<button class="chip comm ${c === S.comm ? "on" : ""} ${todoC(c) ? "todo" : ""}" data-act="comm" data-c="${esc(c)}">${esc(commLabel(c))}</button>`)}` : ""}
     ${vs.length > 1 || (S.comm === "" && cs.length > 1) ? `<label class="lbl" style="margin-top:8px">마을</label><div class="chips ${vs.length >= 3 && vs.length <= 5 ? "onerow" : ""}">${vs.map(v => `<button class="chip ${v.village === S.village ? "on" : ""} ${todoV(v) ? "todo" : ""}" data-act="village" data-v="${esc(v.village)}">${esc(v.village)}</button>`).join("")}</div>` : ""}
     ${sum}
@@ -1090,7 +1095,7 @@ function viewCheck() {
   return hero(`<div class="ring"><div class="c" style="--pct:${pct}%"><div>${pct}%</div></div>
       <div><b>${esc(S.village)} ${p} / ${mem.length}${mem.some(m => !S.week.status[m.id]) ? `<i class="rdot" title="체크 안 된 마을원이 있어요"></i>` : ""}</b><p>출석 ${p} · 결석 ${a} · 미체크 ${mem.length - p - a}</p><p>${esc(commLabel(S.comm))} · 재적 ${mem.length}명</p></div></div>`) + `
   <section class="card sheet">${S.ctabs}
-    <div class="shead"><b>마을원</b>${ro ? `<span class="badge">${S.week.attWin === "before" ? "기간 전" : S.week.attWin === "after" ? "기간 지남" : "확인 전용"}</span>` : `<span>${S.user.role === "관리자" && mem.length ? `<button class="link${S.rmMode ? " rmon" : ""}" data-act="rmMode">${S.rmMode ? "완료" : "마을원 해제"}</button>` : ""}${S.rmMode ? "" : `<button class="link" data-act="allP" ${mem.length ? "" : "disabled"}>모두 출석</button>`}</span>`}</div>
+    <div class="shead"><b>마을원</b>${ro ? `<span class="badge">${{ before: "기간 전", after: "기간 지남", lock: "잠김" }[S.week.attWin] || "확인 전용"}</span>` : `<span>${S.user.role === "관리자" && mem.length ? `<button class="link${S.rmMode ? " rmon" : ""}" data-act="rmMode">${S.rmMode ? "완료" : "마을원 해제"}</button>` : ""}${S.rmMode ? "" : `<button class="link" data-act="allP" ${mem.length ? "" : "disabled"}>모두 출석</button>`}</span>`}</div>
     <div>${mem.length ? mem.map((m, i) => { const s = st[m.id] || ""; return `
       <div class="mrow s-${s}${!s && S.missHi && S.missHi.has(m.id) ? " miss" : ""}"><button class="mname" data-act="tap" data-i="${i}" ${ro ? "disabled" : ""}><span>${esc(m.name)}${dupName(mem, m) && m.birth ? ` <small>${esc(m.birth.slice(-2))}</small>` : ""}${m.bday && +m.bday.slice(0, 2) === monthOf(S.date) ? ` <span class="cake" title="${+m.bday.slice(0, 2)}월 ${+m.bday.slice(3, 5)}일 생일">${CAKE}<em>${+m.bday.slice(0, 2)}/${+m.bday.slice(3, 5)}</em></span>` : ""}${longTag(s === "A" ? (m.streak || 0) + 1 : s === "P" ? 0 : m.streak || 0)}</span></button>
         ${S.rmMode && !ro ? `<button class="rmbtn" data-act="rmMem" data-i="${i}">해제</button>` : `<div class="tg"><button class="${s === "P" ? "onP" : ""}" data-act="mark" data-i="${i}" data-s="P" aria-label="출석" title="출석" ${ro ? "disabled" : ""}>${CK}</button><button class="${s === "A" ? "onA" : ""}" data-act="mark" data-i="${i}" data-s="A" aria-label="결석" title="결석" ${ro ? "disabled" : ""}>${XX}</button></div>`}</div>`; }).join("")
@@ -1112,7 +1117,7 @@ function viewPrayWrite(hero) {
   const pw = S.pw, mem = S.week && !S.loadingWeek ? S.week.members : null;
   const n = mem ? mem.filter(m => pwText(pw, m.id).trim()).length : 0;
   const sum = `<div class="ring"><div class="c" style="--pct:${mem && mem.length ? Math.round(n / mem.length * 100) : 0}%"><div>${n}</div></div>
-    <div><b>${esc(S.village || "")} 기도제목</b><p>${mem ? `${mem.length}명 중 ${n}명 작성` : "불러오는 중…"}</p><p>${closed ? (prayerBefore(S.date) ? "아직 작성 기간이 아니에요" : "작성 기간이 지났어요") : "제출해야 목사님과 공동체리더가 볼 수 있어요"}</p></div></div>`;
+    <div><b>${esc(S.village || "")} 기도제목</b><p>${mem ? `${mem.length}명 중 ${n}명 작성` : "불러오는 중…"}</p><p>${closed ? (prayerBefore(S.date) ? "아직 작성 기간이 아니에요" : winOf(S.date) === "lock" ? "잠긴 주일이에요" : "작성 기간이 지났어요") : "제출해야 목사님과 공동체리더가 볼 수 있어요"}</p></div></div>`;
   if (!mem || pw.loading) return hero(sum) + `<section class="card sheet">${S.ctabs}<div class="center"><span class="spin"></span>불러오는 중…</div></section>`;
   if (!mem.length) return hero(sum) + `<section class="card sheet">${S.ctabs}<p class="muted small">마을원이 없어요.</p></section>`;
   return hero(sum) + `
@@ -1208,7 +1213,7 @@ function renderSaveBar() {
   if (!S.week.editable) {
     const sub = w ? `제출됨 · ${esc(w.savedAt.slice(5, 16).replace("-", "/"))} · ${esc(w.savedBy)}` : "아직 체크 전";
     const head = S.week.attWin === "before" ? `<b>아직 출석체크 기간이 아니에요</b>그 주일 당일부터 토요일까지 할 수 있어요`
-      : S.week.attWin === "after" ? `<b>출석체크 기간이 지났어요</b>${sub}` : `<b>확인 전용</b>${sub}`;
+      : S.week.attWin === "after" ? `<b>출석체크 기간이 지났어요</b>${sub}` : S.week.attWin === "lock" ? `<b>이 주일 출석체크는 잠겨 있어요</b>${sub}` : `<b>확인 전용</b>${sub}`;
     h.innerHTML = `<div class="savebar"><div class="in"><div class="st">${head}</div></div></div>`;
     return;
   }
@@ -1232,11 +1237,34 @@ async function loadWeek() {
   try {
     const w = await api("getWeek", S.date, S.comm, S.village);
     S.weekCache[req] = w;
+    if ("winOv" in w) { S.winOv = { ...(S.winOv || {}) }; if (w.winOv) S.winOv[S.date] = w.winOv; else delete S.winOv[S.date]; }
     if (S._req !== req) return;
     if (S.dirty) { S.week = { ...w, status: S.week ? S.week.status : w.status }; return; }   // 체크 중이면 화면을 덮어쓰지 않음
     S.week = w; S.doneCache = { date: S.date, list: w.done }; S.draft = { status: { ...w.status } };
   } catch (e) { if (S._req === req && !cached) { S.week = null; if (!/AUTH/.test(errMsg(e))) toast(errMsg(e)); } }
   finally { if (S._req === req) { S.loadingWeek = false; renderView(); } }
+}
+/** (System 관리자) 이 주일 출석·기도제목 기간을 풀거나 잠그는 줄 */
+function winRow() {
+  const o = (S.winOv || {})[S.date] || "", a = winAuto(S.date);
+  const autoTxt = { before: "기간 전", after: "기간 지남", "": "진행 중" }[a];
+  const now = o === "open" ? "풀림" : o === "lock" ? "잠김" : autoTxt;
+  const b = (m, t) => `<button class="gmbtn ${o === m ? "on" : ""}" data-act="winov" data-m="${m}">${t}</button>`;
+  return `<div class="gmrow winrow"><span>출석·기도제목 <b>${now}</b>${o ? "" : " (자동)"}</span>${b("", "자동")}${b("open", "풀기")}${b("lock", "잠그기")}</div>`;
+}
+async function setWinOv(mode) {
+  const d = S.date, cur = (S.winOv || {})[d] || "";
+  if (mode === cur) return;
+  const msg = mode === "open" ? `${dLabel(d)} 주일의 출석체크·기도제목을 풀까요?\n\n기간과 상관없이 마을리더들이 제출·수정할 수 있어요.`
+    : mode === "lock" ? `${dLabel(d)} 주일의 출석체크·기도제목을 잠글까요?\n\n기간 안이어도 아무도 제출·수정할 수 없어요.`
+    : `${dLabel(d)} 주일을 자동으로 되돌릴까요?\n\n그 주일 당일부터 토요일까지만 제출·수정할 수 있어요.`;
+  if (!(await confirmBox(msg, mode === "open" ? "풀기" : mode === "lock" ? "잠그기" : "되돌리기"))) { renderView(); return; }
+  try {
+    S.winOv = (await api("setWeekWindow", d, mode)) || {};
+    S.weekCache = {};
+    toast(mode === "open" ? `${dLabel(d)} 주일을 풀었어요` : mode === "lock" ? `${dLabel(d)} 주일을 잠갔어요` : `${dLabel(d)} 주일을 자동으로 되돌렸어요`);
+    renderView();
+  } catch (e) { if (!/AUTH/.test(errMsg(e))) toast(errMsg(e)); renderView(); }
 }
 /** (관리자 · 임원) 주일을 전체모임 / 프리데이로 지정(type) 또는 해제(type "") */
 async function setSpecial(date, type) {
@@ -2732,7 +2760,7 @@ async function refreshAll() {
   S.refreshing = true; S.dirty = false; render();
   try {
     const r = await api("bootstrap", true);
-    applyYear(r.year); S.user = r.user; S.villages = r.villages; S.editable = r.editable || []; S.manage = r.manage || r.editable || []; S.special = r.special || {}; setSeason(r.season); S.seasons = r.seasons || null; S.comms = r.comms || []; fixSelection();
+    applyYear(r.year); S.user = r.user; S.villages = r.villages; S.editable = r.editable || []; S.manage = r.manage || r.editable || []; S.special = r.special || {}; S.winOv = r.winOv || {}; setSeason(r.season); S.seasons = r.seasons || null; S.comms = r.comms || []; fixSelection();
     S.stats = null; S.notices = null; S.weekCache = {}; S.accounts = null; S.asum = null;
     S.mvCache = {}; S.prayers = null;
     await Promise.all([loadNotices(), loadWeek(), S.tab === "youth" && ysub() === "search" && S.yq.trim() ? loadYouth() : null, S.tab === "youth" && ysub() === "mine" ? renderMine(true) : null]);
@@ -2763,6 +2791,7 @@ document.addEventListener("click", e => {
     case "mark": { const st = S.draft.status; if (st[mid] === b.dataset.s) delete st[mid]; else st[mid] = b.dataset.s; S.dirty = true; renderView(); break; }
     case "tap": { const st = S.draft.status; st[mid] = st[mid] === "P" ? "A" : "P"; S.dirty = true; renderView(); break; }
     case "special": setSpecial(b.dataset.d, b.dataset.t || ""); break;
+    case "winov": setWinOv(b.dataset.m || ""); break;
     case "allP": S.week.members.forEach(m => S.draft.status[m.id] = "P"); S.dirty = true; renderView(); break;
     case "save": submitAll(); break;
     case "month": S.statMonth = +b.dataset.m; renderView(); break;
@@ -2919,7 +2948,7 @@ async function boot(fromLogin) {
   if (!fromLogin && !$("#app .boot")) $("#app").innerHTML = BOOT_HTML;   // 로고에 색이 차오르는 로딩 화면
   try {
     const [r] = await Promise.all([api("bootstrap"), fromLogin ? null : waitLogoFill()]);   // 데이터는 기다리는 동안 미리 받아 둔다
-    applyYear(r.year); S.user = r.user; S.villages = r.villages; S.editable = r.editable || []; S.manage = r.manage || r.editable || []; S.special = r.special || {}; setSeason(r.season); S.seasons = r.seasons || null; S.comms = r.comms || []; S.tab = isSuper() ? "ahome" : "notice"; S.asum = null; fixSelection(true);
+    applyYear(r.year); S.user = r.user; S.villages = r.villages; S.editable = r.editable || []; S.manage = r.manage || r.editable || []; S.special = r.special || {}; S.winOv = r.winOv || {}; setSeason(r.season); S.seasons = r.seasons || null; S.comms = r.comms || []; S.tab = isSuper() ? "ahome" : "notice"; S.asum = null; fixSelection(true);
     setUrlToken(S.token);
     render(); loadWeek(); loadNotices(); prefetch();
     if (window.MN_CF && isSuper()) api("adminBackupNotice").then(n => { S.bkNotice = n; if (n) renderView(); }).catch(() => {});
