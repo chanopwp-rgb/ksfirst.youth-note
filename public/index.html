@@ -1088,7 +1088,7 @@ function viewCheck() {
   return hero(`<div class="ring"><div class="c" style="--pct:${pct}%"><div>${pct}%</div></div>
       <div><b>${esc(S.village)} ${p} / ${mem.length}${mem.some(m => !S.week.status[m.id]) ? `<i class="rdot" title="체크 안 된 마을원이 있어요"></i>` : ""}</b><p>출석 ${p} · 결석 ${a} · 미체크 ${mem.length - p - a}</p><p>${esc(commLabel(S.comm))} · 재적 ${mem.length}명</p></div></div>`) + `
   <section class="card sheet">${S.ctabs}
-    <div class="shead"><b>마을원</b>${ro ? `<span class="badge">확인 전용</span>` : `<span>${S.user.role === "관리자" && mem.length ? `<button class="link${S.rmMode ? " rmon" : ""}" data-act="rmMode">${S.rmMode ? "완료" : "마을원 해제"}</button>` : ""}${S.rmMode ? "" : `<button class="link" data-act="allP" ${mem.length ? "" : "disabled"}>모두 출석</button>`}</span>`}</div>
+    <div class="shead"><b>마을원</b>${ro ? `<span class="badge">${S.week.attWin === "before" ? "기간 전" : S.week.attWin === "after" ? "기간 지남" : "확인 전용"}</span>` : `<span>${S.user.role === "관리자" && mem.length ? `<button class="link${S.rmMode ? " rmon" : ""}" data-act="rmMode">${S.rmMode ? "완료" : "마을원 해제"}</button>` : ""}${S.rmMode ? "" : `<button class="link" data-act="allP" ${mem.length ? "" : "disabled"}>모두 출석</button>`}</span>`}</div>
     <div>${mem.length ? mem.map((m, i) => { const s = st[m.id] || ""; return `
       <div class="mrow s-${s}${!s && S.missHi && S.missHi.has(m.id) ? " miss" : ""}"><button class="mname" data-act="tap" data-i="${i}" ${ro ? "disabled" : ""}><span>${esc(m.name)}${dupName(mem, m) && m.birth ? ` <small>${esc(m.birth.slice(-2))}</small>` : ""}${m.bday && +m.bday.slice(0, 2) === monthOf(S.date) ? ` <span class="cake" title="${+m.bday.slice(0, 2)}월 ${+m.bday.slice(3, 5)}일 생일">${CAKE}<em>${+m.bday.slice(0, 2)}/${+m.bday.slice(3, 5)}</em></span>` : ""}${longTag(s === "A" ? (m.streak || 0) + 1 : s === "P" ? 0 : m.streak || 0)}</span></button>
         ${S.rmMode && !ro ? `<button class="rmbtn" data-act="rmMem" data-i="${i}">해제</button>` : `<div class="tg"><button class="${s === "P" ? "onP" : ""}" data-act="mark" data-i="${i}" data-s="P" aria-label="출석" title="출석" ${ro ? "disabled" : ""}>${CK}</button><button class="${s === "A" ? "onA" : ""}" data-act="mark" data-i="${i}" data-s="A" aria-label="결석" title="결석" ${ro ? "disabled" : ""}>${XX}</button></div>`}</div>`; }).join("")
@@ -1204,7 +1204,10 @@ function renderSaveBar() {
   const w = S.week.week;
   let st;
   if (!S.week.editable) {
-    h.innerHTML = `<div class="savebar"><div class="in"><div class="st"><b>확인 전용</b>${w ? `제출됨 · ${esc(w.savedAt.slice(5, 16).replace("-", "/"))} · ${esc(w.savedBy)}` : "아직 체크 전"}</div></div></div>`;
+    const sub = w ? `제출됨 · ${esc(w.savedAt.slice(5, 16).replace("-", "/"))} · ${esc(w.savedBy)}` : "아직 체크 전";
+    const head = S.week.attWin === "before" ? `<b>아직 출석체크 기간이 아니에요</b>그 주일 당일부터 토요일까지 할 수 있어요`
+      : S.week.attWin === "after" ? `<b>출석체크 기간이 지났어요</b>${sub}` : `<b>확인 전용</b>${sub}`;
+    h.innerHTML = `<div class="savebar"><div class="in"><div class="st">${head}</div></div></div>`;
     return;
   }
   if (S.dirty || prPend) st = `<div class="st dirty"><b>제출하지 않은 ${S.dirty && prPend ? "출석 · 기도제목" : S.dirty ? "출석" : "기도제목"}</b>${dLabel(S.date)} · ${esc(S.village)}</div>`;
