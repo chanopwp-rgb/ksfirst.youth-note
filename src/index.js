@@ -933,8 +933,9 @@ function getWeek(token, date, comm, village) {
   let week = null;
   weekByDate_(date).forEach(r => { if (r[0] === comm && r[1] === village) week = { savedBy: r[4], savedAt: r[5] }; });
   const sp = allMeet_()[date] || '';
-  const editable = !sp && editableVillages_(a, mems).some(x => x.comm === comm && x.village === village);
-  return { members: members, status: status, week: week, done: Object.keys(done), editable: editable, allMeet: !!sp, special: sp };
+  const win = isSuperAcc_(a) ? '' : attWindow_(date);   // 출석체크 기간 밖이면 확인만
+  const editable = !sp && !win && editableVillages_(a, mems).some(x => x.comm === comm && x.village === village);
+  return { members: members, status: status, week: week, done: Object.keys(done), editable: editable, allMeet: !!sp, special: sp, attWin: win };
 }
 
 function saveWeek(token, p) {
@@ -942,6 +943,7 @@ function saveWeek(token, p) {
   const date = str_(p.date), comm = str_(p.comm), village = str_(p.village);
   validDate_(date);
   if (allMeet_()[date]) throw new Error(allMeet_()[date] + ' 주일이라 출석체크를 할 수 없어요.');
+  attWindowCheck_(a, date);
   // 잠금 밖에서 미리 계산 (기다리는 시간을 줄이려고)
   const mems = memRows_();
   checkEditVillage_(a, comm, village, mems);
@@ -1571,6 +1573,20 @@ function prayerSheet_() {
   return (MEMO_.prayerSh = ss.getSheetByName('기도제목') || ss.getSheets()[0]);
 }
 const canViewPrayer_ = a => a.role === ROLE.PASTOR || a.role === ROLE.COMM || a.role === ROLE.LEADER;   // 마을리더는 자기 마을만. 관리자는 탭만 보이고 내용은 못 본다
+/** 출석체크는 그 주일 당일부터 그 주 토요일까지만 제출·수정 (System 관리자는 예외)
+ *  '' = 가능, 'before' = 아직 그 주일이 아님, 'after' = 일주일이 지남 */
+function attWindow_(date) {
+  const [y, m, d] = date.split('-').map(Number);
+  const limit = new Date(Date.UTC(y, m - 1, d + 7)).toISOString().slice(0, 10);
+  const today = Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd');
+  return today < date ? 'before' : today >= limit ? 'after' : '';
+}
+function attWindowCheck_(a, date) {
+  if (isSuperAcc_(a)) return;
+  const w = attWindow_(date);
+  if (w === 'before') throw new Error('아직 출석체크를 할 수 없어요. 그 주일 당일부터 할 수 있어요.');
+  if (w === 'after') throw new Error('일주일이 지나서 이 주일 출석은 수정할 수 없어요.');
+}
 /** 기도제목은 그 주일부터 일주일(토요일)까지만 작성·수정 — 다음 주일부터 마감 */
 function prayerClosed_(date) {
   const [y, m, d] = date.split('-').map(Number);
