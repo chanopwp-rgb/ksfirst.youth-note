@@ -1060,7 +1060,8 @@ function viewCheck() {
   const idx = SUNDAYS.indexOf(S.date), cs = comms(), vs = villagesOf(S.comm);
   const src = S.week && !S.loadingWeek ? S.week.done : (S.doneCache && S.doneCache.date === S.date ? S.doneCache.list : null);
   const gm = isAllMeet(S.date), admin = S.user.role === "관리자";
-  const done = new Set(src || []), known = !!src && !gm;
+  const due = ymdOf(new Date()) >= S.date;   // 그 주일 당일이 되어야 빨간 표시를 띄운다 (미리 안 뜨게)
+  const done = new Set(src || []), known = !!src && !gm && due;
   const todoV = v => known && !done.has(vkey(v.comm, v.village));
   const todoC = c => known && villagesOf(c).some(todoV);
   // [출석 | 기도제목] 탭: 기도제목을 쓸 수 있는 마을(내가 체크하는 마을)에서만
@@ -1093,7 +1094,7 @@ function viewCheck() {
   const pct = mem.length ? Math.round(p / mem.length * 100) : 0;
   const CK = `<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>`, XX = `<svg viewBox="0 0 24 24"><path d="M7 7l10 10M17 7L7 17"/></svg>`;
   return hero(`<div class="ring"><div class="c" style="--pct:${pct}%"><div>${pct}%</div></div>
-      <div><b>${esc(S.village)} ${p} / ${mem.length}${mem.some(m => !S.week.status[m.id]) ? `<i class="rdot" title="체크 안 된 마을원이 있어요"></i>` : ""}</b><p>출석 ${p} · 결석 ${a} · 미체크 ${mem.length - p - a}</p><p>${esc(commLabel(S.comm))} · 재적 ${mem.length}명</p></div></div>`) + `
+      <div><b>${esc(S.village)} ${p} / ${mem.length}${due && mem.some(m => !S.week.status[m.id]) ? `<i class="rdot" title="체크 안 된 마을원이 있어요"></i>` : ""}</b><p>출석 ${p} · 결석 ${a} · 미체크 ${mem.length - p - a}</p><p>${esc(commLabel(S.comm))} · 재적 ${mem.length}명</p></div></div>`) + `
   <section class="card sheet">${S.ctabs}
     <div class="shead"><b>마을원</b>${ro ? `<span class="badge">${{ before: "기간 전", after: "기간 지남", lock: "잠김" }[S.week.attWin] || "확인 전용"}</span>` : `<span>${S.user.role === "관리자" && mem.length ? `<button class="link${S.rmMode ? " rmon" : ""}" data-act="rmMode">${S.rmMode ? "완료" : "마을원 해제"}</button>` : ""}${S.rmMode ? "" : `<button class="link" data-act="allP" ${mem.length ? "" : "disabled"}>모두 출석</button>`}</span>`}</div>
     <div>${mem.length ? mem.map((m, i) => { const s = st[m.id] || ""; return `
