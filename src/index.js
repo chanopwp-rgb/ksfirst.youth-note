@@ -1587,6 +1587,12 @@ function attWindowCheck_(a, date) {
   if (w === 'before') throw new Error('아직 출석체크를 할 수 없어요. 그 주일 당일부터 할 수 있어요.');
   if (w === 'after') throw new Error('일주일이 지나서 이 주일 출석은 수정할 수 없어요.');
 }
+/** 기도제목도 출석처럼 그 주일 당일부터 그 주 토요일까지만 작성·수정 */
+function prayerWindowCheck_(date) {
+  const w = attWindow_(date);
+  if (w === 'before') throw new Error('아직 기도제목을 작성할 수 없어요. 그 주일 당일부터 할 수 있어요.');
+  if (w === 'after') throw new Error('일주일이 지나서 이 주일 기도제목은 작성·수정할 수 없어요.');
+}
 /** 기도제목은 그 주일부터 일주일(토요일)까지만 작성·수정 — 다음 주일부터 마감 */
 function prayerClosed_(date) {
   const [y, m, d] = date.split('-').map(Number);
@@ -1666,7 +1672,7 @@ function savePrayerDraft(token, p) {
   const a = auth_(token);
   const date = str_(p.date), comm = str_(p.comm), village = str_(p.village), id = str_(p.id);
   prayerWriteCheck_(a, date, comm, village);
-  if (prayerClosed_(date)) throw new Error('일주일이 지나서 이 주일 기도제목은 작성·수정할 수 없어요.');
+  prayerWindowCheck_(date);
   if (allMeet_()[date] === '프리데이') throw new Error('프리데이에는 기도제목을 작성하지 않아요.');
   if (!id) throw new Error('마을원을 찾을 수 없어요.');
   const text = String(p.text == null ? '' : p.text).trim().slice(0, 1000);
@@ -1686,7 +1692,7 @@ function submitPrayers(token, p) {
   const a = auth_(token);
   const date = str_(p.date), comm = str_(p.comm), village = str_(p.village);
   prayerWriteCheck_(a, date, comm, village);
-  if (prayerClosed_(date)) throw new Error('일주일이 지나서 이 주일 기도제목은 작성·수정할 수 없어요.');
+  prayerWindowCheck_(date);
   if (allMeet_()[date] === '프리데이') throw new Error('프리데이에는 기도제목을 작성하지 않아요.');
   return withLock_(() => {
     const items = {}, po = {};
@@ -1705,7 +1711,7 @@ function savePrayers(token, p) {
   const a = auth_(token);
   const date = str_(p.date), comm = str_(p.comm), village = str_(p.village);
   prayerWriteCheck_(a, date, comm, village);
-  if (prayerClosed_(date)) throw new Error('일주일이 지나서 이 주일 기도제목은 작성·수정할 수 없어요.');
+  prayerWindowCheck_(date);
   if (allMeet_()[date] === '프리데이') throw new Error('프리데이에는 기도제목을 작성하지 않아요.');
   return withLock_(() => { const po = {}; prayerRows_(date).filter(r => r.comm === comm && r.village === village).forEach(r => { po[r.id] = r.po; }); return writePrayers_(a, date, comm, village, p.items || {}, po); });
 }
