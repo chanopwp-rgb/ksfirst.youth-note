@@ -1117,12 +1117,12 @@ function viewPrayWrite(hero) {
   const pw = S.pw, mem = S.week && !S.loadingWeek ? S.week.members : null;
   const n = mem ? mem.filter(m => pwText(pw, m.id).trim()).length : 0;
   const sum = `<div class="ring"><div class="c" style="--pct:${mem && mem.length ? Math.round(n / mem.length * 100) : 0}%"><div>${n}</div></div>
-    <div><b>${esc(S.village || "")} 기도제목</b><p>${mem ? `${mem.length}명 중 ${n}명 작성` : "불러오는 중…"}</p><p>${closed ? (prayerBefore(S.date) ? "아직 작성 기간이 아니에요" : winOf(S.date) === "lock" ? "잠긴 주일이에요" : "작성 기간이 지났어요") : "제출해야 목사님과 공동체리더가 볼 수 있어요"}</p></div></div>`;
+    <div><b>${esc(S.village || "")} 기도제목</b><p>${mem ? `${mem.length}명 중 ${n}명 작성` : "불러오는 중…"}</p><p>${closed ? "" : "제출해야 목사님과 공동체리더가 볼 수 있어요"}</p></div></div>`;
   if (!mem || pw.loading) return hero(sum) + `<section class="card sheet">${S.ctabs}<div class="center"><span class="spin"></span>불러오는 중…</div></section>`;
   if (!mem.length) return hero(sum) + `<section class="card sheet">${S.ctabs}<p class="muted small">마을원이 없어요.</p></section>`;
   return hero(sum) + `
   <section class="card sheet pwrite">${S.ctabs}
-    ${closed ? `<p class="pwclosed">${prayerClosedMsg(S.date)}</p>` : ""}
+    ${closed ? `<div class="shead"><b>마을원</b><span class="badge">${{ before: "기간 전", after: "기간 지남", lock: "잠김" }[winOf(S.date)] || "확인 전용"}</span></div>` : ""}
     ${mem.map((m, i) => {
       const t = pwText(pw, m.id).trim();
       return `<div class="pwrow"><div class="pwh"><b>${esc(m.name)}${dupName(mem, m) && m.birth ? ` <small>${esc(m.birth.slice(-2))}</small>` : ""}</b>${t && pwPo(pw, m.id) ? `<span class="potag">목사님만</span>` : ""}
@@ -1212,8 +1212,9 @@ function renderSaveBar() {
   let st;
   if (!S.week.editable) {
     const sub = w ? `제출됨 · ${esc(w.savedAt.slice(5, 16).replace("-", "/"))} · ${esc(w.savedBy)}` : "아직 체크 전";
-    const head = S.week.attWin === "before" ? `<b>아직 출석체크 기간이 아니에요</b>그 주일 당일부터 토요일까지 할 수 있어요`
-      : S.week.attWin === "after" ? `<b>출석체크 기간이 지났어요</b>${sub}` : S.week.attWin === "lock" ? `<b>이 주일 출석체크는 잠겨 있어요</b>${sub}` : `<b>확인 전용</b>${sub}`;
+    const wt = S.csub === "pray" && document.querySelector(".pwrite") ? "기도제목" : "출석체크";
+    const head = S.week.attWin === "before" ? `<b>아직 ${wt} 기간이 아니에요</b>그 주일 당일부터 토요일까지 할 수 있어요`
+      : S.week.attWin === "after" ? `<b>${wt} 기간이 지났어요</b>${sub}` : S.week.attWin === "lock" ? `<b>이 주일 ${wt}${wt === "기도제목" ? "은" : "는"} 잠겨 있어요</b>${sub}` : `<b>확인 전용</b>${sub}`;
     h.innerHTML = `<div class="savebar"><div class="in"><div class="st">${head}</div></div></div>`;
     return;
   }
