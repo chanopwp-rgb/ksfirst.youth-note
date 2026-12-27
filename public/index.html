@@ -562,7 +562,7 @@
   .gmday .btn{flex:none;padding:8px 12px;font-size:13px}
 
   .gmrow{align-items:center;gap:6px} .gmrow>span{font-size:12px;color:rgba(255,255,255,.75);margin-right:2px}
-  .winrow{margin-top:6px} .winrow>span{margin-right:auto} .winrow>span b{color:#fff;font-weight:800}
+  .winrow{margin-top:6px}
   .gmcard.free b{color:#b4601e}
   .cday .gmd.free{color:#b4601e}
   .gmday.free{background:#fbefe4} .gmday.free b{color:#b4601e}
@@ -1247,11 +1247,9 @@ async function loadWeek() {
 }
 /** (System 관리자) 이 주일 출석·기도제목 기간을 풀거나 잠그는 줄 */
 function winRow() {
-  const o = (S.winOv || {})[S.date] || "", a = winAuto(S.date);
-  const autoTxt = { before: "기간 전", after: "기간 지남", "": "진행 중" }[a];
-  const now = o === "open" ? "풀림" : o === "lock" ? "잠김" : autoTxt;
+  const o = (S.winOv || {})[S.date] || "";
   const b = (m, t) => `<button class="gmbtn ${o === m ? "on" : ""}" data-act="winov" data-m="${m}">${t}</button>`;
-  return `<div class="gmrow winrow"><span>출석·기도제목 <b>${now}</b>${o ? "" : " (자동)"}</span>${b("", "자동")}${b("open", "풀기")}${b("lock", "잠그기")}</div>`;
+  return `<div class="gmrow winrow"><span>출석 기간</span>${b("", "자동")}${b("open", "풀기")}${b("lock", "잠그기")}</div>`;
 }
 async function setWinOv(mode) {
   const d = S.date, cur = (S.winOv || {})[d] || "";
