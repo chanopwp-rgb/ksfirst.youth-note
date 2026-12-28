@@ -1250,7 +1250,7 @@ async function loadWeek() {
 function winRow() {
   const o = (S.winOv || {})[S.date] || "";
   const b = (m, t) => `<button class="gmbtn ${o === m ? "on" : ""}" data-act="winov" data-m="${m}">${t}</button>`;
-  return `<div class="gmrow winrow"><span>출석 기간</span>${b("", "자동")}${b("open", "풀기")}${b("lock", "잠그기")}</div>`;
+  return `<div class="gmrow winrow"><span>출석 잠금 상태</span>${b("", "자동")}${b("open", "풀기")}${b("lock", "잠그기")}</div>`;
 }
 async function setWinOv(mode) {
   const d = S.date, cur = (S.winOv || {})[d] || "";
