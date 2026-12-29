@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <title>마을NOTE</title>
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-180.png">
@@ -134,7 +134,6 @@
   .modal-bg{position:fixed;inset:0;background:rgba(20,26,22,.45);z-index:20;display:flex;align-items:flex-start;justify-content:center;padding:16px 16px 20vh;overflow-y:auto}
   .modal-bg>.modal{margin:auto 0}
   .modal-bg>.modal:not(#pcform), .moresheet>*{zoom:.9}   /* 팝업도 앱 화면처럼 90% (비밀번호 변경 창은 따로 줄여 둠) */
-  .modal-bg>.modal:not(#pcform) :is(input,textarea,select){font-size:17.8px}
   .modal-bg>.modal:not(#pcform) :is(input:not([type=checkbox]):not([type=radio]),select){padding-top:8px;padding-bottom:8px;min-height:0}
   .modal-bg>.modal:not(#pcform) :is(input[type=date],input[type=time]){min-height:42px}   /* 아이폰: 시간·날짜 칸이 비어 있으면 납작해지지 않게 */   /* 입력 글씨는 실제 16px 유지 (아이폰 확대 방지) */   /* 팝업은 가운데보다 조금 위에 뜨게 (아래쪽 20%를 비워 둔 가운데). 길면 위에서부터 스크롤 */
   .modal{background:#fff;width:100%;max-width:400px;border-radius:24px;padding:20px}
@@ -637,14 +636,12 @@
   /* 비밀번호 변경 창: 글씨 · 칸을 작게 (입력 글씨는 16px 미만이면 아이폰이 화면을 확대하므로 칸 높이만 줄인다) */
   #pcform{padding:18px 18px 16px} #pcform h2{font-size:17px} #pcform .muted.small{font-size:11.5px}
   #pcform .lbl{font-size:12px;margin:10px 0 4px} #pcform .lbl .small{font-size:11px}
-  #pcform input{padding:7px 11px;border-radius:10px;min-height:0}
+  #pcform input{padding:7px 11px;border-radius:10px;min-height:0;font-size:14.5px}
   #pcform .pwrule{margin:6px 0 0;gap:5px} #pcform .pwrule span{font-size:10.5px;padding:2px 8px}
   #pcform .err{font-size:12px} #pcform .err:empty{display:none} #pcform .foot{margin-top:14px} #pcform .foot .btn{padding:9px 16px;font-size:14px}
   /* 모든 화면을 90% 크기로 (아래 메뉴 바 · 팝업 창은 그대로) */
   #app>header, #view, .savebar .in, .lhero, .login{zoom:.9}
   .fab{bottom:calc(var(--navh) + var(--navpad) + 28px);padding:12px 17px 12px 14px;font-size:13.5px;gap:6px} .fab svg{width:17px;height:17px}   /* 공지 작성 버튼은 위치가 같이 줄어들지 않게 zoom 대신 크기만 줄임 */
-  /* 입력 칸 글씨는 실제 16px 이상이어야 아이폰이 누를 때 화면을 확대하지 않는다 → 줄인 만큼 키워 둔다 */
-  #view input, #view textarea, #view select, .login input, .savebar input{font-size:17.8px}
   #app.fadein{animation:appin .45s ease}   /* 로고 화면에서 넘어올 때 서서히 나타남 */
   @keyframes appin{from{opacity:0}to{opacity:1}}
   body{padding-top:env(safe-area-inset-top)}
