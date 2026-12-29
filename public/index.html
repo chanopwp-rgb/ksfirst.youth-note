@@ -1150,7 +1150,7 @@ function viewPrayWrite(hero) {
       const t = pwText(pw, m.id).trim();
       return `<div class="pwrow"><div class="pwh"><b>${esc(m.name)}${dupName(mem, m) && m.birth ? ` <small>${esc(m.birth.slice(-2))}</small>` : ""}</b>${t && pwPo(pw, m.id) ? `<span class="potag">목사님만</span>` : ""}
         ${closed ? "" : `<button type="button" class="pbtn" data-act="pwOpen" data-i="${i}">${t ? "수정" : "작성"}</button>`}</div>
-        ${t ? `<p class="pwline">${esc(t.replace(/\s*\n+\s*/g, " · "))}</p>` : ""}</div>`;
+        ${t ? `<p class="pwline">${esc(t.split("\n").map(x => x.trim()).find(Boolean) || "")}</p>` : ""}</div>`;
     }).join("")}
   </section>`;
 }
