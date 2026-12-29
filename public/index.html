@@ -621,6 +621,10 @@
   .cday .chd{font-size:9px;line-height:1.15;color:#7a4fb0;font-weight:700;margin-top:1px;letter-spacing:-.03em;white-space:nowrap}
   .cday.out .chd{opacity:.5}
   .chdt{color:#7a4fb0}
+  .pwrule{display:flex;flex-wrap:wrap;gap:6px;margin:7px 0 2px}
+  .pwrule span{font-size:11.5px;font-weight:700;color:#9aa19c;background:#f1ede4;border-radius:999px;padding:3px 9px}
+  .pwrule span::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:#c9c4b8;margin-right:5px;vertical-align:1px}
+  .pwrule span.ok{color:var(--green);background:var(--green-soft)} .pwrule span.ok::before{background:var(--green)}
   body{padding-top:env(safe-area-inset-top)}
   body::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top);background:var(--bg);z-index:60;pointer-events:none}   /* 스크롤해도 내용이 시계·배터리 줄 밑으로 비치지 않게 */
   .modal-bg{padding-top:calc(16px + env(safe-area-inset-top))}
@@ -2419,6 +2423,7 @@ function openAccountForm(a) {
     <label class="lbl" for="aName" style="margin-top:14px">이름 *</label><input id="aName" maxlength="20" value="${esc(a ? a.name : "")}" required>
     <label class="lbl" for="aId">아이디 * <span class="muted small">(영문·숫자)</span></label><input id="aId" maxlength="30" autocapitalize="off" value="${esc(a ? a.id : "")}" required ${isMe ? "readonly" : ""}>
     <label class="lbl" for="aPw">비밀번호 ${a ? '<span class="muted small">(바꿀 때만 입력)</span>' : "*"}</label><input id="aPw" maxlength="30" autocapitalize="off" ${a ? "" : "required"}>
+    <div class="pwrule" id="pwRule">${pwRuleHtml("")}</div>
     <label class="lbl" for="aRole">권한 *</label>
     <select class="inp" id="aRole" ${isMe ? "disabled" : ""}>${ROLE_ORDER.filter(r => r !== "관리자" || isMe).map(r => `<option ${a && a.role === r ? "selected" : (!a && r === "마을리더" ? "selected" : "")}>${r}</option>`).join("")}</select>
     <p class="muted small" id="aHelp" style="margin-top:6px"></p>
@@ -2439,9 +2444,11 @@ function openAccountForm(a) {
     if (r === "공동체리더" && !$("#aComm").value && comms.length) $("#aComm").value = comms[0];
   };
   $("#aRole").onchange = sync; sync();
+  $("#aPw").oninput = () => { $("#pwRule").innerHTML = pwRuleHtml($("#aPw").value); };
   if (!a) $("#aName").focus();
   $("#aform").onsubmit = async e => {
     e.preventDefault();
+    if ($("#aPw").value && pwRuleMsg($("#aPw").value)) { $("#aerr").textContent = pwRuleMsg($("#aPw").value); return; }
     const btn = $("#aSave"); btn.disabled = true;
     try {
       await api("saveAccount", { origId: a ? a.id : "", id: $("#aId").value, pw: $("#aPw").value, name: $("#aName").value, role: $("#aRole").value, comm: $("#aComm").value, villages: $("#aVil").value });
@@ -2667,15 +2674,18 @@ function openPasswordForm() {
     <h2>비밀번호 변경</h2>
     <p class="muted small" style="margin-top:6px">${esc(S.user.name)} (${esc(S.user.id)})</p>
     <label class="lbl" for="pCur" style="margin-top:14px">현재 비밀번호</label><input id="pCur" type="password" autocomplete="current-password" required>
-    <label class="lbl" for="pNew">새 비밀번호 <span class="muted small">(4자 이상)</span></label><input id="pNew" type="password" autocomplete="new-password" minlength="4" maxlength="30" required>
+    <label class="lbl" for="pNew">새 비밀번호 <span class="muted small">(영문 · 숫자 · 특수문자 포함 8자 이상)</span></label><input id="pNew" type="password" autocomplete="new-password" minlength="8" maxlength="30" required>
+    <div class="pwrule" id="pwRule">${pwRuleHtml("")}</div>
     <label class="lbl" for="pNew2">새 비밀번호 확인</label><input id="pNew2" type="password" autocomplete="new-password" maxlength="30" required>
     <p class="muted small" style="margin-top:10px">바꾸면 이 휴대폰은 로그인이 그대로 유지되고, 다른 기기에서는 새 비밀번호로 다시 로그인해야 해요.</p>
     <div class="err" id="perr"></div>
     <div class="foot"><button type="button" class="btn ghost" data-act="mclose">취소</button><button class="btn" id="pSave">변경</button></div></form></div>`;
   $("#pCur").focus();
+  $("#pNew").oninput = () => { $("#pwRule").innerHTML = pwRuleHtml($("#pNew").value); };
   $("#pform").onsubmit = async e => {
     e.preventDefault();
     const err = $("#perr"), btn = $("#pSave");
+    if (pwRuleMsg($("#pNew").value)) { err.textContent = pwRuleMsg($("#pNew").value, "새 비밀번호"); return; }
     if ($("#pNew").value !== $("#pNew2").value) { err.textContent = "새 비밀번호가 서로 달라요."; return; }
     btn.disabled = true;
     try { await api("changePassword", $("#pCur").value, $("#pNew").value); $("#modalHost").innerHTML = ""; toast("비밀번호를 바꿨어요"); }
@@ -2884,6 +2894,16 @@ function getUrlToken() {
     try { res(new URLSearchParams(location.search).get("t") || null); } catch (e) { res(null); }
   });
 }
+/** 비밀번호 규칙 (서버 pwRuleMsg_ 와 같음): 8~30자, 영문 · 숫자 · 특수문자 모두 포함, 띄어쓰기 불가 */
+const PW_RULES = [["영문", v => /[A-Za-z]/.test(v)], ["숫자", v => /[0-9]/.test(v)], ["특수문자", v => /[\x21-\x2f\x3a-\x40\x5b-\x60\x7b-\x7e]/.test(v)], ["8자 이상", v => v.length >= 8]];
+function pwRuleMsg(v, label = "비밀번호") {
+  if (/\s/.test(v)) return `${label}에는 띄어쓰기를 넣을 수 없어요.`;
+  if (/[^\x21-\x7e]/.test(v)) return `${label}에는 영문 · 숫자 · 특수문자만 쓸 수 있어요.`;
+  if (v.length < 8 || v.length > 30) return `${label}는 8~30자로 정해 주세요.`;
+  if (!PW_RULES.slice(0, 3).every(([, f]) => f(v))) return `${label}는 영문 · 숫자 · 특수문자를 모두 넣어 주세요.`;
+  return "";
+}
+const pwRuleHtml = v => PW_RULES.map(([t, f]) => `<span class="${v && f(v) ? "ok" : ""}">${t}</span>`).join("");
 function setUrlToken(token) {
   try { const u = new URL(location.href); if (token) u.searchParams.set("t", token); else u.searchParams.delete("t"); history.replaceState(null, "", u.pathname + u.search + u.hash); } catch (e) {}
   // 홈 화면용 포장 페이지(GitHub Pages) 안에서 열렸다면, 그 페이지가 로그인 정보를 기억하도록 알려 준다
