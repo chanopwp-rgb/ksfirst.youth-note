@@ -231,7 +231,7 @@ const SpreadsheetApp = {
   getActiveSpreadsheet: () => __bookApi(__RT.books.ACTIVE),
   flush() {},
   create(name) { const b = __newBook(name); const s = new Sheet('Sheet1'); s.dirty = true; b.sheets.push(s); return __bookApi(b); },
-  openById(id) { const b = __RT.books[id]; if (!b) throw new Error('없는 스프레드시트예요.'); return __bookApi(b); },
+  openById(id) { const b = __RT.books[id]; if (!b) throw new Error('없는 스프레드시트입니다.'); return __bookApi(b); },
   newDataValidation: () => __chainSelf({ build: () => ({}) }),
   DataValidationCriteria: {},
 };
@@ -292,7 +292,7 @@ const DriveApp = {
 const Session = { getScriptTimeZone: () => 'Asia/Seoul', getActiveUser: () => ({ getEmail: () => '' }), getEffectiveUser: () => ({ getEmail: () => '' }) };
 const ScriptApp = { getProjectTriggers: () => [], deleteTrigger() {}, newTrigger: () => __chainSelf({}), getOAuthToken: () => '', getService: () => ({ getUrl: () => '' }) };
 const HtmlService = { XFrameOptionsMode: {}, createHtmlOutputFromFile: () => __chainSelf({}) };
-const UrlFetchApp = { fetch() { throw new Error('이 기능은 Cloudflare 버전에서 쓰지 않아요.'); } };
+const UrlFetchApp = { fetch() { throw new Error('이 기능은 Cloudflare 버전에서 쓰지 않습니다.'); } };
 const Logger = { log() {} };
 const MimeType = {};
 
@@ -465,7 +465,7 @@ const vkey_ = (c, v) => c + '|' + v;
 const place_ = (c, v) => [c, v].filter(Boolean).join(' '); // '1공동체 믿음마을' / 단독 마을은 '병구마을'
 function sheet_(name) {
   const sh = SpreadsheetApp.getActive().getSheetByName(name);
-  if (!sh) throw new Error('"' + name + '" 시트가 없어요. 스크립트 편집기에서 setup을 먼저 실행해 주세요.');
+  if (!sh) throw new Error('"' + name + '" 시트가 없습니다. 스크립트 편집기에서 setup을 먼저 실행해 주세요.');
   return sh;
 }
 function rows_(name) {
@@ -479,14 +479,14 @@ function hash_(s) {
   return Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, String(s), Utilities.Charset.UTF_8));
 }
 function validDate_(d) {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || +d.slice(0, 4) !== yearOf_()) throw new Error('날짜가 올바르지 않아요.');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || +d.slice(0, 4) !== yearOf_()) throw new Error('날짜가 올바르지 않습니다.');
 }
 let LOCK_DEPTH_ = 0;
 /** 저장은 한 번에 하나씩. 30초 안에 차례가 안 오면 BUSY → 화면이 알아서 다시 시도한다. */
 function withLock_(fn) {
   if (LOCK_DEPTH_ > 0) return fn(); // 이미 잠금 안에서 호출된 경우
   const lock = LockService.getScriptLock();
-  if (!lock.tryLock(30000)) throw new Error('BUSY: 저장이 몰려 있어요. 잠시 후 다시 시도해 주세요.');
+  if (!lock.tryLock(30000)) throw new Error('BUSY: 저장이 몰려 있습니다. 잠시 후 다시 시도해 주세요.');
   LOCK_DEPTH_++;
   try { return fn(); } finally { LOCK_DEPTH_--; lock.releaseLock(); }
 }
@@ -656,8 +656,8 @@ function publicUser_(a) { return { id: a.id, name: a.name, role: a.role, title: 
 function login(id, pw) {
   id = str_(id); pw = str_(pw);
   const a = findAccount_(id, true); // 로그인은 항상 시트에서 최신으로 확인 (방금 추가한 계정도 바로 로그인)
-  if (!a || !a.pw || a.pw !== pw) throw new Error('아이디 또는 비밀번호가 맞지 않아요.');
-  if (badAdmin_(a)) throw new Error('이 계정은 쓸 수 없어요. 관리자 권한은 System 관리자만 쓸 수 있어요.');
+  if (!a || !a.pw || a.pw !== pw) throw new Error('아이디 또는 비밀번호가 맞지 않습니다.');
+  if (badAdmin_(a)) throw new Error('이 계정은 쓸 수 없습니다. 관리자 권한은 System 관리자만 쓸 수 있습니다.');
   const token = Utilities.getUuid();
   const props = PropertiesService.getScriptProperties();
   props.setProperty('t_' + token, JSON.stringify({ id: a.id, pw: hash_(a.pw), exp: Date.now() + TOKEN_DAYS * 864e5 }));
@@ -685,11 +685,11 @@ function saveSeason(token, p) {
   const theme = str_(p.theme), start = str_(p.start), end = str_(p.end), id = str_(p.id);
   if (!/^[a-z]{2,12}$/.test(theme)) throw new Error('테마를 골라 주세요.');
   if (!/^\d{4}-\d{2}-\d{2}$/.test(start) || !/^\d{4}-\d{2}-\d{2}$/.test(end)) throw new Error('시작일과 끝나는 날을 골라 주세요.');
-  if (end < start) throw new Error('끝나는 날이 시작일보다 빨라요.');
+  if (end < start) throw new Error('끝나는 날이 시작일보다 빠릅니다.');
   return withLock_(() => {
     const list = seasons_().filter(x => x.id !== id);
     const hit = list.find(x => !(end < x.start || x.end < start));
-    if (hit) throw new Error('기간이 겹치는 테마가 있어요 (' + hit.start.slice(5).replace('-', '/') + '~' + hit.end.slice(5).replace('-', '/') + ').');
+    if (hit) throw new Error('기간이 겹치는 테마가 있습니다 (' + hit.start.slice(5).replace('-', '/') + '~' + hit.end.slice(5).replace('-', '/') + ').');
     list.push({ id: id || Utilities.getUuid().slice(0, 8), theme: theme, start: start, end: end });
     list.sort((a, b) => (a.start < b.start ? -1 : 1));
     PropertiesService.getScriptProperties().setProperty('seasons', JSON.stringify(list));
@@ -708,7 +708,7 @@ function deleteSeason(token, id) {
 
 function logoutAll(token) {
   const a = auth_(token);
-  if (a.role !== ROLE.ADMIN || str_(a.id).toLowerCase() !== SUPER_ID) throw new Error("System 관리자 계정만 할 수 있어요.");
+  if (a.role !== ROLE.ADMIN || str_(a.id).toLowerCase() !== SUPER_ID) throw new Error("System 관리자 계정만 할 수 있습니다.");
   return withLock_(() => {
     const props = PropertiesService.getScriptProperties();
     let n = 0;
@@ -730,14 +730,14 @@ function auth_(token) {
 }
 /** 연도 관리·초기화는 System 관리자('admin' 아이디) 계정만 */
 const SUPER_ID = 'admin';
-function requireSuper_(a) { if (a.role !== ROLE.ADMIN || str_(a.id).toLowerCase() !== SUPER_ID) throw new Error("연도 관리와 초기화는 System 관리자 계정만 할 수 있어요."); }
-function requireAdmin_(a) { if (!isSuperAcc_(a)) throw new Error('관리자만 할 수 있어요.'); }
+function requireSuper_(a) { if (a.role !== ROLE.ADMIN || str_(a.id).toLowerCase() !== SUPER_ID) throw new Error("연도 관리와 초기화는 System 관리자 계정만 할 수 있습니다."); }
+function requireAdmin_(a) { if (!isSuperAcc_(a)) throw new Error('관리자만 할 수 있습니다.'); }
 /** 관리자 권한은 System 관리자('admin') 계정만 가질 수 있다 */
 function isSuperAcc_(a) { return !!a && a.role === ROLE.ADMIN && str_(a.id).toLowerCase() === SUPER_ID; }
 function badAdmin_(a) { return !!a && a.role === ROLE.ADMIN && !isSuperAcc_(a); }
 /** 모든 공동체를 볼 수 있는 권한: 관리자·목사·임원 */
 function viewAll_(a) { return a.role === ROLE.ADMIN || a.role === ROLE.PASTOR || a.role === ROLE.EXEC; }
-function requireAdminOrComm_(a) { if (a.role !== ROLE.ADMIN && a.role !== ROLE.COMM) throw new Error('관리자와 공동체리더만 할 수 있어요.'); }
+function requireAdminOrComm_(a) { if (a.role !== ROLE.ADMIN && a.role !== ROLE.COMM) throw new Error('관리자와 공동체리더만 할 수 있습니다.'); }
 function cleanupTokens_(props) {
   if (Math.random() > 0.1) return;
   const all = props.getProperties(), now = Date.now();
@@ -783,13 +783,13 @@ function manageVillages_(a, mems) {
   return editableVillages_(a, mems);
 }
 function checkManageVillage_(a, comm, village, mems) {
-  if (!manageVillages_(a, mems).some(x => x.comm === comm && x.village === village)) throw new Error('이 마을에 마을원을 추가할 권한이 없어요.');
+  if (!manageVillages_(a, mems).some(x => x.comm === comm && x.village === village)) throw new Error('이 마을에 마을원을 추가할 권한이 없습니다.');
 }
 function checkVillage_(a, comm, village, mems) {
-  if (!allowedVillages_(a, mems).some(x => x.comm === comm && x.village === village)) throw new Error('이 마을에 대한 권한이 없어요.');
+  if (!allowedVillages_(a, mems).some(x => x.comm === comm && x.village === village)) throw new Error('이 마을에 대한 권한이 없습니다.');
 }
 function checkEditVillage_(a, comm, village, mems) {
-  if (!editableVillages_(a, mems).some(x => x.comm === comm && x.village === village)) throw new Error('이 마을은 출석체크 권한이 없어요.');
+  if (!editableVillages_(a, mems).some(x => x.comm === comm && x.village === village)) throw new Error('이 마을은 출석체크 권한이 없습니다.');
 }
 
 /* ================= 날짜별 출석·주간기록 (캐시) ================= */
@@ -882,10 +882,10 @@ const allMeetList_ = () => Object.keys(specialYear_());
 /** (관리자 · 임원) 주일을 전체모임 / 프리데이로 지정하거나(type) 해제(type '') → 올해 지정 목록 { 날짜: 종류 } */
 function setSpecialSunday(token, date, type) {
   const a = auth_(token);
-  if (a.role !== ROLE.ADMIN && a.role !== ROLE.EXEC) throw new Error('전체모임 · 프리데이 지정은 관리자 · 임원만 할 수 있어요.');
+  if (a.role !== ROLE.ADMIN && a.role !== ROLE.EXEC) throw new Error('전체모임 · 프리데이 지정은 관리자 · 임원만 할 수 있습니다.');
   date = str_(date); validDate_(date); type = str_(type);
-  if (sundays_().indexOf(date) < 0) throw new Error('주일만 지정할 수 있어요.');
-  if (type && SPECIAL_TYPES.indexOf(type) < 0) throw new Error('지정할 수 없는 종류예요.');
+  if (sundays_().indexOf(date) < 0) throw new Error('주일만 지정할 수 있습니다.');
+  if (type && SPECIAL_TYPES.indexOf(type) < 0) throw new Error('지정할 수 없는 종류입니다.');
   return withLock_(() => {
     MEMO_.special = null;
     const m = Object.assign({}, special_());
@@ -947,7 +947,7 @@ function saveWeek(token, p) {
   const a = auth_(token);
   const date = str_(p.date), comm = str_(p.comm), village = str_(p.village);
   validDate_(date);
-  if (allMeet_()[date]) throw new Error(allMeet_()[date] + ' 주일이라 출석체크를 할 수 없어요.');
+  if (allMeet_()[date]) throw new Error(allMeet_()[date] + ' 주일이라 출석체크를 할 수 없습니다.');
   attWindowCheck_(a, date);
   // 잠금 밖에서 미리 계산 (기다리는 시간을 줄이려고)
   const mems = memRows_();
@@ -1017,12 +1017,12 @@ function addMember(token, comm, village, youthId, date) {
     const mems = memRows_(true);
     checkManageVillage_(a, comm, village, mems);
     const y = youthMap_(true)[youthId];
-    if (!y) throw new Error('청년명단에서 찾을 수 없어요.');
+    if (!y) throw new Error('청년명단에서 찾을 수 없습니다.');
     const mine = mems.filter(m => m.id === youthId);
     const here = mine.find(m => m.comm === comm && m.village === village);
     const elsewhere = mine.find(m => active_(m) && !(m.comm === comm && m.village === village));
-    if (elsewhere) throw new Error(y.name + ' 님은 이미 ' + place_(elsewhere.comm, elsewhere.village) + ' 소속이에요. 마을 이동은 관리자에게 요청해 주세요.');
-    if (here && active_(here)) throw new Error('이미 이 마을 마을원이에요.');
+    if (elsewhere) throw new Error(y.name + ' 님은 이미 ' + place_(elsewhere.comm, elsewhere.village) + ' 소속입니다. 마을 이동은 관리자에게 요청해 주세요.');
+    if (here && active_(here)) throw new Error('이미 이 마을 마을원입니다.');
     const sh = sheet_(SH.MEM);
     if (here) sh.getRange(here.row, 4, 1, 3).setValues([['재적', y.id, date]]);
     else sh.appendRow([comm, village, y.name, '재적', y.id, date]);
@@ -1035,7 +1035,7 @@ function addMember(token, comm, village, youthId, date) {
 /** 청년명단 검색 (관리자·공동체리더·목사·임원) — 최대 50명. 연락처·비고는 관리자·목사·임원에게만 보인다. */
 function listYouth(token, q) {
   const a = auth_(token);
-  if (!viewAll_(a) && a.role !== ROLE.COMM) throw new Error('청년명단을 볼 권한이 없어요.');
+  if (!viewAll_(a) && a.role !== ROLE.COMM) throw new Error('청년명단을 볼 권한이 없습니다.');
   const admin = viewAll_(a);
   // 띄어쓰기 · 쉼표로 나눈 낱말이 모두 들어 있으면 찾는다 (예: "찬호 89" → 이름에 '찬호', 생년에 '89')
   const terms = str_(q).split(/[\s,]+/).map(t => t.replace(/-/g, '')).filter(Boolean);
@@ -1051,7 +1051,7 @@ function listYouth(token, q) {
  *  이름·성별·생일이 같은 청년이 이미 있으면 등록하지 않고 { dup: [...] }를 돌려준다 → 화면에서 '그래도 등록'(p.force)을 누르면 등록 */
 function addYouth(token, p) {
   const a = auth_(token);
-  if (a.role !== ROLE.ADMIN && a.role !== ROLE.EXEC && a.role !== ROLE.PASTOR) throw new Error('청년 등록은 관리자 · 목사 · 임원만 할 수 있어요.');   // 공동체리더는 검색만
+  if (a.role !== ROLE.ADMIN && a.role !== ROLE.EXEC && a.role !== ROLE.PASTOR) throw new Error('청년 등록은 관리자 · 목사 · 임원만 할 수 있습니다.');   // 공동체리더는 검색만
   const name = str_(p.name).slice(0, 20), gender = ['남', '여'].indexOf(str_(p.gender)) >= 0 ? str_(p.gender) : '';
   const birth = str_(p.birth).slice(0, 10), phone = phoneDigits_(p.phone).slice(0, 20), note = str_(p.note).slice(0, 100), bday = bday_(p.bday), type = '준회원', course = courses_([].concat(p.course || []).join(','));   // 마을에 들어가면 자동으로 정회원
   if (!name) throw new Error('이름을 입력해 주세요.');
@@ -1078,7 +1078,7 @@ function addYouth(token, p) {
 /** (관리자·목사·공동체리더·임원) 청년 정보 수정. 연락처·비고는 관리자·임원만 바꿀 수 있다. 이름을 바꾸면 마을원 시트의 이름도 맞춘다. */
 function updateYouth(token, p) {
   const a = auth_(token);
-  if (a.role !== ROLE.ADMIN && a.role !== ROLE.EXEC && a.role !== ROLE.PASTOR) throw new Error('청년 정보 수정은 관리자 · 목사 · 임원만 할 수 있어요.');   // 공동체리더는 검색만
+  if (a.role !== ROLE.ADMIN && a.role !== ROLE.EXEC && a.role !== ROLE.PASTOR) throw new Error('청년 정보 수정은 관리자 · 목사 · 임원만 할 수 있습니다.');   // 공동체리더는 검색만
   const full = a.role === ROLE.ADMIN || a.role === ROLE.EXEC;   // 연락처·비고 수정: 관리자 · 임원
   const id = str_(p.id);
   const name = str_(p.name).slice(0, 20), gender = ['남', '여'].indexOf(str_(p.gender)) >= 0 ? str_(p.gender) : '';
@@ -1087,8 +1087,8 @@ function updateYouth(token, p) {
   return withLock_(() => {
     const list = youthRows_(true);
     const y = list.find(x => x.id === id);
-    if (!y) throw new Error('청년명단에서 찾을 수 없어요. 새로고침해 주세요.');
-    if (list.some(x => x.id !== id && x.name === name && x.birth === birth)) throw new Error('같은 이름' + (birth ? '·생년' : '') + '의 청년이 이미 있어요.');
+    if (!y) throw new Error('청년명단에서 찾을 수 없습니다. 새로고침해 주세요.');
+    if (list.some(x => x.id !== id && x.name === name && x.birth === birth)) throw new Error('같은 이름' + (birth ? '·생년' : '') + '의 청년이 이미 있습니다.');
     const phone = full ? phoneDigits_(p.phone).slice(0, 20) : y.phone;
     const note = full ? str_(p.note).slice(0, 100) : y.note;
     const sh = sheet_(SH.YOUTH);
@@ -1136,12 +1136,12 @@ function adminSummary(token) {
 /** (System 관리자) 마을원을 마을에서 해제 — 마을원 시트 상태를 '제외'로 (지난 출석 기록은 그대로) */
 function removeMember(token, comm, village, youthId) {
   const a = auth_(token);
-  if (a.role !== ROLE.ADMIN) throw new Error('마을원 해제는 System 관리자만 할 수 있어요.');
+  if (a.role !== ROLE.ADMIN) throw new Error('마을원 해제는 System 관리자만 할 수 있습니다.');
   comm = str_(comm); village = str_(village); youthId = str_(youthId);
   return withLock_(() => {
     const mems = memRows_(true);
     const rows = mems.filter(m => m.id === youthId && m.comm === comm && m.village === village && active_(m));
-    if (!rows.length) throw new Error('이미 이 마을 마을원이 아니에요.');
+    if (!rows.length) throw new Error('이미 이 마을 마을원이 아닙니다.');
     const sh = sheet_(SH.MEM);
     rows.forEach(m => sh.getRange(m.row, 4).setValue('제외'));
     cDel_('mem');
@@ -1154,7 +1154,7 @@ function getVillageMembers(token, comm, village) {
   const a = auth_(token);
   const mems = memRows_();
   comm = str_(comm); village = str_(village);
-  if (!allowedVillages_(a, mems).some(x => x.comm === comm && x.village === village)) throw new Error('이 마을을 볼 권한이 없어요.');
+  if (!allowedVillages_(a, mems).some(x => x.comm === comm && x.village === village)) throw new Error('이 마을을 볼 권한이 없습니다.');
   const hist = historyById_(mems), ym = youthMap_(), seen = {}, out = [], full = viewAll_(a);
   mems.filter(x => active_(x) && x.comm === comm && x.village === village).forEach(x => {
     if (seen[x.id]) return; seen[x.id] = 1;
@@ -1171,7 +1171,7 @@ function getVillageYouth(token, comm, village, month) {
   const a = auth_(token);
   const mems = memRows_();
   comm = str_(comm); village = str_(village);
-  if (!allowedVillages_(a, mems).some(x => x.comm === comm && x.village === village)) throw new Error('이 마을을 볼 권한이 없어요.');
+  if (!allowedVillages_(a, mems).some(x => x.comm === comm && x.village === village)) throw new Error('이 마을을 볼 권한이 없습니다.');
   const m = ('0' + month).slice(-2);
   const hist = historyById_(mems), ym = youthMap_(), seen = {}, youth = [];
   mems.filter(x => active_(x) && x.comm === comm && x.village === village).forEach(x => {
@@ -1187,7 +1187,7 @@ function getVillageYouth(token, comm, village, month) {
 /** 엑셀용 데이터 (관리자: 전체, 공동체리더: 자기 공동체) */
 function getExport(token) {
   const a = auth_(token);
-  if (a.role === ROLE.LEADER) throw new Error('엑셀 다운로드 권한이 없어요.');
+  if (a.role === ROLE.LEADER) throw new Error('엑셀 다운로드 권한이 없습니다.');
   const mems = memRows_();
   const villages = allowedVillages_(a, mems);
   const allowed = {};
@@ -1261,8 +1261,8 @@ function toggleNoticeLike(token, id) {
   const a = auth_(token);
   return withLock_(() => {
     const n = noticeRows_().find(x => x.id === str_(id));
-    if (!n) throw new Error('공지를 찾을 수 없어요. 새로고침해 주세요.');
-    if (!(viewAll_(a) || n.target === NOTICE_ALL || n.target === a.comm)) throw new Error('이 공지를 볼 권한이 없어요.');
+    if (!n) throw new Error('공지를 찾을 수 없습니다. 새로고침해 주세요.');
+    if (!(viewAll_(a) || n.target === NOTICE_ALL || n.target === a.comm)) throw new Error('이 공지를 볼 권한이 없습니다.');
     const i = n.likes.indexOf(a.id);
     if (i >= 0) n.likes.splice(i, 1); else n.likes.push(a.id);
     const sh = sheet_(SH.NOTICE);
@@ -1275,19 +1275,19 @@ function toggleNoticeLike(token, id) {
 /** 공지 작성·수정 (관리자: 전체/모든 공동체, 공동체리더: 전체/자기 공동체) */
 function saveNotice(token, p) {
   const a = auth_(token);
-  if (!canPost_(a)) throw new Error('공지는 관리자 · 공동체리더 · 목사 · 임원만 올릴 수 있어요.');
+  if (!canPost_(a)) throw new Error('공지는 관리자 · 공동체리더 · 목사 · 임원만 올릴 수 있습니다.');
   const title = str_(p.title).slice(0, 60), body = String(p.body == null ? '' : p.body).trim().slice(0, 3000);
   if (!title) throw new Error('제목을 입력해 주세요.');
   let target = str_(p.target) || NOTICE_ALL;
   if (a.role === ROLE.COMM) { if (target !== NOTICE_ALL) target = a.comm; }
-  else if (target !== NOTICE_ALL && !allVillages_().some(x => x.comm === target)) throw new Error('없는 공동체예요.');
+  else if (target !== NOTICE_ALL && !allVillages_().some(x => x.comm === target)) throw new Error('없는 공동체입니다.');
   const pinned = p.pinned && target === NOTICE_ALL ? 'Y' : '';
   return withLock_(() => {
     const sh = sheet_(SH.NOTICE);
     if (p.id) {
       const n = noticeRows_().find(x => x.id === str_(p.id));
-      if (!n) throw new Error('공지를 찾을 수 없어요.');
-      if (!canEditNotice_(a, n)) throw new Error('이 공지를 수정할 권한이 없어요.');
+      if (!n) throw new Error('공지를 찾을 수 없습니다.');
+      if (!canEditNotice_(a, n)) throw new Error('이 공지를 수정할 권한이 없습니다.');
       if (pinned) unpinAll_(sh, n.id);
       sh.getRange(n.row, 2, 1, 3).setValues([[target, title, body]]);
       sh.getRange(n.row, 8, 1, 1).setValues([[pinned]]);
@@ -1315,7 +1315,7 @@ function deleteNotice(token, id) {
   return withLock_(() => {
     const n = noticeRows_().find(x => x.id === str_(id));
     if (!n) return true;
-    if (!canEditNotice_(a, n)) throw new Error('이 공지를 삭제할 권한이 없어요.');
+    if (!canEditNotice_(a, n)) throw new Error('이 공지를 삭제할 권한이 없습니다.');
     sheet_(SH.NOTICE).deleteRows(n.row, 1);
     return true;
   });
@@ -1390,9 +1390,9 @@ function listAccounts(token) {
 /** 비밀번호 규칙: 8~30자, 영문 · 숫자 · 특수문자를 모두 포함 (공백 불가). 맞지 않으면 안내 문구, 맞으면 '' */
 function pwRuleMsg_(pw, label) {
   label = label || '비밀번호';
-  if (/\s/.test(pw)) return label + '에는 띄어쓰기를 넣을 수 없어요.';
+  if (/\s/.test(pw)) return label + '에는 띄어쓰기를 넣을 수 없습니다.';
   if (pw.length < 8 || pw.length > 30) return label + '는 8~30자로 정해 주세요.';
-  if (/[^\x21-\x7e]/.test(pw)) return label + '에는 영문 · 숫자 · 특수문자만 쓸 수 있어요.';
+  if (/[^\x21-\x7e]/.test(pw)) return label + '에는 영문 · 숫자 · 특수문자만 쓸 수 있습니다.';
   if (!/[A-Za-z]/.test(pw) || !/[0-9]/.test(pw) || !/[\x21-\x2f\x3a-\x40\x5b-\x60\x7b-\x7e]/.test(pw)) return label + '는 영문 · 숫자 · 특수문자를 모두 넣어 주세요.';
   return '';
 }
@@ -1404,10 +1404,10 @@ function saveAccount(token, p) {
   const role = title === SUB_LEADER ? ROLE.LEADER : title;                  // 권한 판단용
   let comm = str_(p.comm).slice(0, 30);
   let villages = (Array.isArray(p.villages) ? p.villages : str_(p.villages).split(/[,，]/)).map(str_).filter(Boolean);
-  if (!/^[A-Za-z0-9._-]{2,30}$/.test(id)) throw new Error('아이디는 영문·숫자·._- 로 2~30자여야 해요.');
+  if (!/^[A-Za-z0-9._-]{2,30}$/.test(id)) throw new Error('아이디는 영문·숫자·._- 로 2~30자여야 합니다.');
   if (!role) throw new Error('권한을 골라 주세요.');
-  if (role === ROLE.ADMIN && id.toLowerCase() !== SUPER_ID) throw new Error('관리자 권한은 System 관리자만 쓸 수 있어요. 다른 권한을 골라 주세요.');
-  if (str_(origId).toLowerCase() === SUPER_ID && (id.toLowerCase() !== SUPER_ID || role !== ROLE.ADMIN)) throw new Error('System 관리자 계정의 아이디와 권한은 바꿀 수 없어요.');
+  if (role === ROLE.ADMIN && id.toLowerCase() !== SUPER_ID) throw new Error('관리자 권한은 System 관리자만 쓸 수 있습니다. 다른 권한을 골라 주세요.');
+  if (str_(origId).toLowerCase() === SUPER_ID && (id.toLowerCase() !== SUPER_ID || role !== ROLE.ADMIN)) throw new Error('System 관리자 계정의 아이디와 권한은 바꿀 수 없습니다.');
   if (role === ROLE.ADMIN || role === ROLE.EXEC) { comm = ''; villages = []; }
   if (role === ROLE.COMM && !comm) throw new Error('공동체리더는 공동체를 골라 주세요.');
   if ((role === ROLE.LEADER || role === ROLE.PASTOR) && !villages.length) throw new Error('체크할 마을을 적어 주세요.');
@@ -1415,11 +1415,11 @@ function saveAccount(token, p) {
   return withLock_(() => {
     const list = accounts_(true), sh = sheet_(SH.ACC);
     const other = list.find(a => sameId_(a.id, id) && a.id !== origId);   // 대소문자만 다른 아이디도 같은 아이디로 본다
-    if (other) throw new Error('이미 있는 아이디예요.');
+    if (other) throw new Error('이미 있는 아이디입니다.');
     if (origId) {
       const a = list.find(x => x.id === origId);
-      if (!a) throw new Error('계정을 찾을 수 없어요.');
-      if (a.id === me.id && role !== ROLE.ADMIN) throw new Error('내 계정의 관리자 권한은 뺄 수 없어요.');
+      if (!a) throw new Error('계정을 찾을 수 없습니다.');
+      if (a.id === me.id && role !== ROLE.ADMIN) throw new Error('내 계정의 관리자 권한은 뺄 수 없습니다.');
       sh.getRange(a.row, 1, 1, 6).setValues([[id, pw || a.pw, name, title, comm, villages.join(', ')]]);
     } else {
       if (!pw) throw new Error('비밀번호를 정해 주세요.');
@@ -1435,7 +1435,7 @@ function deleteAccount(token, id) {
   const me = auth_(token);
   requireAdmin_(me);
   id = str_(id);
-  if (id === me.id) throw new Error('내 계정은 지울 수 없어요.');
+  if (id === me.id) throw new Error('내 계정은 지울 수 없습니다.');
   return withLock_(() => {
     const a = accounts_(true).find(x => x.id === id);
     if (!a) return true;
@@ -1454,7 +1454,7 @@ function changePassword(token, current, next) {
   return withLock_(() => {
     const a = accounts_(true).find(x => x.id === me.id);
     if (!a) throw new Error('AUTH');
-    if (a.pw !== current) throw new Error('현재 비밀번호가 맞지 않아요.');
+    if (a.pw !== current) throw new Error('현재 비밀번호가 맞지 않습니다.');
     if (next === current) throw new Error('지금과 다른 비밀번호를 정해 주세요.');
     sheet_(SH.ACC).getRange(a.row, 2, 1, 1).setNumberFormat('@').setValues([[next]]);
     cDel_('acc');
@@ -1486,7 +1486,7 @@ function getYearInfo(token) {
 function startNewYear(token, p) {
   requireSuper_(auth_(token));
   const cur = yearOf_(), next = parseInt(p && p.newYear, 10);
-  if (next !== cur + 1) throw new Error('새 연도는 ' + (cur + 1) + '년만 고를 수 있어요.');
+  if (next !== cur + 1) throw new Error('새 연도는 ' + (cur + 1) + '년만 고를 수 있습니다.');
   if (str_(p.confirm) !== cur + '년 초기화') throw new Error("확인 문구를 정확히 입력해 주세요: '" + cur + "년 초기화'");
   return withLock_(() => {
     const ss = SpreadsheetApp.getActive();
@@ -1495,7 +1495,7 @@ function startNewYear(token, p) {
     const name = cur + '년_청년교구_출석_백업_' + Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd_HHmm');
     let copy;
     try { copy = DriveApp.getFileById(ss.getId()).makeCopy(name, backupFolder_()); }
-    catch (e) { throw new Error('백업에 실패해서 아무것도 지우지 않았어요. (' + e.message + ')'); }
+    catch (e) { throw new Error('백업에 실패해서 아무것도 지우지 않았습니다. (' + e.message + ')'); }
     // 2) 고른 것만 비우기 (청년명단 · 계정은 절대 지우지 않음)
     const targets = clearChosen_(ss, p);
     const props = PropertiesService.getScriptProperties();
@@ -1553,7 +1553,7 @@ function resetYearData(token, p) {
     if (p.backup !== false) {
       name = cur + '년_청년교구_초기화전_백업_' + Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd_HHmm');
       try { url = DriveApp.getFileById(ss.getId()).makeCopy(name, backupFolder_()).getUrl(); }
-      catch (e) { throw new Error('백업에 실패해서 아무것도 지우지 않았어요. (' + e.message + ')'); }
+      catch (e) { throw new Error('백업에 실패해서 아무것도 지우지 않았습니다. (' + e.message + ')'); }
     }
     const targets = clearChosen_(ss, p);
     clearCache();
@@ -1602,8 +1602,8 @@ function winOvYear_() {
 function setWeekWindow(token, date, mode) {
   requireAdmin_(auth_(token));
   date = str_(date); validDate_(date); mode = str_(mode);
-  if (sundays_().indexOf(date) < 0) throw new Error('주일만 정할 수 있어요.');
-  if (mode && mode !== 'open' && mode !== 'lock') throw new Error('정할 수 없는 값이에요.');
+  if (sundays_().indexOf(date) < 0) throw new Error('주일만 정할 수 있습니다.');
+  if (mode && mode !== 'open' && mode !== 'lock') throw new Error('정할 수 없는 값입니다.');
   return withLock_(() => {
     const m = winOv_();
     if (mode) m[date] = mode; else delete m[date];
@@ -1624,16 +1624,16 @@ function attWindow_(date) {
 function attWindowCheck_(a, date) {
   if (isSuperAcc_(a)) return;
   const w = attWindow_(date);
-  if (w === 'before') throw new Error('아직 출석체크를 할 수 없어요. 그 주일 당일부터 할 수 있어요.');
-  if (w === 'after') throw new Error('일주일이 지나서 이 주일 출석은 수정할 수 없어요.');
-  if (w === 'lock') throw new Error('이 주일 출석체크는 잠겨 있어요.');
+  if (w === 'before') throw new Error('아직 출석체크를 할 수 없습니다. 그 주일 당일부터 할 수 있습니다.');
+  if (w === 'after') throw new Error('일주일이 지나서 이 주일 출석은 수정할 수 없습니다.');
+  if (w === 'lock') throw new Error('이 주일 출석체크는 잠겨 있습니다.');
 }
 /** 기도제목도 출석처럼 그 주일 당일부터 그 주 토요일까지만 작성·수정 */
 function prayerWindowCheck_(date) {
   const w = attWindow_(date);
-  if (w === 'before') throw new Error('아직 기도제목을 작성할 수 없어요. 그 주일 당일부터 할 수 있어요.');
-  if (w === 'after') throw new Error('일주일이 지나서 이 주일 기도제목은 작성·수정할 수 없어요.');
-  if (w === 'lock') throw new Error('이 주일 기도제목은 잠겨 있어요.');
+  if (w === 'before') throw new Error('아직 기도제목을 작성할 수 없습니다. 그 주일 당일부터 할 수 있습니다.');
+  if (w === 'after') throw new Error('일주일이 지나서 이 주일 기도제목은 작성·수정할 수 없습니다.');
+  if (w === 'lock') throw new Error('이 주일 기도제목은 잠겨 있습니다.');
 }
 /** 기도제목은 그 주일부터 일주일(토요일)까지만 작성·수정 — 다음 주일부터 마감 */
 function prayerClosed_(date) {
@@ -1641,7 +1641,7 @@ function prayerClosed_(date) {
   const limit = new Date(Date.UTC(y, m - 1, d + 7)).toISOString().slice(0, 10);
   return Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd') >= limit;
 }
-function noAdminPrayer_(a) { if (a.role === ROLE.ADMIN) throw new Error('관리자 계정은 기도제목을 볼 수 없어요.'); }
+function noAdminPrayer_(a) { if (a.role === ROLE.ADMIN) throw new Error('관리자 계정은 기도제목을 볼 수 없습니다.'); }
 /** 기도제목을 볼 수 있는 마을: 관리자·목사 전체, 공동체리더 자기 공동체(+계정에 적은 단독 마을), 그 밖에는 출석체크 가능한 마을 */
 function prayerVillages_(a, mems) {
   const all = allVillages_(mems);
@@ -1715,8 +1715,8 @@ function savePrayerDraft(token, p) {
   const date = str_(p.date), comm = str_(p.comm), village = str_(p.village), id = str_(p.id);
   prayerWriteCheck_(a, date, comm, village);
   prayerWindowCheck_(date);
-  if (allMeet_()[date] === '프리데이') throw new Error('프리데이에는 기도제목을 작성하지 않아요.');
-  if (!id) throw new Error('마을원을 찾을 수 없어요.');
+  if (allMeet_()[date] === '프리데이') throw new Error('프리데이에는 기도제목을 작성하지 않습니다.');
+  if (!id) throw new Error('마을원을 찾을 수 없습니다.');
   const text = String(p.text == null ? '' : p.text).trim().slice(0, 1000);
   return withLock_(() => {
     const sh = prayerDraftSheet_(), now = Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd HH:mm:ss');
@@ -1735,7 +1735,7 @@ function submitPrayers(token, p) {
   const date = str_(p.date), comm = str_(p.comm), village = str_(p.village);
   prayerWriteCheck_(a, date, comm, village);
   prayerWindowCheck_(date);
-  if (allMeet_()[date] === '프리데이') throw new Error('프리데이에는 기도제목을 작성하지 않아요.');
+  if (allMeet_()[date] === '프리데이') throw new Error('프리데이에는 기도제목을 작성하지 않습니다.');
   return withLock_(() => {
     const items = {}, po = {};
     prayerRows_(date).filter(r => r.comm === comm && r.village === village).forEach(r => { items[r.id] = r.text; po[r.id] = r.po; });
@@ -1754,7 +1754,7 @@ function savePrayers(token, p) {
   const date = str_(p.date), comm = str_(p.comm), village = str_(p.village);
   prayerWriteCheck_(a, date, comm, village);
   prayerWindowCheck_(date);
-  if (allMeet_()[date] === '프리데이') throw new Error('프리데이에는 기도제목을 작성하지 않아요.');
+  if (allMeet_()[date] === '프리데이') throw new Error('프리데이에는 기도제목을 작성하지 않습니다.');
   return withLock_(() => { const po = {}; prayerRows_(date).filter(r => r.comm === comm && r.village === village).forEach(r => { po[r.id] = r.po; }); return writePrayers_(a, date, comm, village, p.items || {}, po); });
 }
 function writePrayers_(a, date, comm, village, items, po) {
@@ -1795,7 +1795,7 @@ function hasNewPrayers(token) {
 /** [기도제목] 탭: 그 주일의 기도제목을 마을별로 (관리자·목사·공동체리더) */
 function listPrayers(token, date) {
   const a = auth_(token);
-  if (!canViewPrayer_(a)) throw new Error('기도제목을 볼 권한이 없어요.');
+  if (!canViewPrayer_(a)) throw new Error('기도제목을 볼 권한이 없습니다.');
   validDate_(date);
   const mems = memRows_();
   const vs = prayerVillages_(a, mems), allowed = {};
@@ -1836,18 +1836,18 @@ function listEvents(token) {
 /** 일정 올리기·고치기 (관리자 · 목사 · 임원) */
 function saveEvent(token, p) {
   const a = auth_(token);
-  if (!canEvent_(a)) throw new Error('일정은 관리자 · 목사님 · 임원만 올릴 수 있어요.');
+  if (!canEvent_(a)) throw new Error('일정은 관리자 · 목사님 · 임원만 올릴 수 있습니다.');
   const date = ymd_(p.date), end = ymd_(p.end), time = hm_(p.time), title = str_(p.title).slice(0, 60);
   if (!date) throw new Error('날짜를 골라 주세요.');
   if (!title) throw new Error('제목을 입력해 주세요.');
-  if (end && end < date) throw new Error('끝나는 날이 시작하는 날보다 빨라요.');
+  if (end && end < date) throw new Error('끝나는 날이 시작하는 날보다 빠릅니다.');
   const place = str_(p.place).slice(0, 60), memo = String(p.memo == null ? '' : p.memo).trim().slice(0, 1000);
   return withLock_(() => {
     const sh = sheet_(SH.EVENT), now = Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd HH:mm');
     const row = [date, end && end !== date ? end : '', time, title, place, memo, a.name, a.id, now];
     if (p.id) {
       const e = eventRows_().find(x => x.id === str_(p.id));
-      if (!e) throw new Error('일정을 찾을 수 없어요. 새로고침해 주세요.');
+      if (!e) throw new Error('일정을 찾을 수 없습니다. 새로고침해 주세요.');
       sh.getRange(e.row, 2, 1, row.length).setNumberFormat('@').setValues([row]);
       return e.id;
     }
@@ -1860,7 +1860,7 @@ function saveEvent(token, p) {
 /** 일정 지우기 (관리자 · 목사 · 임원) */
 function deleteEvent(token, id) {
   const a = auth_(token);
-  if (!canEvent_(a)) throw new Error('일정은 관리자 · 목사님 · 임원만 지울 수 있어요.');
+  if (!canEvent_(a)) throw new Error('일정은 관리자 · 목사님 · 임원만 지울 수 있습니다.');
   return withLock_(() => {
     const e = eventRows_().find(x => x.id === str_(id));
     if (e) sheet_(SH.EVENT).deleteRow(e.row);
@@ -1874,9 +1874,9 @@ function deleteEvent(token, id) {
  */
 const DATA_SHEETS_ = [SH.YOUTH, SH.MEM, SH.ATT, SH.WEEK, SH.NOTICE, SH.EVENT, SH.ACC];
 function dataSheet_(name) {
-  if (DATA_SHEETS_.indexOf(name) < 0) throw new Error('편집할 수 없는 표예요.');
+  if (DATA_SHEETS_.indexOf(name) < 0) throw new Error('편집할 수 없는 표입니다.');
   const sh = sheet_(name);
-  if (!sh) throw new Error('표를 찾을 수 없어요.');
+  if (!sh) throw new Error('표를 찾을 수 없습니다.');
   return sh;
 }
 /** 표 목록 + 행 수 */
@@ -1909,12 +1909,12 @@ function adminDataSave(token, name, row, values) {
     const head = sh.getRange(1, 1, 1, cols).getValues()[0];
     const v = Array.from({ length: cols }, (_, j) => String(values && values[j] != null ? values[j] : '').slice(0, 2000));
     if (name === SH.ACC) {
-      if (!/^[A-Za-z0-9._-]{2,30}$/.test(v[0])) throw new Error('아이디는 영문·숫자·._- 로 2~30자여야 해요.');
+      if (!/^[A-Za-z0-9._-]{2,30}$/.test(v[0])) throw new Error('아이디는 영문·숫자·._- 로 2~30자여야 합니다.');
       const dup = accounts_(true).find(a => sameId_(a.id, v[0]) && a.row !== row);
-      if (dup) throw new Error('이미 있는 아이디예요.');
+      if (dup) throw new Error('이미 있는 아이디입니다.');
     }
     if (row) {
-      if (row < 2 || row > sh.getLastRow()) throw new Error('없는 행이에요. 새로고침해 주세요.');
+      if (row < 2 || row > sh.getLastRow()) throw new Error('없는 행입니다. 새로고침해 주세요.');
       const cur = sh.getRange(row, 1, 1, cols).getValues()[0];
       if (name === SH.ACC && !v[1]) v[1] = str_(cur[1]);   // 비밀번호를 비워 두면 그대로
       sh.getRange(row, 1, 1, cols).setNumberFormat('@').setValues([v]);
@@ -1934,8 +1934,8 @@ function adminDataDelete(token, name, row) {
   const sh = dataSheet_(name);
   row = parseInt(row, 10) || 0;
   return withLock_(() => {
-    if (row < 2 || row > sh.getLastRow()) throw new Error('없는 행이에요. 새로고침해 주세요.');
-    if (name === SH.ACC && sameId_(sh.getRange(row, 1).getValue(), me.id)) throw new Error('지금 로그인한 내 계정은 지울 수 없어요.');
+    if (row < 2 || row > sh.getLastRow()) throw new Error('없는 행입니다. 새로고침해 주세요.');
+    if (name === SH.ACC && sameId_(sh.getRange(row, 1).getValue(), me.id)) throw new Error('지금 로그인한 내 계정은 지울 수 없습니다.');
     sh.deleteRow(row);
     afterDataEdit_(name);
     return true;
@@ -1975,7 +1975,7 @@ function exportForCloudflare() {
   const dump = { format: 'maeulnote-1', at: Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd HH:mm'), books: books, props: props };
   const name = '마을NOTE_이전파일_' + Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd_HHmm') + '.json';
   const file = backupFolder_().createFile(name, JSON.stringify(dump), 'application/json');
-  Logger.log('이전 파일을 만들었어요: ' + name + ' → ' + file.getUrl());
+  Logger.log('이전 파일을 만들었습니다: ' + name + ' → ' + file.getUrl());
   return file.getUrl();
 }
 
@@ -2084,10 +2084,10 @@ export class AppDO extends DurableObject {
     if (url.pathname === '/__cron') return Response.json({ r: await this.cron() });   // 예약 실행 (밖에서는 이 주소로 들어올 수 없음)
     if (url.pathname === '/api/backup') return this.backupDownload(url);
     let body;
-    try { body = await request.json(); } catch (e) { return Response.json({ e: '잘못된 요청이에요.' }, { status: 400 }); }
+    try { body = await request.json(); } catch (e) { return Response.json({ e: '잘못된 요청입니다.' }, { status: 400 }); }
     const fn = String(body.fn || ''), args = Array.isArray(body.args) ? body.args : [];
     const f = __API[fn];
-    if (!f) return Response.json({ e: `서버에 ${fn} 기능이 없어요.` });
+    if (!f) return Response.json({ e: `서버에 ${fn} 기능이 없습니다.` });
     let out;
     __resetMemo();
     try {
@@ -2097,7 +2097,7 @@ export class AppDO extends DurableObject {
       out = { e: (e && e.message) || String(e) };
     }
     try { await this.persist(); }
-    catch (e) { return Response.json({ e: '저장 중 문제가 생겼어요. 잠시 후 다시 시도해 주세요. (' + e.message + ')' }); }
+    catch (e) { return Response.json({ e: '저장 중 문제가 생겼습니다. 잠시 후 다시 시도해 주세요. (' + e.message + ')' }); }
     return Response.json(out);
   }
 
@@ -2123,10 +2123,10 @@ export class AppDO extends DurableObject {
     __resetMemo();
     try {
       requireSuper_(auth_(url.searchParams.get('t') || ''));
-    } catch (e) { return new Response('권한이 없어요.', { status: 403 }); }
+    } catch (e) { return new Response('권한이 없습니다.', { status: 403 }); }
     const id = url.searchParams.get('id') || 'ACTIVE';
     const b = __RT.books[id];
-    if (!b) return new Response('없는 백업이에요.', { status: 404 });
+    if (!b) return new Response('없는 백업입니다.', { status: 404 });
     for (const sh of b.sheets) if (sh.lazy) {   // 백업 내용은 지금 읽는다
       const m = await this.ctx.storage.get(Array.from({ length: sh.lazy }, (_, k) => `c:${sh.uid}:${k}`));
       let data = []; for (let k = 0; k < sh.lazy; k++) data = data.concat(JSON.parse(m.get(`c:${sh.uid}:${k}`) || '[]'));
@@ -2205,10 +2205,10 @@ export default {
 /** 구글 시트에서 만든 이전 파일(또는 백업 파일)로 데이터를 통째로 바꾼다. 바꾸기 전 지금 데이터는 백업해 둔다. */
 function adminImport(token, dump) {
   requireSuper_(auth_(token));
-  if (!dump || dump.format !== 'maeulnote-1' || !dump.books || !dump.books.ACTIVE) throw new Error('마을NOTE 이전 파일이 아니에요.');
+  if (!dump || dump.format !== 'maeulnote-1' || !dump.books || !dump.books.ACTIVE) throw new Error('마을NOTE 이전 파일이 아닙니다.');
   const need = [SH.ACC, SH.YOUTH, SH.MEM];
   const names = (dump.books.ACTIVE.sheets || []).map(s => s.name);
-  need.forEach(n => { if (names.indexOf(n) < 0) throw new Error('이전 파일에 "' + n + '" 표가 없어요.'); });
+  need.forEach(n => { if (names.indexOf(n) < 0) throw new Error('이전 파일에 "' + n + '" 표가 없습니다.'); });
   // 1) 지금 데이터 백업
   __fullSnapshot('가져오기전_백업_' + __formatDate(new Date(), 'Asia/Seoul', 'yyyy-MM-dd_HHmm'));
   // 2) 바꾸기 (백업 파일들은 남긴다)
@@ -2245,7 +2245,7 @@ function adminBackupNotice(token) {
 function adminDeleteBackup(token, id) {
   requireSuper_(auth_(token));
   const b = __RT.books[id];
-  if (!b || !b.backup) throw new Error('없는 백업이에요.');
+  if (!b || !b.backup) throw new Error('없는 백업입니다.');
   delete __RT.books[id]; __RT.metaDirty = true;
   if (__RT.props.x_bkPending === id) PropertiesService.getScriptProperties().deleteProperty('x_bkPending');
   return true;
