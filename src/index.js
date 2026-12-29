@@ -337,6 +337,10 @@ const NOTICE_HEAD = ['공지ID', '대상', '제목', '내용', '작성자', '작
 const EVENT_HEAD = ['일정ID', '날짜', '끝나는날', '시간', '제목', '장소', '메모', '작성자', '작성자아이디', '작성시각'];
 const TOKEN_DAYS = 365; // 로그인 유지 기간 (비밀번호를 바꾸면 즉시 해제)
 const ROLE = { ADMIN: '관리자', COMM: '공동체리더', LEADER: '마을리더', PASTOR: '목사', EXEC: '임원' };
+/** 마을부리더: 따로 고를 수 있는 권한 이름. 지금은 할 수 있는 일이 마을리더와 똑같다 (권한 판단은 마을리더로) */
+const SUB_LEADER = '마을부리더';
+/** 화면에 보여 줄 권한 이름 — 마을부리더는 그대로, 나머지는 권한 이름 */
+const roleTitle_ = v => /부리더/.test(String(v || '').replace(/\s+/g, '')) ? SUB_LEADER : roleOf_(v);
 
 /* ================= 웹앱 진입점 ================= */
 function doGet() {
@@ -627,6 +631,7 @@ function accounts_(fresh) {
     row: i + 2,
     id: str_(r[0]), pw: str_(r[1]), name: str_(r[2]) || str_(r[0]),
     role: roleOf_(str_(r[3])),
+    title: roleTitle_(str_(r[3])),
     comm: str_(r[4]),
     villages: str_(r[5]).split(/[,，]/).map(str_).filter(Boolean),
   })).filter(a => a.id);
@@ -646,7 +651,7 @@ function roleOf_(v) {
 /** 아이디는 대소문자를 구분하지 않는다 (Admin = admin). 비밀번호는 구분한다. */
 const sameId_ = (x, y) => str_(x).toLowerCase() === str_(y).toLowerCase();
 function findAccount_(id, fresh) { const l = accounts_(fresh); return l.find(a => a.id === id) || l.find(a => sameId_(a.id, id)) || null; }
-function publicUser_(a) { return { id: a.id, name: a.name, role: a.role, comm: a.comm }; }
+function publicUser_(a) { return { id: a.id, name: a.name, role: a.role, title: a.title || a.role, comm: a.comm }; }
 
 function login(id, pw) {
   id = str_(id); pw = str_(pw);
@@ -1373,12 +1378,12 @@ function requireEditor_() {
 }
 
 /* ================= 계정 관리 (관리자) ================= */
-const ROLES_ = [ROLE.ADMIN, ROLE.COMM, ROLE.PASTOR, ROLE.EXEC, ROLE.LEADER];
+const ROLES_ = [ROLE.ADMIN, ROLE.COMM, ROLE.PASTOR, ROLE.EXEC, ROLE.LEADER, SUB_LEADER];
 
 /** (관리자) 계정 목록 — 비밀번호는 보내지 않는다 */
 function listAccounts(token) {
   requireAdmin_(auth_(token));
-  return accounts_(true).map(a => ({ id: a.id, name: a.name, role: a.role, comm: a.comm, villages: a.villages }));
+  return accounts_(true).map(a => ({ id: a.id, name: a.name, role: a.title || a.role, comm: a.comm, villages: a.villages }));
 }
 
 /** (관리자) 계정 만들기·수정. origId가 있으면 수정, 비밀번호를 비워 두면 그대로 둔다. */
@@ -1395,7 +1400,8 @@ function saveAccount(token, p) {
   const me = auth_(token);
   requireAdmin_(me);
   const origId = str_(p.origId), id = str_(p.id), name = str_(p.name).slice(0, 20) || id, pw = str_(p.pw);
-  const role = ROLES_.indexOf(str_(p.role)) >= 0 ? str_(p.role) : '';
+  const title = ROLES_.indexOf(str_(p.role)) >= 0 ? str_(p.role) : '';   // 시트에 적는 이름 (마을부리더 포함)
+  const role = title === SUB_LEADER ? ROLE.LEADER : title;                  // 권한 판단용
   let comm = str_(p.comm).slice(0, 30);
   let villages = (Array.isArray(p.villages) ? p.villages : str_(p.villages).split(/[,，]/)).map(str_).filter(Boolean);
   if (!/^[A-Za-z0-9._-]{2,30}$/.test(id)) throw new Error('아이디는 영문·숫자·._- 로 2~30자여야 해요.');
@@ -1414,10 +1420,10 @@ function saveAccount(token, p) {
       const a = list.find(x => x.id === origId);
       if (!a) throw new Error('계정을 찾을 수 없어요.');
       if (a.id === me.id && role !== ROLE.ADMIN) throw new Error('내 계정의 관리자 권한은 뺄 수 없어요.');
-      sh.getRange(a.row, 1, 1, 6).setValues([[id, pw || a.pw, name, role, comm, villages.join(', ')]]);
+      sh.getRange(a.row, 1, 1, 6).setValues([[id, pw || a.pw, name, title, comm, villages.join(', ')]]);
     } else {
       if (!pw) throw new Error('비밀번호를 정해 주세요.');
-      sh.appendRow([id, pw, name, role, comm, villages.join(', ')]);
+      sh.appendRow([id, pw, name, title, comm, villages.join(', ')]);
     }
     cDel_('acc');
     return true;
