@@ -1311,7 +1311,9 @@ async function switchTo(fn) {
 /** [제출하기]: 출석(체크하는 날이면)과 아직 제출 안 한 기도제목을 한 번에 */
 async function submitAll() {
   const prPend = S.pw && S.pw.key === pwKey() && !S.pw.loading && !prayerClosed(S.date) && pwPending(S.pw);
-  const attOk = !!S.draft && !!S.week && S.week.editable && !isAllMeet(S.date);
+  let attOk = !!S.draft && !!S.week && S.week.editable && !isAllMeet(S.date);
+  // 기도제목 탭에서 누르면 기도제목만 확인한다: 출석 체크가 다 안 됐어도 막지 않고, 출석은 다 체크돼 있고 바뀐 게 있을 때만 같이 제출
+  if (attOk && S.csub === "pray" && prPend) attOk = S.dirty && (S.week.members || []).every(m => S.draft.status[m.id]);
   if (attOk) { await save(!!prPend); if (S.dirty) return; }   // 출석 제출이 안 됐으면 여기서 멈춤
   if (prPend) await savePrayWrite(attOk);
 }
