@@ -135,7 +135,8 @@
   .modal-bg>.modal{margin:auto 0}
   .modal-bg>.modal:not(#pcform), .moresheet>*{zoom:.9}   /* 팝업도 앱 화면처럼 90% (비밀번호 변경 창은 따로 줄여 둠) */
   .modal-bg>.modal:not(#pcform) :is(input,textarea,select){font-size:17.8px}
-  .modal-bg>.modal:not(#pcform) :is(input:not([type=checkbox]):not([type=radio]),select){padding-top:8px;padding-bottom:8px;min-height:0}   /* 입력 글씨는 실제 16px 유지 (아이폰 확대 방지) */   /* 팝업은 가운데보다 조금 위에 뜨게 (아래쪽 20%를 비워 둔 가운데). 길면 위에서부터 스크롤 */
+  .modal-bg>.modal:not(#pcform) :is(input:not([type=checkbox]):not([type=radio]),select){padding-top:8px;padding-bottom:8px;min-height:0}
+  .modal-bg>.modal:not(#pcform) :is(input[type=date],input[type=time]){min-height:42px}   /* 아이폰: 시간·날짜 칸이 비어 있으면 납작해지지 않게 */   /* 입력 글씨는 실제 16px 유지 (아이폰 확대 방지) */   /* 팝업은 가운데보다 조금 위에 뜨게 (아래쪽 20%를 비워 둔 가운데). 길면 위에서부터 스크롤 */
   .modal{background:#fff;width:100%;max-width:400px;border-radius:24px;padding:20px}
   .modal .foot{display:flex;gap:8px;justify-content:flex-end;margin-top:18px}
   .modal.de{max-width:640px;height:min(86vh,760px);display:flex;flex-direction:column}
@@ -1718,8 +1719,9 @@ async function renderMine(force) {
 function viewYouth() {
   return subTabs() + `
   <section class="card">
-    <div class="ghead"><div><h2>명단 검색</h2><p class="muted small">${seesPhone() ? "이름·생년·연락처 일부를 띄어 써서 검색하세요." : "이름·생년 일부를 띄어 써서 검색하세요."}${canEditYouth() ? " 이름을 누르면 정보를 수정할 수 있습니다." : ""}</p>${privacyNote()}</div>
-      ${canAddYouth() ? `<button class="btn" data-act="newYouth">+ 등록</button>` : ""}</div>
+    <div class="ghead"><div><h2>명단 검색</h2><p class="muted small">${seesPhone() ? "이름·생년·연락처 일부를 띄어 써서 검색하세요." : "이름·생년 일부를 띄어 써서 검색하세요."}${canEditYouth() ? " 이름을 누르면 정보를 수정할 수 있습니다." : ""}</p></div>
+      ${canAddYouth() ? `<button class="btn" data-act="newYouth" style="flex:none;align-self:flex-start">+ 등록</button>` : ""}</div>
+    ${privacyNote()}
     <input id="yq" placeholder="${seesPhone() ? "예) 홍길동 1998 5678" : "예) 홍길동 1998"}" value="${esc(S.yq)}" autocomplete="off" style="margin-top:12px">
   </section>
   <section class="card wmark" id="ylist" style="${wmStyle()}"></section>`;
