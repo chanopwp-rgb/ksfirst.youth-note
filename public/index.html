@@ -1182,7 +1182,7 @@ function openPrayWrite(i) {
   $("#modalHost").innerHTML = `<div class="modal-bg"><form class="modal" id="pwform">
     <h2>${esc(m.name)} 기도제목</h2>
     <p class="muted small" style="margin-top:4px">${dLabel(S.date)} 주일 · ${esc(S.village)}</p>
-    <textarea id="pwText" maxlength="1000" placeholder="기도하는 분이 잘 이해할 수 있게&#10;상황을 구체적으로 적어 주세요.&#10;&#10;예) ${esc(PRAYER_EX[Math.floor(Math.random() * PRAYER_EX.length)])}" style="margin-top:12px;width:100%;height:200px;resize:none;line-height:1.6;font-size:16px">${esc(pwText(pw, m.id))}</textarea>
+    <textarea id="pwText" maxlength="1000" placeholder="기도하는 분이 잘 이해할 수 있게&#10;상황을 구체적으로 적어 주세요.&#10;&#10;예) ${esc(PRAYER_EX[Math.floor(Math.random() * PRAYER_EX.length)])}" style="margin-top:12px;width:100%;height:200px;resize:none;line-height:1.6">${esc(pwText(pw, m.id))}</textarea>
     <label class="pocheck"><input type="checkbox" id="pwPo" ${pwPo(pw, m.id) ? "checked" : ""}><span><b>목사님만 확인</b><small>체크하면 공동체리더에게는 보이지 않아요</small></span></label>
     <div class="err" id="pwErr"></div>
     <div class="foot"><button type="button" class="btn ghost" data-act="mclose">취소</button><button class="btn" id="pwDone">완료</button></div></form></div>`;
