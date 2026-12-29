@@ -1234,7 +1234,7 @@ function renderSaveBar() {
     const sub = w ? `제출됨 · ${esc(w.savedAt.slice(5, 16).replace("-", "/"))} · ${esc(w.savedBy)}` : "아직 체크 전";
     const wt = S.csub === "pray" && document.querySelector(".pwrite") ? "기도제목" : "출석체크";
     const act = wt === "기도제목" ? "기도제목을 작성할" : "출석체크를 할";
-    const head = S.week.attWin === "before" ? `<b>아직 ${act} 수 없습니다</b>그 주일 당일부터 토요일까지 할 수 있습니다`
+    const head = S.week.attWin === "before" ? `<b>아직 ${act} 수 없습니다</b>그 주일 당일부터 토요일까지 할 수 있어요`
       : S.week.attWin === "after" ? `<b>${wt} 기간이 지났습니다</b>${sub}` : S.week.attWin === "lock" ? `<b>이 주일 ${wt}${wt === "기도제목" ? "은" : "는"} 잠겨 있습니다</b>${sub}` : `<b>확인 전용</b>${sub}`;
     h.innerHTML = `<div class="savebar"><div class="in"><div class="st">${head}</div></div></div>`;
     return;
