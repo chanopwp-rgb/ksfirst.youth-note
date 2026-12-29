@@ -445,8 +445,8 @@
   .acard.anew::after{content:"N";position:absolute;top:12px;right:12px;width:18px;height:18px;border-radius:50%;background:#2f6fe0;color:#fff;font:800 11px/18px system-ui,sans-serif;text-align:center}
   .aback{display:inline-flex;align-items:center;gap:6px;background:#fff;border:0;color:var(--green);border-radius:99px;padding:7px 14px 7px 11px;font:inherit;font-size:13px;font-weight:800;margin-bottom:12px;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.12)}
   .aback svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-  .mrow.miss{background:#fff1ee;border-radius:14px;padding:10px 6px 10px 12px;border-top-color:transparent}
-  .mrow.miss + .mrow{border-top-color:transparent}
+  .mrow.miss, .sheet .mrow.miss{border-radius:0;margin:0 -16px;padding:9px 16px;box-shadow:inset 4px 0 0 var(--red);border-top-color:transparent;background:#fff1ee}
+  .sheet .mrow.miss + .mrow{border-top-color:transparent}   /* 체크 안 한 마을원: 카드 왼쪽 끝 빨간 선 + 빨간 이름 */
   .mrow.miss .mname{color:var(--red)}
   .wmark{position:relative}
   .wmark::after{content:"";position:absolute;inset:0;background:var(--wm);pointer-events:none;border-radius:inherit}
