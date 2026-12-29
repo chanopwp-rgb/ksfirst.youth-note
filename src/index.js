@@ -1382,6 +1382,15 @@ function listAccounts(token) {
 }
 
 /** (관리자) 계정 만들기·수정. origId가 있으면 수정, 비밀번호를 비워 두면 그대로 둔다. */
+/** 비밀번호 규칙: 8~30자, 영문 · 숫자 · 특수문자를 모두 포함 (공백 불가). 맞지 않으면 안내 문구, 맞으면 '' */
+function pwRuleMsg_(pw, label) {
+  label = label || '비밀번호';
+  if (/\s/.test(pw)) return label + '에는 띄어쓰기를 넣을 수 없어요.';
+  if (pw.length < 8 || pw.length > 30) return label + '는 8~30자로 정해 주세요.';
+  if (/[^\x21-\x7e]/.test(pw)) return label + '에는 영문 · 숫자 · 특수문자만 쓸 수 있어요.';
+  if (!/[A-Za-z]/.test(pw) || !/[0-9]/.test(pw) || !/[\x21-\x2f\x3a-\x40\x5b-\x60\x7b-\x7e]/.test(pw)) return label + '는 영문 · 숫자 · 특수문자를 모두 넣어 주세요.';
+  return '';
+}
 function saveAccount(token, p) {
   const me = auth_(token);
   requireAdmin_(me);
@@ -1396,7 +1405,7 @@ function saveAccount(token, p) {
   if (role === ROLE.ADMIN || role === ROLE.EXEC) { comm = ''; villages = []; }
   if (role === ROLE.COMM && !comm) throw new Error('공동체리더는 공동체를 골라 주세요.');
   if ((role === ROLE.LEADER || role === ROLE.PASTOR) && !villages.length) throw new Error('체크할 마을을 적어 주세요.');
-  if (pw && pw.length < 4) throw new Error('비밀번호는 4자 이상으로 정해 주세요.');
+  if (pw && pwRuleMsg_(pw)) throw new Error(pwRuleMsg_(pw));
   return withLock_(() => {
     const list = accounts_(true), sh = sheet_(SH.ACC);
     const other = list.find(a => sameId_(a.id, id) && a.id !== origId);   // 대소문자만 다른 아이디도 같은 아이디로 본다
@@ -1435,8 +1444,7 @@ function deleteAccount(token, id) {
 function changePassword(token, current, next) {
   const me = auth_(token);
   current = str_(current); next = str_(next);
-  if (next.length < 4) throw new Error('새 비밀번호는 4자 이상으로 정해 주세요.');
-  if (next.length > 30) throw new Error('새 비밀번호는 30자 이하로 정해 주세요.');
+  if (pwRuleMsg_(next, '새 비밀번호')) throw new Error(pwRuleMsg_(next, '새 비밀번호'));
   return withLock_(() => {
     const a = accounts_(true).find(x => x.id === me.id);
     if (!a) throw new Error('AUTH');
