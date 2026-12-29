@@ -640,6 +640,8 @@
   .fab{bottom:calc(var(--navh) + var(--navpad) + 28px);padding:12px 17px 12px 14px;font-size:13.5px;gap:6px} .fab svg{width:17px;height:17px}   /* 공지 작성 버튼은 위치가 같이 줄어들지 않게 zoom 대신 크기만 줄임 */
   /* 입력 칸 글씨는 실제 16px 이상이어야 아이폰이 누를 때 화면을 확대하지 않는다 → 줄인 만큼 키워 둔다 */
   #view input, #view textarea, #view select, .login input, .savebar input{font-size:17.8px}
+  #app.fadein{animation:appin .45s ease}   /* 로고 화면에서 넘어올 때 서서히 나타남 */
+  @keyframes appin{from{opacity:0}to{opacity:1}}
   body{padding-top:env(safe-area-inset-top)}
   body::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top);background:var(--bg);z-index:60;pointer-events:none}   /* 스크롤해도 내용이 시계·배터리 줄 밑으로 비치지 않게 */
   .modal-bg{padding-top:calc(16px + env(safe-area-inset-top))}
@@ -2984,9 +2986,20 @@ async function waitLogoFill() {
   } catch (e) {}
   if (left > 0) await new Promise(r => setTimeout(r, left));
 }
+/** 로고 화면 → 첫 화면: 로고를 서서히 지우고(페이드 아웃), 새 화면을 서서히 보여 준다(페이드 인) */
+async function bootFadeOut() {
+  const b = $("#app .boot"); if (!b) return false;
+  b.style.transition = "opacity .3s ease"; b.style.opacity = "0";
+  await new Promise(r => setTimeout(r, 300));
+  return true;
+}
+function bootFadeIn() {
+  const app = $("#app"); app.classList.remove("fadein"); void app.offsetWidth; app.classList.add("fadein");
+  setTimeout(() => app.classList.remove("fadein"), 500);
+}
 async function boot(fromLogin) {
   if (!S.token) { S.token = await getUrlToken(); if (S.token) lsSet("token", S.token); }
-  if (!S.token) { await waitLogoFill(); viewLogin(); tellReady(); return; }
+  if (!S.token) { await waitLogoFill(); const f = await bootFadeOut(); viewLogin(); if (f) bootFadeIn(); tellReady(); return; }
   if (!fromLogin && !$("#app .boot")) $("#app").innerHTML = BOOT_HTML;   // 로고에 색이 차오르는 로딩 화면
   try {
     S.booting = true;
@@ -2998,10 +3011,11 @@ async function boot(fromLogin) {
     const [nr] = await Promise.all([noticeP, isSuper() ? loadAsum() : null]);
     if (nr) { S.notices = nr[0]; S.events = nr[1] || S.events || []; }
     S.booting = false;
-    render(); loadWeek(); prefetch();
+    const faded = !fromLogin && await bootFadeOut();
+    render(); if (faded) bootFadeIn(); loadWeek(); prefetch();
     if (nr) { loadPrayerBadge(); if (S.tab === "notice") markNoticesSeen(); } else loadNotices();
     if (window.MN_CF && isSuper()) api("adminBackupNotice").then(n => { S.bkNotice = n; if (n) renderView(); }).catch(() => {});
-  } catch (e) { S.booting = false; await waitLogoFill(); if (!/AUTH/.test(errMsg(e))) viewLogin(errMsg(e)); }
+  } catch (e) { S.booting = false; await waitLogoFill(); if (!/AUTH/.test(errMsg(e))) { const f = await bootFadeOut(); viewLogin(errMsg(e)); if (f) bootFadeIn(); } }
   tellReady();
 }
 boot();
