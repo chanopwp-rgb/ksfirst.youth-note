@@ -631,6 +631,8 @@
   #pform input{padding:7px 11px;border-radius:10px;min-height:0}
   #pform .pwrule{margin:6px 0 0;gap:5px} #pform .pwrule span{font-size:10.5px;padding:2px 8px}
   #pform .err{font-size:12px} #pform .err:empty{display:none} #pform .foot{margin-top:14px} #pform .foot .btn{padding:9px 16px;font-size:14px}
+  /* 화면 축소 시험 — 홈(공지 · 일정)만 전체를 90%로 (위 머리 부분 포함, 아래 메뉴 바는 그대로) */
+  body.sm #app>header, body.sm #view, body.sm .fab{zoom:.9}
   body{padding-top:env(safe-area-inset-top)}
   body::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top);background:var(--bg);z-index:60;pointer-events:none}   /* 스크롤해도 내용이 시계·배터리 줄 밑으로 비치지 않게 */
   .modal-bg{padding-top:calc(16px + env(safe-area-inset-top))}
@@ -1022,6 +1024,7 @@ function renderView() {
   const v = $("#view"); if (!v) return;
   if (S.tab === "check" && !canCheck()) S.tab = "notice";
   const hd = document.querySelector("#app>header"); if (hd) hd.classList.toggle("ext", S.tab !== "check" || !!S.villages.length);
+  document.body.classList.toggle("sm", S.tab === "notice");   // 화면 축소 시험: 홈(공지·일정)만 작게
   if (S.tab === "ahome") v.innerHTML = viewAdminHome();
   else if (S.tab === "check") { v.innerHTML = viewCheck(); pwBind(); }
   else if (S.tab === "stats") {
