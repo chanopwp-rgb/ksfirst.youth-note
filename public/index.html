@@ -1117,7 +1117,7 @@ function viewCheck() {
   const pct = mem.length ? Math.round(p / mem.length * 100) : 0;
   const CK = `<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>`, XX = `<svg viewBox="0 0 24 24"><path d="M7 7l10 10M17 7L7 17"/></svg>`;
   return hero(`<div class="ring"><div class="c" style="--pct:${pct}%"><div>${pct}%</div></div>
-      <div><b>${esc(S.village)} ${p} / ${mem.length}${due && mem.some(m => !S.week.status[m.id]) ? `<i class="rdot" title="체크 안 된 마을원이 있습니다"></i>` : ""}</b><p>출석 ${p} · 결석 ${a} · 미체크 ${mem.length - p - a}</p><p>${esc(commLabel(S.comm))} · 재적 ${mem.length}명</p></div></div>`) + `
+      <div><b>${esc(S.village)} ${p} / ${mem.length}${due && mem.some(m => !S.week.status[m.id]) ? `<i class="rdot" title="체크 안 된 마을원이 있습니다"></i>` : ""}</b><p>출석 ${p} · 결석 ${a} · 미체크 ${mem.length - p - a}</p><p>재적 ${mem.length}명</p></div></div>`) + `
   <section class="card sheet">${S.ctabs}
     <div class="shead"><b>마을원</b>${ro ? `<span class="badge">${{ before: "기간 전", after: "기간 지남", lock: "잠김" }[S.week.attWin] || "확인용"}</span>` : `<span>${S.user.role === "관리자" && mem.length ? `<button class="link${S.rmMode ? " rmon" : ""}" data-act="rmMode">${S.rmMode ? "완료" : "마을원 해제"}</button>` : ""}${S.rmMode ? "" : `<button class="link" data-act="allP" ${mem.length ? "" : "disabled"}>모두 출석</button>`}</span>`}</div>
     <div>${mem.length ? mem.map((m, i) => { const s = st[m.id] || ""; return `
