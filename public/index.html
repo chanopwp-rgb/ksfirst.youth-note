@@ -309,6 +309,7 @@
   .cseg button.on{background:#fff;color:var(--green);box-shadow:0 1px 2px rgba(0,0,0,.08)}
   .gmtabs{flex-basis:100%;width:100%;text-align:left}
   .cseg + .pwrow,.pwclosed + .pwrow{border-top:0;padding-top:4px}
+  .shead + .pwrow{border-top:0;padding-top:10px}
   .pwrow{padding:12px 0;border-top:1px solid var(--line)}
   .pwrow:first-of-type{border-top:0;padding-top:4px}
   .pwh{display:flex;align-items:center;gap:8px}
@@ -489,7 +490,7 @@
   .ring p{margin:3px 0 0;font-size:13px;color:rgba(255,255,255,.92)}
   .ring .rdot{box-shadow:0 0 0 2px var(--ring-in)}
   .sheet{position:relative;margin-top:-50px;border-radius:24px;box-shadow:0 6px 22px rgba(20,40,30,.1)}
-  .sheet .shead{display:flex;justify-content:space-between;align-items:center;margin-bottom:2px}
+  .sheet .shead{display:flex;justify-content:space-between;align-items:center;margin-bottom:2px;min-height:32px}
   .sheet .shead b{font-size:16px;font-weight:800}
   .sheet .mrow{border-top:1px solid #f0efea;padding:9px 0}
   .sheet .mrow:first-child{border-top:0}
@@ -1145,7 +1146,7 @@ function viewPrayWrite(hero) {
   if (!mem.length) return hero(sum) + `<section class="card sheet">${S.ctabs}<p class="muted small">마을원이 없습니다.</p></section>`;
   return hero(sum) + `
   <section class="card sheet pwrite">${S.ctabs}
-    ${closed ? `<div class="shead"><b>마을원</b><span class="badge">${{ before: "기간 전", after: "기간 지남", lock: "잠김" }[winOf(S.date)] || "확인 전용"}</span></div>` : ""}
+    <div class="shead"><b>마을원</b>${closed ? `<span class="badge">${{ before: "기간 전", after: "기간 지남", lock: "잠김" }[winOf(S.date)] || "확인 전용"}</span>` : ""}</div>
     ${mem.map((m, i) => {
       const t = pwText(pw, m.id).trim();
       return `<div class="pwrow"><div class="pwh"><b>${esc(m.name)}${dupName(mem, m) && m.birth ? ` <small>${esc(m.birth.slice(-2))}</small>` : ""}</b>${t && pwPo(pw, m.id) ? `<span class="potag">목사님만</span>` : ""}
