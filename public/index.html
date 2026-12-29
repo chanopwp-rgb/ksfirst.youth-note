@@ -2245,13 +2245,14 @@ function impOpen() {
   };
 }
 /* ---------- System 관리자 '관리 홈' (아래 탭 바 대신 카드로 기능을 고른다) ---------- */
+function loadAsum() {
+  S.asumLoading = true;
+  return Promise.all([api("adminSummary"), window.MN_CF ? api("adminBackups").catch(() => []) : Promise.resolve(null)])
+    .then(([r, bk]) => { S.asum = Object.assign({}, r || {}, { backups: bk }); }).catch(() => { S.asum = {}; })
+    .finally(() => { S.asumLoading = false; if (S.tab === "ahome" && !S.booting) renderView(); });
+}
 function viewAdminHome() {
-  if (!S.asum && !S.asumLoading) {
-    S.asumLoading = true;
-    Promise.all([api("adminSummary"), window.MN_CF ? api("adminBackups").catch(() => []) : Promise.resolve(null)])
-      .then(([r, bk]) => { S.asum = Object.assign({}, r || {}, { backups: bk }); }).catch(() => { S.asum = {}; })
-      .finally(() => { S.asumLoading = false; if (S.tab === "ahome") renderView(); });
-  }
+  if (!S.asum && !S.asumLoading) loadAsum();
   const s = S.asum || {}, t = new Date(), num = x => (x == null ? "–" : x);
   // 세 번째 칸: 백업 현황 (가장 최근 백업 날짜 + 월말 백업을 내려받았는지)
   const last = (s.backups || [])[0], lastMD = last ? `${+last.at.slice(5, 7)}/${+last.at.slice(8, 10)}` : "–";
@@ -2988,12 +2989,19 @@ async function boot(fromLogin) {
   if (!S.token) { await waitLogoFill(); viewLogin(); tellReady(); return; }
   if (!fromLogin && !$("#app .boot")) $("#app").innerHTML = BOOT_HTML;   // 로고에 색이 차오르는 로딩 화면
   try {
+    S.booting = true;
+    // 첫 화면(공지·일정)에 필요한 내용도 같이 받아 두고, 다 준비된 뒤에 로고 화면에서 넘어간다 ('불러오는 중'이 안 보이게)
+    const noticeP = Promise.all([api("listNotices"), api("listEvents").catch(() => null)]).catch(() => null);
     const [r] = await Promise.all([api("bootstrap"), fromLogin ? null : waitLogoFill()]);   // 데이터는 기다리는 동안 미리 받아 둔다
     applyYear(r.year); S.user = r.user; S.villages = r.villages; S.editable = r.editable || []; S.manage = r.manage || r.editable || []; S.special = r.special || {}; S.winOv = r.winOv || {}; setSeason(r.season); S.seasons = r.seasons || null; S.comms = r.comms || []; S.tab = isSuper() ? "ahome" : "notice"; S.asum = null; fixSelection(true);
     setUrlToken(S.token);
-    render(); loadWeek(); loadNotices(); prefetch();
+    const [nr] = await Promise.all([noticeP, isSuper() ? loadAsum() : null]);
+    if (nr) { S.notices = nr[0]; S.events = nr[1] || S.events || []; }
+    S.booting = false;
+    render(); loadWeek(); prefetch();
+    if (nr) { loadPrayerBadge(); if (S.tab === "notice") markNoticesSeen(); } else loadNotices();
     if (window.MN_CF && isSuper()) api("adminBackupNotice").then(n => { S.bkNotice = n; if (n) renderView(); }).catch(() => {});
-  } catch (e) { await waitLogoFill(); if (!/AUTH/.test(errMsg(e))) viewLogin(errMsg(e)); }
+  } catch (e) { S.booting = false; await waitLogoFill(); if (!/AUTH/.test(errMsg(e))) viewLogin(errMsg(e)); }
   tellReady();
 }
 boot();
