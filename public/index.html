@@ -131,7 +131,7 @@
   .login{max-width:380px;margin:8vh auto 0}
   .login .card{padding:24px}
   .err{color:var(--red);font-size:14px;min-height:20px;margin-top:10px}
-  .modal-bg{position:fixed;inset:0;background:rgba(20,26,22,.45);z-index:20;display:flex;align-items:center;justify-content:center;padding:16px}
+  .modal-bg{position:fixed;inset:0;background:rgba(20,26,22,.45);z-index:20;display:flex;align-items:flex-start;justify-content:center;padding:calc(env(safe-area-inset-top) + 7vh) 16px 16px;overflow-y:auto}   /* 팝업은 화면 가운데보다 위쪽에서 뜨게 (키보드에 덜 가리게) */
   .modal{background:#fff;width:100%;max-width:400px;border-radius:24px;padding:20px}
   .modal .foot{display:flex;gap:8px;justify-content:flex-end;margin-top:18px}
   .modal.de{max-width:640px;height:min(86vh,760px);display:flex;flex-direction:column}
