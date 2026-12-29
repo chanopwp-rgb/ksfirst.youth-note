@@ -132,7 +132,10 @@
   .login .card{padding:24px}
   .err{color:var(--red);font-size:14px;min-height:20px;margin-top:10px}
   .modal-bg{position:fixed;inset:0;background:rgba(20,26,22,.45);z-index:20;display:flex;align-items:flex-start;justify-content:center;padding:16px 16px 20vh;overflow-y:auto}
-  .modal-bg>.modal{margin:auto 0}   /* 팝업은 가운데보다 조금 위에 뜨게 (아래쪽 20%를 비워 둔 가운데). 길면 위에서부터 스크롤 */
+  .modal-bg>.modal{margin:auto 0}
+  .modal-bg>.modal:not(#pform){zoom:.9}   /* 팝업도 앱 화면처럼 90% (비밀번호 변경 창은 따로 줄여 둠) */
+  .modal-bg>.modal:not(#pform) :is(input,textarea,select){font-size:17.8px}
+  .modal-bg>.modal:not(#pform) :is(input:not([type=checkbox]):not([type=radio]),select){padding-top:8px;padding-bottom:8px;min-height:0}   /* 입력 글씨는 실제 16px 유지 (아이폰 확대 방지) */   /* 팝업은 가운데보다 조금 위에 뜨게 (아래쪽 20%를 비워 둔 가운데). 길면 위에서부터 스크롤 */
   .modal{background:#fff;width:100%;max-width:400px;border-radius:24px;padding:20px}
   .modal .foot{display:flex;gap:8px;justify-content:flex-end;margin-top:18px}
   .modal.de{max-width:640px;height:min(86vh,760px);display:flex;flex-direction:column}
