@@ -2755,6 +2755,7 @@ function openPasswordForm() {
   window.addEventListener("touchstart", e => {
     y0 = null;
     if (!S.user || S.refreshing || fired || $("#modalHost").innerHTML || e.touches.length !== 1 || !atTop()) return;
+    if (e.target && e.target.closest && e.target.closest("nav.tabs, .savebar, .fab, .moresheet")) return;   // 아래 바 · 제출 줄 · 버튼에서 시작한 터치는 당기기로 보지 않음 (누르기가 취소되지 않게)
     y0 = e.touches[0].clientY; x0 = e.touches[0].clientX; dy = 0; active = false;
   }, { passive: true });
   window.addEventListener("touchmove", e => {
@@ -2764,6 +2765,7 @@ function openPasswordForm() {
     const dx = Math.abs(t.clientX - x0);
     if (!active) {
       if (dy < 0 || dx > dy + 4) { y0 = null; return; }          // 위로 올리거나 옆으로 밀면 무시
+      if (dy < 6) return;                                        // 누를 때 생기는 작은 흔들림은 그냥 누르기로 (막으면 아이폰이 누르기를 취소함)
       // 아이폰은 첫 움직임에서 화면 전체 '고무줄'을 시작해 버리므로, 맨 위에서 아래로 움직이는 첫 순간부터 막는다
       if (e.cancelable) e.preventDefault();
       if (dy > 8 && atTop()) active = true; else return;
