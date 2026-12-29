@@ -652,8 +652,8 @@
   (function () {
     function say(html) { var m = document.getElementById("bootMsg"); if (m) m.innerHTML = html; }
     var btn = '<br><button onclick="location.reload()">다시 불러오기</button>';
-    window.addEventListener("error", function (e) { try { tellReady(); } catch (x) {} say("앱을 여는 중 오류가 났어요.<br><small>" + String(e.message || e).replace(/</g, "&lt;") + "</small>" + btn); });
-    setTimeout(function () { try { tellReady(); } catch (x) {} say("불러오는 데 시간이 오래 걸리고 있어요." + btn); }, 20000);
+    window.addEventListener("error", function (e) { try { tellReady(); } catch (x) {} say("앱을 여는 중 오류가 났습니다.<br><small>" + String(e.message || e).replace(/</g, "&lt;") + "</small>" + btn); });
+    setTimeout(function () { try { tellReady(); } catch (x) {} say("불러오는 데 시간이 오래 걸리고 있습니다." + btn); }, 20000);
   })();
 </script>
 <div id="savebarHost"></div>
@@ -780,8 +780,8 @@ const winAuto = d => ymdOf(new Date()) < d ? "before" : ymdOf(new Date()) >= add
 const winOf = d => { const o = (S.winOv || {})[d]; return o === "open" ? "" : o === "lock" ? "lock" : winAuto(d); };
 const prayerBefore = d => winOf(d) === "before";
 const prayerClosed = d => !!winOf(d);
-const prayerClosedMsg = d => ({ before: "그 주일 당일부터 토요일까지 기도제목을 작성할 수 있어요.", lock: "이 주일 기도제목은 잠겨 있어요." }[winOf(d)] || "일주일이 지나서 이 주일 기도제목은 작성·수정할 수 없어요.");
-const prayBtn = () => prayerClosed(S.date) ? `<div class="praybtn closed">${ICON.prayer}<span>${prayerBefore(S.date) ? "아직 기도제목 작성 기간이 아니에요" : winOf(S.date) === "lock" ? "이 주일 기도제목은 잠겨 있어요" : "기도제목 작성 기간이 지났어요"}</span></div>` : `<button class="praybtn" data-act="openPrayer">${ICON.prayer}<span>기도제목 작성</span></button>`;
+const prayerClosedMsg = d => ({ before: "그 주일 당일부터 토요일까지 기도제목을 작성할 수 있습니다.", lock: "이 주일 기도제목은 잠겨 있습니다." }[winOf(d)] || "일주일이 지나서 이 주일 기도제목은 작성·수정할 수 없습니다.");
+const prayBtn = () => prayerClosed(S.date) ? `<div class="praybtn closed">${ICON.prayer}<span>${prayerBefore(S.date) ? "아직 기도제목 작성 기간이 아닙니다" : winOf(S.date) === "lock" ? "이 주일 기도제목은 잠겨 있습니다" : "기도제목 작성 기간이 지났습니다"}</span></div>` : `<button class="praybtn" data-act="openPrayer">${ICON.prayer}<span>기도제목 작성</span></button>`;
 /** 테마를 고르면 기간을 알맞게 채워 준다 (크리스마스 주 · 부활주일 주 등) */
 function suggestRange(k) {
   const t = todayStr(), y = +t.slice(0, 4);
@@ -795,11 +795,11 @@ function suggestRange(k) {
 function viewSeasons() {
   const list = S.seasons || [], t = todayStr();
   return `<section class="card" id="sec-seasons">
-    <div class="ghead"><div><h2>시즌 테마</h2><p class="muted small">정한 기간에만 모든 사람의 앱 색이 바뀌고, 끝나면 기본 색으로 돌아와요.</p></div>
+    <div class="ghead"><div><h2>시즌 테마</h2><p class="muted small">정한 기간에만 모든 사람의 앱 색이 바뀌고, 끝나면 기본 색으로 돌아옵니다.</p></div>
       <button class="btn" data-act="newSeason">+ 테마</button></div>
     ${list.length ? `<div class="selist">${list.map(x => { const th = THEMES[x.theme] || THEMES[BASE_THEME], now = x.start <= t && t <= x.end, past = x.end < t;
       return `<button class="serow ${past ? "past" : ""}" data-act="editSeason" data-id="${esc(x.id)}"><i style="background:${th.bg || `linear-gradient(160deg,${th.green},${th.heroB})`}"></i><span><b>${esc(th.name)}</b>${now ? `<em>적용 중</em>` : past ? `<em class="done">지남</em>` : ""}<br><small>${x.start.slice(0, 4)}. ${fmtMD(x.start)} ~ ${fmtMD(x.end)}</small></span></button>`; }).join("")}</div>`
-      : `<p class="muted small" style="margin-top:12px">아직 정해 둔 테마가 없어요.</p>`}
+      : `<p class="muted small" style="margin-top:12px">아직 정해 둔 테마가 없습니다.</p>`}
   </section>`;
 }
 function openSeasonForm(se) {
@@ -807,7 +807,7 @@ function openSeasonForm(se) {
   const restore = () => applyTheme(curTheme());
   $("#modalHost").innerHTML = `<div class="modal-bg"><form class="modal tall" id="seform">
     <h2>${se ? "시즌 테마 수정" : "시즌 테마 추가"}</h2>
-    <p class="muted small" style="margin-top:4px">테마를 누르면 지금 화면에서 미리 볼 수 있어요.</p>
+    <p class="muted small" style="margin-top:4px">테마를 누르면 지금 화면에서 미리 볼 수 있습니다.</p>
     <div class="themes">${Object.keys(THEMES).filter(k => k !== BASE_THEME && !THEMES[k].hidden).map(k => { const t = THEMES[k]; return `<button type="button" class="th ${k === k0 ? "on" : ""}" data-act="previewSeason" data-k="${k}"><i style="background:${t.bg || `linear-gradient(160deg,${t.green},${t.heroB})`}"><b style="background:${t.accent}"></b></i><span>${t.name}</span></button>`; }).join("")}</div>
     <input type="hidden" id="seTheme" value="${k0}">
     <label class="lbl" for="seStart">시작일</label><input id="seStart" type="date" value="${r0.start}" required>
@@ -819,12 +819,12 @@ function openSeasonForm(se) {
   $("#seCancel").onclick = () => { $("#modalHost").innerHTML = ""; restore(); };
   const done = r => { S.seasons = r.seasons; setSeason(r.season); $("#modalHost").innerHTML = ""; renderView(); };
   if (se) $("#seDel").onclick = async () => {
-    try { done(await api("deleteSeason", se.id)); toast("시즌 테마를 지웠어요"); } catch (e) { if (!/AUTH/.test(errMsg(e)) && $("#seerr")) $("#seerr").textContent = errMsg(e); }
+    try { done(await api("deleteSeason", se.id)); toast("시즌 테마를 지웠습니다"); } catch (e) { if (!/AUTH/.test(errMsg(e)) && $("#seerr")) $("#seerr").textContent = errMsg(e); }
   };
   $("#seform").onsubmit = async ev => {
     ev.preventDefault();
     const btn = $("#seSave"); btn.disabled = true; btn.innerHTML = `<span class="spin"></span>저장 중…`;
-    try { done(await api("saveSeason", { id: se ? se.id : "", theme: $("#seTheme").value, start: $("#seStart").value, end: $("#seEnd").value })); toast(se ? "시즌 테마를 고쳤어요" : "시즌 테마를 추가했어요"); }
+    try { done(await api("saveSeason", { id: se ? se.id : "", theme: $("#seTheme").value, start: $("#seStart").value, end: $("#seEnd").value })); toast(se ? "시즌 테마를 고쳤습니다" : "시즌 테마를 추가했습니다"); }
     catch (e) { if (!/AUTH/.test(errMsg(e)) && $("#seerr")) { $("#seerr").textContent = errMsg(e); btn.disabled = false; btn.textContent = se ? "저장" : "추가"; } }
   };
 }
@@ -870,7 +870,7 @@ const canAddMem = () => ["관리자", "공동체리더", "목사"].includes(S.us
 /** (System 관리자) 마을원을 마을에서 해제 */
 async function removeMem(i) {
   const m = S.week && S.week.members[i]; if (!m) return;
-  if (!(await confirmBox(`${m.name} 님을 ${S.village}에서 해제할까요?\n지금까지의 출석 기록은 그대로 남아요.`, "해제하기"))) { renderView(); return; }
+  if (!(await confirmBox(`${m.name} 님을 ${S.village}에서 해제할까요?\n지금까지의 출석 기록은 그대로 남습니다.`, "해제하기"))) { renderView(); return; }
   try {
     await api("removeMember", S.comm, S.village, m.id);
     S.week.members = S.week.members.filter(x => x.id !== m.id);
@@ -878,13 +878,13 @@ async function removeMem(i) {
     Object.keys(S.weekCache).forEach(k => { if (k.endsWith("|" + vkey(S.comm, S.village))) delete S.weekCache[k]; });
     S.mvCache = {}; S.stats = null; S.youth = null;
     if (!S.week.members.length) S.rmMode = false;
-    toast(`${m.name} 님을 ${S.village}에서 해제했어요`);
+    toast(`${m.name} 님을 ${S.village}에서 해제했습니다`);
   } catch (e) { if (!/AUTH/.test(errMsg(e))) toast(errMsg(e)); }
   renderView();
 }
 /** 체크 안 된 마을원 안내 → [확인]을 누르면 첫 번째 사람 자리로 이동 */
 function missBox(miss) {
-  $("#modalHost").innerHTML = `<div class="modal-bg"><div class="modal"><p style="font-size:16px;font-weight:700;line-height:1.6;margin:6px 0 4px">체크하지 않은 마을원이 있어요</p>
+  $("#modalHost").innerHTML = `<div class="modal-bg"><div class="modal"><p style="font-size:16px;font-weight:700;line-height:1.6;margin:6px 0 4px">체크하지 않은 마을원이 있습니다</p>
     <div class="foot"><button class="btn" id="mOk">확인</button></div></div></div>`;
   $("#mOk").onclick = () => {
     $("#modalHost").innerHTML = "";
@@ -1056,8 +1056,8 @@ function bkBanner(v) {
   if (!(S.tab === "ahome" || S.tab === "notice" || (S.tab === "accounts" && (asub() === "backup" || asub() === "sys")))) return;
   const n = S.bkNotice, el = document.createElement("section");
   el.className = "card bknote";
-  el.innerHTML = `<div class="bkn-t">${esc(n.name.replace("월말_자동백업_", "").replace("-", "년 ") + "월")} 자동 백업이 만들어졌어요</div>
-    <p class="muted small">앱 안의 백업은 같은 Cloudflare 계정에 저장돼요. 계정에 문제가 생겨도 지킬 수 있게 내려받아서 컴퓨터나 구글 드라이브에 보관해 주세요. JSON은 [데이터 가져오기]로 되돌릴 때, 엑셀은 내용을 열어 볼 때 써요.</p>
+  el.innerHTML = `<div class="bkn-t">${esc(n.name.replace("월말_자동백업_", "").replace("-", "년 ") + "월")} 자동 백업이 만들어졌습니다</div>
+    <p class="muted small">앱 안의 백업은 같은 Cloudflare 계정에 저장됩니다. 계정에 문제가 생겨도 지킬 수 있게 내려받아서 컴퓨터나 구글 드라이브에 보관해 주세요. JSON은 [데이터 가져오기]로 되돌릴 때, 엑셀은 내용을 열어 볼 때 씁니다.</p>
     <div class="bkbtns"><a class="btn" href="/api/backup?t=${encodeURIComponent(S.token)}&id=${encodeURIComponent(n.id)}" download>JSON 받기</a><button type="button" class="btn" data-act="bkXlsx" data-id="${esc(n.id)}">엑셀 받기</button></div>`;
   el.querySelector("a").addEventListener("click", () => setTimeout(() => { S.bkNotice = null; const b = $(".bknote"); if (b) b.remove(); toast("내려받은 파일을 바깥에 보관해 주세요"); }, 400));
   const ak = v.querySelector(".akpis");
@@ -1075,7 +1075,7 @@ function bkBanner(v) {
 /* ---------- check ---------- */
 const dupName = (list, m) => list.filter(x => x.name === m.name).length > 1;
 function viewCheck() {
-  if (!S.villages.length) return `<div class="card center"><h2>담당 마을이 없어요</h2><p class="muted">관리자에게 계정의 공동체·마을 설정을 확인해 달라고 요청해 주세요.</p></div>`;
+  if (!S.villages.length) return `<div class="card center"><h2>담당 마을이 없습니다</h2><p class="muted">관리자에게 계정의 공동체·마을 설정을 확인해 달라고 요청해 주세요.</p></div>`;
   const idx = SUNDAYS.indexOf(S.date), cs = comms(), vs = villagesOf(S.comm);
   const src = S.week && !S.loadingWeek ? S.week.done : (S.doneCache && S.doneCache.date === S.date ? S.doneCache.list : null);
   const gm = isAllMeet(S.date), admin = S.user.role === "관리자";
@@ -1104,8 +1104,8 @@ function viewCheck() {
   if (canPray && (!S.pw || S.pw.key !== pwKey())) { S.pw = { key: pwKey(), loading: true, items: {}, drafts: {} }; loadPrayWrite(); }   // 제출하기 하나로 출석·기도제목을 같이 내려고 미리 불러 둔다
   if (csub === "pray") return viewPrayWrite(hero);
   const spT = specialOf(S.date);
-  if (gm) return hero(`<div class="gmhero"><b>${spT === "프리데이" ? "프리데이" : "전체모임 주일"}</b><p>${dLabel(S.date)} 주일은 ${spT}${spT === "프리데이" ? "라 청년교구 모임이 없어서" : "이라"}<br>마을 출석체크를 하지 않아요.</p></div>`)
-    + `<section class="card sheet gmcard ${spCls(spT)}">${S.ctabs ? `<div class="gmtabs">${S.ctabs}</div>` : ""}<b>${spMsg(spT)}</b>${canAllMeet() ? `<p class="muted small">위의 [${spT} 해제]를 누르면 다시 출석체크할 수 있어요.</p>` : ""}</section>`;
+  if (gm) return hero(`<div class="gmhero"><b>${spT === "프리데이" ? "프리데이" : "전체모임 주일"}</b><p>${dLabel(S.date)} 주일은 ${spT}${spT === "프리데이" ? "라 청년교구 모임이 없어서" : "이라"}<br>마을 출석체크를 하지 않습니다.</p></div>`)
+    + `<section class="card sheet gmcard ${spCls(spT)}">${S.ctabs ? `<div class="gmtabs">${S.ctabs}</div>` : ""}<b>${spMsg(spT)}</b>${canAllMeet() ? `<p class="muted small">위의 [${spT} 해제]를 누르면 다시 출석체크할 수 있습니다.</p>` : ""}</section>`;
   if (S.loadingWeek || !S.week || !S.draft) return hero(`<div class="ring"><div class="c"><div>…</div></div><div><b>${esc(S.village || "")}</b><p>불러오는 중…</p></div></div>`)
     + `<section class="card sheet center"><span class="spin"></span>불러오는 중…</section>`;
   const mem = S.week.members, st = S.draft.status, ro = !S.week.editable;
@@ -1113,13 +1113,13 @@ function viewCheck() {
   const pct = mem.length ? Math.round(p / mem.length * 100) : 0;
   const CK = `<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>`, XX = `<svg viewBox="0 0 24 24"><path d="M7 7l10 10M17 7L7 17"/></svg>`;
   return hero(`<div class="ring"><div class="c" style="--pct:${pct}%"><div>${pct}%</div></div>
-      <div><b>${esc(S.village)} ${p} / ${mem.length}${due && mem.some(m => !S.week.status[m.id]) ? `<i class="rdot" title="체크 안 된 마을원이 있어요"></i>` : ""}</b><p>출석 ${p} · 결석 ${a} · 미체크 ${mem.length - p - a}</p><p>${esc(commLabel(S.comm))} · 재적 ${mem.length}명</p></div></div>`) + `
+      <div><b>${esc(S.village)} ${p} / ${mem.length}${due && mem.some(m => !S.week.status[m.id]) ? `<i class="rdot" title="체크 안 된 마을원이 있습니다"></i>` : ""}</b><p>출석 ${p} · 결석 ${a} · 미체크 ${mem.length - p - a}</p><p>${esc(commLabel(S.comm))} · 재적 ${mem.length}명</p></div></div>`) + `
   <section class="card sheet">${S.ctabs}
     <div class="shead"><b>마을원</b>${ro ? `<span class="badge">${{ before: "기간 전", after: "기간 지남", lock: "잠김" }[S.week.attWin] || "확인 전용"}</span>` : `<span>${S.user.role === "관리자" && mem.length ? `<button class="link${S.rmMode ? " rmon" : ""}" data-act="rmMode">${S.rmMode ? "완료" : "마을원 해제"}</button>` : ""}${S.rmMode ? "" : `<button class="link" data-act="allP" ${mem.length ? "" : "disabled"}>모두 출석</button>`}</span>`}</div>
     <div>${mem.length ? mem.map((m, i) => { const s = st[m.id] || ""; return `
       <div class="mrow s-${s}${!s && S.missHi ? " miss" : ""}"><button class="mname" data-act="tap" data-i="${i}" ${ro ? "disabled" : ""}><span>${esc(m.name)}${dupName(mem, m) && m.birth ? ` <small>${esc(m.birth.slice(-2))}</small>` : ""}${m.bday && +m.bday.slice(0, 2) === monthOf(S.date) ? ` <span class="cake" title="${+m.bday.slice(0, 2)}월 ${+m.bday.slice(3, 5)}일 생일">${CAKE}<em>${+m.bday.slice(0, 2)}/${+m.bday.slice(3, 5)}</em></span>` : ""}${longTag(s === "A" ? (m.streak || 0) + 1 : s === "P" ? 0 : m.streak || 0)}</span></button>
         ${S.rmMode && !ro ? `<button class="rmbtn" data-act="rmMem" data-i="${i}">해제</button>` : `<div class="tg"><button class="${s === "P" ? "onP" : ""}" data-act="mark" data-i="${i}" data-s="P" aria-label="출석" title="출석" ${ro ? "disabled" : ""}>${CK}</button><button class="${s === "A" ? "onA" : ""}" data-act="mark" data-i="${i}" data-s="A" aria-label="결석" title="결석" ${ro ? "disabled" : ""}>${XX}</button></div>`}</div>`; }).join("")
-      : `<p class="muted small" style="padding:12px 0">마을원이 없어요. ${canAddMem() ? "아래에서 추가해 주세요." : "공동체리더나 목사님에게 마을원 추가를 요청해 주세요."}</p>`}</div>
+      : `<p class="muted small" style="padding:12px 0">마을원이 없습니다. ${canAddMem() ? "아래에서 추가해 주세요." : "공동체리더나 목사님에게 마을원 추가를 요청해 주세요."}</p>`}</div>
     ${!canAddMem() || !(S.manage || S.editable || []).includes(vkey(S.comm, S.village)) ? "" : `<button class="addbtn" data-act="openSearch">+ 마을원 추가</button>`}
   </section>
 `;
@@ -1137,9 +1137,9 @@ function viewPrayWrite(hero) {
   const pw = S.pw, mem = S.week && !S.loadingWeek ? S.week.members : null;
   const n = mem ? mem.filter(m => pwText(pw, m.id).trim()).length : 0;
   const sum = `<div class="ring"><div class="c" style="--pct:${mem && mem.length ? Math.round(n / mem.length * 100) : 0}%"><div>${n}</div></div>
-    <div><b>${esc(S.village || "")} 기도제목</b><p>${mem ? `${mem.length}명 중 ${n}명 작성` : "불러오는 중…"}</p><p>${closed ? "" : "제출해야 목사님과 공동체리더가 볼 수 있어요"}</p></div></div>`;
+    <div><b>${esc(S.village || "")} 기도제목</b><p>${mem ? `${mem.length}명 중 ${n}명 작성` : "불러오는 중…"}</p><p>${closed ? "" : "제출해야 목사님과 공동체리더가 볼 수 있습니다"}</p></div></div>`;
   if (!mem || pw.loading) return hero(sum) + `<section class="card sheet">${S.ctabs}<div class="center"><span class="spin"></span>불러오는 중…</div></section>`;
-  if (!mem.length) return hero(sum) + `<section class="card sheet">${S.ctabs}<p class="muted small">마을원이 없어요.</p></section>`;
+  if (!mem.length) return hero(sum) + `<section class="card sheet">${S.ctabs}<p class="muted small">마을원이 없습니다.</p></section>`;
   return hero(sum) + `
   <section class="card sheet pwrite">${S.ctabs}
     ${closed ? `<div class="shead"><b>마을원</b><span class="badge">${{ before: "기간 전", after: "기간 지남", lock: "잠김" }[winOf(S.date)] || "확인 전용"}</span></div>` : ""}
@@ -1183,7 +1183,7 @@ function openPrayWrite(i) {
     <h2>${esc(m.name)} 기도제목</h2>
     <p class="muted small" style="margin-top:4px">${dLabel(S.date)} 주일 · ${esc(S.village)}</p>
     <textarea id="pwText" maxlength="1000" placeholder="기도하는 분이 잘 이해할 수 있게&#10;상황을 구체적으로 적어 주세요.&#10;&#10;예) ${esc(PRAYER_EX[Math.floor(Math.random() * PRAYER_EX.length)])}" style="margin-top:12px;width:100%;height:200px;resize:none;line-height:1.6">${esc(pwText(pw, m.id))}</textarea>
-    <label class="pocheck"><input type="checkbox" id="pwPo" ${pwPo(pw, m.id) ? "checked" : ""}><span><b>목사님만 확인</b><small>체크하면 공동체리더에게는 보이지 않아요</small></span></label>
+    <label class="pocheck"><input type="checkbox" id="pwPo" ${pwPo(pw, m.id) ? "checked" : ""}><span><b>목사님만 확인</b><small>체크하면 공동체리더에게는 보이지 않습니다</small></span></label>
     <div class="err" id="pwErr"></div>
     <div class="foot"><button type="button" class="btn ghost" data-act="mclose">취소</button><button class="btn" id="pwDone">완료</button></div></form></div>`;
   const t = $("#pwText"); t.focus(); t.setSelectionRange(t.value.length, t.value.length);
@@ -1196,7 +1196,7 @@ function openPrayWrite(i) {
       await api("savePrayerDraft", { date: d, comm: c, village: v, id: m.id, text: t.value, pastorOnly: po });
       if (S.pw && S.pw.key === key) { S.pw.drafts[m.id] = t.value.trim(); (S.pw.draftsPo = S.pw.draftsPo || {})[m.id] = po; }
       S.pDirty = pwPending(S.pw);
-      $("#modalHost").innerHTML = ""; toast("임시저장했어요");
+      $("#modalHost").innerHTML = ""; toast("임시저장했습니다");
       if (S.tab === "check") renderView();
     } catch (er) { if (!/AUTH/.test(errMsg(er)) && $("#pwErr")) { $("#pwErr").textContent = errMsg(er); btn.disabled = false; btn.textContent = "완료"; } }
   };
@@ -1207,7 +1207,7 @@ async function savePrayWrite(withAtt) {
   pw.saving = true; renderSaveBar();
   try {
     await api("submitPrayers", { date: d, comm, village });
-    S.prayers = null; toast(withAtt ? `${village} 출석과 기도제목을 제출했어요` : `${village} 기도제목을 제출했어요`);
+    S.prayers = null; toast(withAtt ? `${village} 출석과 기도제목을 제출했습니다` : `${village} 기도제목을 제출했습니다`);
     S.pw = null; S.pDirty = false;
   } catch (e) { if (!/AUTH/.test(errMsg(e))) toast(errMsg(e)); pw.saving = false; }
   if (S.tab === "check") loadPrayBadgeSafe();
@@ -1234,8 +1234,8 @@ function renderSaveBar() {
     const sub = w ? `제출됨 · ${esc(w.savedAt.slice(5, 16).replace("-", "/"))} · ${esc(w.savedBy)}` : "아직 체크 전";
     const wt = S.csub === "pray" && document.querySelector(".pwrite") ? "기도제목" : "출석체크";
     const act = wt === "기도제목" ? "기도제목을 작성할" : "출석체크를 할";
-    const head = S.week.attWin === "before" ? `<b>아직 ${act} 수 없어요</b>그 주일 당일부터 토요일까지 할 수 있어요`
-      : S.week.attWin === "after" ? `<b>${wt} 기간이 지났어요</b>${sub}` : S.week.attWin === "lock" ? `<b>이 주일 ${wt}${wt === "기도제목" ? "은" : "는"} 잠겨 있어요</b>${sub}` : `<b>확인 전용</b>${sub}`;
+    const head = S.week.attWin === "before" ? `<b>아직 ${act} 수 없습니다</b>그 주일 당일부터 토요일까지 할 수 있습니다`
+      : S.week.attWin === "after" ? `<b>${wt} 기간이 지났습니다</b>${sub}` : S.week.attWin === "lock" ? `<b>이 주일 ${wt}${wt === "기도제목" ? "은" : "는"} 잠겨 있습니다</b>${sub}` : `<b>확인 전용</b>${sub}`;
     h.innerHTML = `<div class="savebar"><div class="in"><div class="st">${head}</div></div></div>`;
     return;
   }
@@ -1275,14 +1275,14 @@ function winRow() {
 async function setWinOv(mode) {
   const d = S.date, cur = (S.winOv || {})[d] || "";
   if (mode === cur) return;
-  const msg = mode === "open" ? `${dLabel(d)} 주일의 출석체크·기도제목을 풀까요?\n\n기간과 상관없이 마을리더들이 제출·수정할 수 있어요.`
-    : mode === "lock" ? `${dLabel(d)} 주일의 출석체크·기도제목을 잠글까요?\n\n기간 안이어도 아무도 제출·수정할 수 없어요.`
-    : `${dLabel(d)} 주일을 자동으로 되돌릴까요?\n\n그 주일 당일부터 토요일까지만 제출·수정할 수 있어요.`;
+  const msg = mode === "open" ? `${dLabel(d)} 주일의 출석체크·기도제목을 풀까요?\n\n기간과 상관없이 마을리더들이 제출·수정할 수 있습니다.`
+    : mode === "lock" ? `${dLabel(d)} 주일의 출석체크·기도제목을 잠글까요?\n\n기간 안이어도 아무도 제출·수정할 수 없습니다.`
+    : `${dLabel(d)} 주일을 자동으로 되돌릴까요?\n\n그 주일 당일부터 토요일까지만 제출·수정할 수 있습니다.`;
   if (!(await confirmBox(msg, mode === "open" ? "풀기" : mode === "lock" ? "잠그기" : "되돌리기"))) { renderView(); return; }
   try {
     S.winOv = (await api("setWeekWindow", d, mode)) || {};
     S.weekCache = {};
-    toast(mode === "open" ? `${dLabel(d)} 주일을 풀었어요` : mode === "lock" ? `${dLabel(d)} 주일을 잠갔어요` : `${dLabel(d)} 주일을 자동으로 되돌렸어요`);
+    toast(mode === "open" ? `${dLabel(d)} 주일을 풀었습니다` : mode === "lock" ? `${dLabel(d)} 주일을 잠갔습니다` : `${dLabel(d)} 주일을 자동으로 되돌렸습니다`);
     renderView();
   } catch (e) { if (!/AUTH/.test(errMsg(e))) toast(errMsg(e)); renderView(); }
 }
@@ -1290,18 +1290,18 @@ async function setWinOv(mode) {
 async function setSpecial(date, type) {
   const d = date || S.date, cur = specialOf(d);
   const msg = type
-    ? `${dLabel(d)} 주일을 ${type}${type === "프리데이" ? "로" : "으로"} 지정할까요?\n\n모든 마을이 이 주일 출석체크를 할 수 없고, 출석률 · 장기결석 · 엑셀에서 빠져요. 이미 체크한 기록은 지우지 않아요.`
-    : `${dLabel(d)} 주일의 ${cur} 지정을 해제할까요?\n\n다시 출석체크를 할 수 있고, 이미 체크한 기록은 출석률에 다시 반영돼요.`;
+    ? `${dLabel(d)} 주일을 ${type}${type === "프리데이" ? "로" : "으로"} 지정할까요?\n\n모든 마을이 이 주일 출석체크를 할 수 없고, 출석률 · 장기결석 · 엑셀에서 빠집니다. 이미 체크한 기록은 지우지 않습니다.`
+    : `${dLabel(d)} 주일의 ${cur} 지정을 해제할까요?\n\n다시 출석체크를 할 수 있고, 이미 체크한 기록은 출석률에 다시 반영됩니다.`;
   if (!(await confirmBox(msg, type ? "지정하기" : "해제하기"))) { renderView(); return; }
   try {
     S.special = (await api("setSpecialSunday", d, type)) || {};
     S.dirty = false; S.weekCache = {}; S.stats = null; S.mvCache = {};   // 출석률 · 장기결석이 바뀌므로 다시 불러온다
-    toast(type ? `${dLabel(d)} 주일을 ${type}${type === "프리데이" ? "로" : "으로"} 지정했어요` : `${dLabel(d)} 주일 ${cur}${cur === "프리데이" ? "를" : "을"} 해제했어요`);
+    toast(type ? `${dLabel(d)} 주일을 ${type}${type === "프리데이" ? "로" : "으로"} 지정했습니다` : `${dLabel(d)} 주일 ${cur}${cur === "프리데이" ? "를" : "을"} 해제했습니다`);
     if (S.tab === "check") loadWeek(); else renderView();
   } catch (e) { if (!/AUTH/.test(errMsg(e))) toast(errMsg(e)); renderView(); }
 }
 async function switchTo(fn) {
-  if (S.dirty && !(await confirmBox("제출하지 않은 변경사항이 있어요. 제출하지 않고 이동할까요?", "이동하기"))) { renderView(); return; }
+  if (S.dirty && !(await confirmBox("제출하지 않은 변경사항이 있습니다. 제출하지 않고 이동할까요?", "이동하기"))) { renderView(); return; }
   S.pDirty = false; S.pw = null;   // 기도제목 임시저장은 서버에 있어서 옮겨도 사라지지 않는다
   fn(); fixSelection(); lsSet("comm", S.comm); lsSet("village", S.village); S.dirty = false; loadWeek();
 }
@@ -1321,12 +1321,12 @@ async function save(quiet) {
   S.saving = true; renderSaveBar();
   try {
     await api("saveWeek", { date: S.date, comm: S.comm, village: S.village, status: S.draft.status },
-      n => { S.retrying = n; renderSaveBar(); toast("제출이 몰려서 잠시 후 다시 시도할게요…"); });
+      n => { S.retrying = n; renderSaveBar(); toast("제출이 몰려서 잠시 후 다시 시도하겠습니다…"); });
     S.retrying = 0;
-    S.dirty = false; S.stats = null; if (!quiet) toast(`${S.village} 출석을 제출했어요`);
+    S.dirty = false; S.stats = null; if (!quiet) toast(`${S.village} 출석을 제출했습니다`);
     Object.keys(S.weekCache).forEach(k => { if (k > S.date && k.endsWith("|" + vkey(S.comm, S.village))) delete S.weekCache[k]; });   // 다음 주들의 장기결석 표시가 바뀔 수 있음
     S.saving = false; await loadWeek();
-  } catch (e) { if (!/AUTH/.test(errMsg(e))) toast(RETRYABLE.test(e && e.message) ? "지금 제출이 많이 몰려 있어요. 잠시 후 다시 제출해 주세요." : (errMsg(e) || "제출하지 못했어요")); }
+  } catch (e) { if (!/AUTH/.test(errMsg(e))) toast(RETRYABLE.test(e && e.message) ? "지금 제출이 많이 몰려 있습니다. 잠시 후 다시 제출해 주세요." : (errMsg(e) || "제출하지 못했습니다")); }
   finally { S.saving = false; S.retrying = 0; renderSaveBar(); }
 }
 
@@ -1367,7 +1367,7 @@ async function openVillageYouth(comm, village) {
       <td>${y.mp + y.ma ? `${y.mp}/${y.mp + y.ma}` : "-"}</td><td><b>${pct(y.yp, y.ya)}</b><div class="meta">${y.yp}/${y.yp + y.ya}</div></td></tr>`).join("");
   $("#modalHost").innerHTML = shell(ys.length
     ? `<div class="tablewrap" style="margin-top:12px"><table class="ytable"><thead><tr><th>이름</th><th>${m}월 출석</th><th>${YEAR}년 출석률</th></tr></thead><tbody>${rows}</tbody></table></div>`
-    : `<p class="muted small" style="padding:14px 0">마을원이 없어요.</p>`);
+    : `<p class="muted small" style="padding:14px 0">마을원이 없습니다.</p>`);
 }
 /** 현황 마을 상세: 마을리더(마을부리더 포함)는 펼친 게 기본, 나머지는 접힌 게 기본 */
 const sOpenOf = k => { const o = (S.sOpen || {})[k]; return o === undefined ? (S.user && S.user.role === "마을리더") : o; };
@@ -1417,7 +1417,7 @@ function viewStats() {
   return `
   <div class="kpis"><div class="kpi"><small>마을</small><b>${villages.length}</b></div><div class="kpi"><small>재적</small><b>${totalMem}</b></div><div class="kpi"><small>${m}월 출석률</small><b>${stt ? Math.round(sp / stt * 100) + "%" : "-"}</b></div></div>
   <section class="card">${months}
-    <p class="muted small" style="margin:12px 2px 0">마을을 누르면 세부 현황을 볼 수 있어요.</p>
+    <p class="muted small" style="margin:12px 2px 0">마을을 누르면 세부 현황을 볼 수 있습니다.</p>
   </section>
   ${cards}`;
 }
@@ -1588,7 +1588,7 @@ function buildWorkbook(data, range) {
   return wb;
 }
 async function exportXlsx(btn) {
-  if (typeof XLSX === "undefined") { toast("엑셀 모듈을 불러오지 못했어요. 새로고침해 주세요."); return; }
+  if (typeof XLSX === "undefined") { toast("엑셀 모듈을 불러오지 못했습니다. 새로고침해 주세요."); return; }
   const range = $("#xRange").value;
   btn.disabled = true; btn.innerHTML = `<span class="spin"></span>파일 만드는 중…`;
   try {
@@ -1599,7 +1599,7 @@ async function exportXlsx(btn) {
     a.href = url; a.download = `${YEAR}_청년교구_마을출석_${range === "all" ? "전체" : range + "월"}.xlsx`;
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 5000);
-    toast("엑셀 파일을 내려받았어요");
+    toast("엑셀 파일을 내려받았습니다");
   } catch (e) { if (!/AUTH/.test(errMsg(e))) toast(errMsg(e)); }
   finally { if (document.body.contains(btn)) { btn.disabled = false; btn.textContent = "엑셀 파일 받기 (.xlsx)"; } }
 }
@@ -1643,7 +1643,7 @@ async function runSearch() {
     const r = await api("searchYouth", q);
     if (my !== S.sreq || !$("#sres")) return;
     S.sresults = r;
-    $("#sres").innerHTML = r.length ? r.map(searchRow).join("") + (r.length >= 30 ? `<p class="muted small">결과가 많아요. 이름을 더 입력해 주세요.</p>` : "") : `<p class="muted small">'${esc(q)}' 검색 결과가 없어요.</p>`;
+    $("#sres").innerHTML = r.length ? r.map(searchRow).join("") + (r.length >= 30 ? `<p class="muted small">결과가 많습니다. 이름을 더 입력해 주세요.</p>` : "") : `<p class="muted small">'${esc(q)}' 검색 결과가 없습니다.</p>`;
   } catch (e) { if (my === S.sreq && $("#sres") && !/AUTH/.test(errMsg(e))) $("#sres").innerHTML = `<p class="err">${esc(errMsg(e))}</p>`; }
 }
 async function addFromSearch(b) {
@@ -1657,7 +1657,7 @@ async function addFromSearch(b) {
     if (S.week && !S.week.members.some(x => x.id === m.id)) S.week.members.push(m);
     if (S.week) { const k = vkey(S.comm, S.village); S.week.done = S.week.done.filter(x => x !== k); S.doneCache = { date: S.date, list: S.week.done }; }
     S.stats = null;
-    toast(`${m.name} 님을 추가했어요`);
+    toast(`${m.name} 님을 추가했습니다`);
     if ($("#sres")) $("#sres").innerHTML = S.sresults.map(searchRow).join("");
     renderView();
   } catch (e) { if (!/AUTH/.test(errMsg(e))) toast(errMsg(e)); b.disabled = false; b.textContent = "추가"; }
@@ -1689,7 +1689,7 @@ function viewMine() {
   const sel = vs.length > 1 ? `<select class="inp" id="mvSel" style="margin-top:12px">${vs.map(v => { const kk = vkey(v.comm, v.village); return `<option value="${esc(kk)}" ${kk === k ? "selected" : ""}>${esc(v.comm ? v.comm + " · " + v.village : v.village)}</option>`; }).join("")}</select>` : "";
   return subTabs() + `
   <section class="card">
-    <div class="ghead"><div><h2>마을원 정보</h2><p class="muted small">마을원들의 정보와 상태를 볼 수 있어요.</p>${privacyNote()}</div></div>
+    <div class="ghead"><div><h2>마을원 정보</h2><p class="muted small">마을원들의 정보와 상태를 볼 수 있습니다.</p>${privacyNote()}</div></div>
     ${sel}
   </section>
   <section class="card wmark" id="mlist" style="${wmStyle()}"></section>`;
@@ -1697,7 +1697,7 @@ function viewMine() {
 async function renderMine(force) {
   const box = $("#mlist"); if (!box) return;
   const k = mineKey(), v = S.villages.find(x => vkey(x.comm, x.village) === k);
-  if (!v) { box.innerHTML = `<p class="muted small" style="padding:8px 0">볼 수 있는 마을이 없어요.</p>`; return; }
+  if (!v) { box.innerHTML = `<p class="muted small" style="padding:8px 0">볼 수 있는 마을이 없습니다.</p>`; return; }
   S.mvCache = S.mvCache || {};
   const draw = list => {
     if ($("#mlist") !== box || mineKey() !== k) return;
@@ -1705,7 +1705,7 @@ async function renderMine(force) {
       const bd = bdHTML(y.bday);
       const ph = y.phone ? `<a href="tel:${esc(y.phone)}" class="tel">${esc(fmtPhone(y.phone))}</a>` : "";
       return `<div class="yrow"><div><b>${esc(y.name)}</b>${longTag(y.streak)}${metaLine(y.type, [y.gender, y.birth, bd].filter(Boolean))}${ph || y.note ? `<div class="meta">${ph}${ph && y.note ? " · " : ""}${esc(y.note)}</div>` : ""}${courseHTML(y.course)}</div></div>`;
-    }).join("") : `<p class="muted small" style="padding:8px 0">마을원이 없어요.</p>`);
+    }).join("") : `<p class="muted small" style="padding:8px 0">마을원이 없습니다.</p>`);
   };
   S.mvAt = S.mvAt || {};
   if (S.mvCache[k] && !force) { draw(S.mvCache[k]); if (Date.now() - (S.mvAt[k] || 0) < 60000) return; }   // 1분 안에 본 마을은 다시 부르지 않음
@@ -1716,7 +1716,7 @@ async function renderMine(force) {
 function viewYouth() {
   return subTabs() + `
   <section class="card">
-    <div class="ghead"><div><h2>명단 검색</h2><p class="muted small">${seesPhone() ? "이름·생년·연락처 일부를 띄어 써서 검색하세요." : "이름·생년 일부를 띄어 써서 검색하세요."}${canEditYouth() ? " 이름을 누르면 정보를 수정할 수 있어요." : ""}</p>${privacyNote()}</div>
+    <div class="ghead"><div><h2>명단 검색</h2><p class="muted small">${seesPhone() ? "이름·생년·연락처 일부를 띄어 써서 검색하세요." : "이름·생년 일부를 띄어 써서 검색하세요."}${canEditYouth() ? " 이름을 누르면 정보를 수정할 수 있습니다." : ""}</p>${privacyNote()}</div>
       ${canAddYouth() ? `<button class="btn" data-act="newYouth">+ 등록</button>` : ""}</div>
     <input id="yq" placeholder="${seesPhone() ? "예) 홍길동 1998 5678" : "예) 홍길동 1998"}" value="${esc(S.yq)}" autocomplete="off" style="margin-top:12px">
   </section>
@@ -1732,11 +1732,11 @@ function youthRow(y) {
 function renderYouthList() {
   const box = $("#ylist"); if (!box) return;
   const r = S.youth;
-  if (!S.yq.trim()) { box.innerHTML = `<p class="muted small" style="padding:8px 0">검색어를 입력하면 결과가 여기에 나와요.</p>`; return; }
+  if (!S.yq.trim()) { box.innerHTML = `<p class="muted small" style="padding:8px 0">검색어를 입력하면 결과가 여기에 나옵니다.</p>`; return; }
   if (S.youthLoading || !r) { box.innerHTML = `<p class="muted small" style="padding:8px 0"><span class="spin"></span>검색 중…</p>`; return; }
   box.innerHTML = r.items.length
     ? `<p class="muted small" style="margin:0 0 4px">${r.total}명${r.total > r.items.length ? ` 중 ${r.items.length}명 표시 · 검색어를 더 입력해 주세요` : ""}</p>` + r.items.map(youthRow).join("")
-    : `<p class="muted small" style="padding:8px 0">'${esc(S.yq.trim())}' 검색 결과가 없어요.${canPost() ? " 새로 등록하려면 + 등록을 눌러 주세요." : ""}</p>`;
+    : `<p class="muted small" style="padding:8px 0">'${esc(S.yq.trim())}' 검색 결과가 없습니다.${canPost() ? " 새로 등록하려면 + 등록을 눌러 주세요." : ""}</p>`;
 }
 const searchYouthDebounced = debounce(() => loadYouth(), 250);
 async function loadYouth() {
@@ -1778,7 +1778,7 @@ function openYouthForm(name, edit) {
       const data = { name: $("#fName").value, gender: $("#fGender").value, birth: $("#fBirth").value, bday: ($("#fBdayM").value && $("#fBdayD").value) ? $("#fBdayM").value + "-" + $("#fBdayD").value : "", course: [...document.querySelectorAll("#fCourse .on")].map(b => b.dataset.c), phone: full ? $("#fPhone").value : "", note: full ? $("#fNote").value : "" };
       if (edit) {
         const y = await api("updateYouth", { id: edit.id, ...data });
-        $("#modalHost").innerHTML = ""; toast(`${y.name} 님 정보를 저장했어요`);
+        $("#modalHost").innerHTML = ""; toast(`${y.name} 님 정보를 저장했습니다`);
         Object.assign(edit, y); S.weekCache = {}; S.week = null;
         if (S.tab === "youth") renderYouthList();
         return;
@@ -1786,12 +1786,12 @@ function openYouthForm(name, edit) {
       const y = await api("addYouth", { ...data, force: btn.dataset.force === "1" });
       if (y && y.dup) {   // 이름·성별·생일이 같은 청년이 이미 있음 → 알려 주고 한 번 더 누르면 등록
         const line = d => `<li><b>${esc(d.name)}</b> <span class="muted">${esc([d.type, d.gender, d.birth, d.bday ? `${+d.bday.slice(0, 2)}월 ${+d.bday.slice(3, 5)}일` : "", d.where.length ? d.where.join(", ") : "마을 없음"].filter(Boolean).join(" · "))}</span></li>`;
-        $("#fdup").innerHTML = `<b>⚠️ 이름 · 성별 · 생일이 같은 청년이 이미 있어요.</b><ul>${y.dup.map(line).join("")}</ul>같은 사람이면 [취소]를 누르고, 다른 사람이면 [그래도 등록]을 눌러 주세요.`;
+        $("#fdup").innerHTML = `<b>⚠️ 이름 · 성별 · 생일이 같은 청년이 이미 있습니다.</b><ul>${y.dup.map(line).join("")}</ul>같은 사람이면 [취소]를 누르고, 다른 사람이면 [그래도 등록]을 눌러 주세요.`;
         $("#fdup").hidden = false; btn.dataset.force = "1"; btn.textContent = "그래도 등록"; btn.disabled = false;
         $("#fdup").scrollIntoView({ block: "center" });
         return;
       }
-      $("#modalHost").innerHTML = ""; toast(`${y.name} 님을 등록했어요`);
+      $("#modalHost").innerHTML = ""; toast(`${y.name} 님을 등록했습니다`);
       if (S.tab === "youth") { S.yq = y.name; renderView(); loadYouth(); }
     } catch (er) { if (!/AUTH/.test(errMsg(er)) && $("#ferr")) { $("#ferr").textContent = errMsg(er); btn.disabled = false; } }
   };
@@ -1900,11 +1900,11 @@ function viewEventsTab() {
   <section class="card">
     <div class="small muted" style="font-weight:700">${dLong(S.calSel)}${S.calSel === t ? " · 오늘" : ""}${holidayOf(S.calSel) ? ` · <span style="color:var(--red)">${esc(holidayOf(S.calSel))}</span>` : ""}${churchDayOf(S.calSel) ? ` · <span class="chdt">${churchDayOf(S.calSel)}</span>` : ""}</div>
     ${isAllMeet(S.calSel) ? `<div class="gmday ${spCls(specialOf(S.calSel))}"><b>${spMsg(specialOf(S.calSel))}</b>${canAllMeet() ? `<span class="gmbtns"><button class="btn ghost" data-act="special" data-t="" data-d="${S.calSel}">${specialOf(S.calSel)} 해제</button></span>` : ""}</div>` : ""}
-    ${dayEv.length ? `<div class="evlist">${dayEv.map(e => evRow(e, false)).join("")}</div>` : `<p class="muted small" style="padding:10px 0 0">이 날은 일정이 없어요.</p>`}
+    ${dayEv.length ? `<div class="evlist">${dayEv.map(e => evRow(e, false)).join("")}</div>` : `<p class="muted small" style="padding:10px 0 0">이 날은 일정이 없습니다.</p>`}
   </section>
   <section class="card">
     <h2>다가오는 일정</h2>
-    ${upcoming.length ? `<div class="evlist">${upcoming.map(e => evRow(e, true)).join("")}</div>` : `<p class="muted small" style="padding:10px 0 0">다가오는 일정이 없어요.</p>`}
+    ${upcoming.length ? `<div class="evlist">${upcoming.map(e => evRow(e, true)).join("")}</div>` : `<p class="muted small" style="padding:10px 0 0">다가오는 일정이 없습니다.</p>`}
   </section>`;
 }
 /** 일정 올리기·고치기 */
@@ -1912,7 +1912,7 @@ function openEventForm(e, day) {
   $("#modalHost").innerHTML = `<div class="modal-bg"><form class="modal tall" id="evform">
     <h2>${e ? "일정 수정" : "일정 추가"}</h2>
     ${!e && canAllMeet() ? `<label class="lbl" style="margin-top:14px">종류</label><div class="seg evkind">${["일정", ...SPECIALS].map((k, i) => `<label><input type="radio" name="evKind" value="${i ? k : ""}" ${i ? "" : "checked"}><span>${k}</span></label>`).join("")}</div>
-    <p class="muted small evsp" hidden>이 주일은 모든 마을이 출석체크를 하지 않고, 출석률 · 장기결석 · 엑셀에서 빠져요.<br>날짜만 고르고 [추가]를 누르면 돼요.</p>` : ""}
+    <p class="muted small evsp" hidden>이 주일은 모든 마을이 출석체크를 하지 않고, 출석률 · 장기결석 · 엑셀에서 빠집니다.<br>날짜만 고르고 [추가]를 누르면 됩니다.</p>` : ""}
     <div class="evgen"><label class="lbl" for="evTitle" style="margin-top:14px">제목 *</label><input id="evTitle" maxlength="60" value="${esc(e ? e.title : "")}" required></div>
     <label class="lbl" for="evDate">날짜 *</label><input id="evDate" type="date" value="${esc(e ? e.date : day || todayStr())}" required>
     <div class="evgen"><label class="chk"><input type="checkbox" id="evMulti" ${e && e.end ? "checked" : ""}> 연속 일정</label>
@@ -1933,12 +1933,12 @@ function openEventForm(e, day) {
     ev.preventDefault();
     const sp = kind(), d = $("#evDate").value;
     if (sp) {
-      if (!SUNDAYS.includes(d)) { $("#everr").textContent = `${sp}${sp === "프리데이" ? "는" : "은"} ${YEAR}년 주일에만 지정할 수 있어요. 날짜를 주일로 골라 주세요.`; return; }
+      if (!SUNDAYS.includes(d)) { $("#everr").textContent = `${sp}${sp === "프리데이" ? "는" : "은"} ${YEAR}년 주일에만 지정할 수 있습니다. 날짜를 주일로 골라 주세요.`; return; }
       const btn = $("#evSave"); btn.disabled = true; btn.innerHTML = `<span class="spin"></span>저장 중…`;
       try {
         S.special = (await api("setSpecialSunday", d, sp)) || {};
         S.weekCache = {}; S.stats = null; S.mvCache = {};   // 출석률 · 장기결석이 바뀌므로 다시 불러온다
-        toast(`${dLabel(d)} 주일을 ${sp}${sp === "프리데이" ? "로" : "으로"} 지정했어요`);
+        toast(`${dLabel(d)} 주일을 ${sp}${sp === "프리데이" ? "로" : "으로"} 지정했습니다`);
         S.calSel = d; S.calMonth = d.slice(0, 7); $("#modalHost").innerHTML = "";
         if (S.tab === "notice") renderView();
       } catch (er) { if (!/AUTH/.test(errMsg(er)) && $("#everr")) { $("#everr").textContent = errMsg(er); btn.disabled = false; btn.textContent = "추가"; } }
@@ -1947,7 +1947,7 @@ function openEventForm(e, day) {
     const btn = $("#evSave"); btn.disabled = true; btn.innerHTML = `<span class="spin"></span>저장 중…`;
     try {
       await api("saveEvent", { id: e ? e.id : "", title: $("#evTitle").value, date: $("#evDate").value, end: $("#evMulti").checked ? $("#evEnd").value : "", time: $("#evTime").value, place: $("#evPlace").value, memo: $("#evMemo").value });
-      S.events = await api("listEvents"); toast(e ? "일정을 고쳤어요" : "일정을 올렸어요");
+      S.events = await api("listEvents"); toast(e ? "일정을 고쳤습니다" : "일정을 올렸습니다");
       S.calSel = $("#evDate").value; S.calMonth = S.calSel.slice(0, 7); $("#modalHost").innerHTML = "";
       if (S.tab === "notice") renderView();
     } catch (er) { if (!/AUTH/.test(errMsg(er)) && $("#everr")) { $("#everr").textContent = errMsg(er); btn.disabled = false; btn.textContent = e ? "저장" : "추가"; } }
@@ -1956,7 +1956,7 @@ function openEventForm(e, day) {
 async function deleteEventUI(id) {
   const e = (S.events || []).find(x => x.id === id);
   if (!(await confirmBox(`'${e ? e.title : "이"}' 일정을 지울까요?`, "삭제"))) { if (e) openEventForm(e); return; }
-  try { await api("deleteEvent", id); S.events = await api("listEvents"); toast("일정을 지웠어요"); $("#modalHost").innerHTML = ""; if (S.tab === "notice") renderView(); }
+  try { await api("deleteEvent", id); S.events = await api("listEvents"); toast("일정을 지웠습니다"); $("#modalHost").innerHTML = ""; if (S.tab === "notice") renderView(); }
   catch (er) { if (!/AUTH/.test(errMsg(er))) toast(errMsg(er)); }
 }
 function viewNotice() {
@@ -1965,7 +1965,7 @@ function viewNotice() {
   // 공지 작성: 오른쪽 아래에 떠 있는 버튼 (스크롤해도 같은 자리). 목록 끝이 가리지 않게 아래 여백도 함께
   const fab = canPost() ? `<div class="fabpad"></div><button class="fab" data-act="newNotice"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>공지 작성</button>` : "";
   const evc = noticeSubTabs();
-  if (!S.notices.length) return evc + `<div class="card center"><p class="muted">아직 올라온 공지가 없어요.</p></div>` + fab;
+  if (!S.notices.length) return evc + `<div class="card center"><p class="muted">아직 올라온 공지가 없습니다.</p></div>` + fab;
   // 고정 공지는 맨 위에 펼쳐서 보여 주고, 아래 공지 목록에도 다른 공지와 함께 (올린 순서대로) 들어간다
   const pins = S.notices.filter(n => n.pinned), all = S.notices;
   const pages = Math.max(1, Math.ceil(all.length / NOTICE_PER_PAGE));
@@ -2078,16 +2078,16 @@ function openNoticeForm(n) {
     <label class="lbl" for="nTarget" style="margin-top:14px">대상</label>
     <select class="inp" id="nTarget">${targets.map(t => `<option value="${esc(t)}" ${t === cur ? "selected" : ""}>${t === "전체" ? "전체 (모든 리더)" : esc(t)}</option>`).join("")}</select>
     <label class="lbl" for="nTitle">제목 *</label><input id="nTitle" maxlength="60" value="${esc(n ? n.title : "")}" required>
-    <label class="lbl" for="nBody">내용</label><textarea id="nBody" rows="7" maxlength="3000" placeholder="리더들에게 전할 내용을 적어 주세요. 링크도 붙여넣을 수 있어요.">${esc(n ? n.body : "")}</textarea>
+    <label class="lbl" for="nBody">내용</label><textarea id="nBody" rows="7" maxlength="3000" placeholder="리더들에게 전할 내용을 적어 주세요. 링크도 붙여넣을 수 있습니다.">${esc(n ? n.body : "")}</textarea>
     <label class="chk" id="nPinRow"><input type="checkbox" id="nPin" ${n && n.pinned ? "checked" : ""}> 상단에 고정</label>
-    <p class="muted small" id="nPinHelp" style="margin:4px 0 0 28px">고정 공지는 하나만 둘 수 있어요. 고정하면 기존 고정 공지는 일반 공지로 내려가요.</p>
+    <p class="muted small" id="nPinHelp" style="margin:4px 0 0 28px">고정 공지는 하나만 둘 수 있습니다. 고정하면 기존 고정 공지는 일반 공지로 내려갑니다.</p>
     <div class="err" id="nerr"></div>
     <div class="foot"><button type="button" class="btn ghost" data-act="mclose">취소</button><button class="btn" id="nSave">${n ? "수정" : "올리기"}</button></div></form></div>`;
   const syncPin = () => {
     const all = $("#nTarget").value === "전체";
     $("#nPin").disabled = !all; if (!all) $("#nPin").checked = false;
     $("#nPinRow").style.opacity = all ? "1" : ".45";
-    $("#nPinHelp").textContent = all ? "고정 공지는 하나만 둘 수 있어요. 고정하면 기존 고정 공지는 일반 공지로 내려가요." : "상단 고정은 전체 공지만 할 수 있어요.";
+    $("#nPinHelp").textContent = all ? "고정 공지는 하나만 둘 수 있습니다. 고정하면 기존 고정 공지는 일반 공지로 내려갑니다." : "상단 고정은 전체 공지만 할 수 있습니다.";
   };
   $("#nTarget").onchange = syncPin; syncPin();
   if (!n) $("#nTitle").focus();
@@ -2096,7 +2096,7 @@ function openNoticeForm(n) {
     const btn = $("#nSave"); btn.disabled = true;
     try {
       await api("saveNotice", { id: n ? n.id : "", target: $("#nTarget").value, title: $("#nTitle").value, body: $("#nBody").value, pinned: $("#nPin").checked && $("#nTarget").value === "전체" });
-      $("#modalHost").innerHTML = ""; toast(n ? "공지를 수정했어요" : "공지를 올렸어요");
+      $("#modalHost").innerHTML = ""; toast(n ? "공지를 수정했습니다" : "공지를 올렸습니다");
       if (!n) S.noticePage = 1;
       await loadNotices(); markNoticesSeen(); render();
     } catch (er) { if (!/AUTH/.test(errMsg(er)) && $("#nerr")) { $("#nerr").textContent = errMsg(er); btn.disabled = false; } }
@@ -2105,7 +2105,7 @@ function openNoticeForm(n) {
 async function delNotice(id) {
   const n = (S.notices || []).find(x => x.id === id); if (!n) return;
   if (!(await confirmBox(`'${n.title}' 공지를 삭제할까요?`, "삭제"))) return;
-  try { await api("deleteNotice", id); toast("삭제했어요"); await loadNotices(); }
+  try { await api("deleteNotice", id); toast("삭제했습니다"); await loadNotices(); }
   catch (e) { if (!/AUTH/.test(errMsg(e))) toast(errMsg(e)); }
 }
 
@@ -2137,7 +2137,7 @@ async function copyText(text) {
 async function copyNotice(id) {
   const n = (S.notices || []).find(x => x.id === id); if (!n) return;
   const text = n.body ? `${n.title}\n\n${n.body}` : n.title;
-  toast(await copyText(text) ? "공지 내용을 복사했어요" : "복사하지 못했어요. 내용을 길게 눌러 복사해 주세요.");
+  toast(await copyText(text) ? "공지 내용을 복사했습니다" : "복사하지 못했습니다. 내용을 길게 눌러 복사해 주세요.");
 }
 
 
@@ -2156,7 +2156,7 @@ async function deOpen(name) {
 function deRender() {
   const d = S.de.data;
   $("#modalHost").innerHTML = `<div class="modal-bg"><div class="modal de">
-    <div class="ghead"><div><h2>데이터 편집</h2><p class="muted small">행을 누르면 고치거나 지울 수 있어요.</p></div>
+    <div class="ghead"><div><h2>데이터 편집</h2><p class="muted small">행을 누르면 고치거나 지울 수 있습니다.</p></div>
       <button type="button" class="btn ghost" data-act="mclose">닫기</button></div>
     <div class="debar">
       <select class="inp" id="deSel">${S.de.list.map(t => `<option value="${esc(t.name)}" ${t.name === S.de.name ? "selected" : ""}>${esc(t.name)} (${t.rows})</option>`).join("")}</select>
@@ -2174,10 +2174,10 @@ function deList() {
   const terms = S.de.q.trim().split(/\s+/).filter(Boolean);
   const hits = d.rows.filter(r => terms.every(t => r.v.some(v => String(v).includes(t))));
   const show = hits.slice(-DE_MAX).reverse();   // 최근(아래쪽) 행부터
-  box.innerHTML = `<p class="muted small" style="margin:6px 2px">${hits.length}행${hits.length > DE_MAX ? ` · 최근 ${DE_MAX}행만 보여요. 검색으로 좁혀 주세요.` : ""}</p>` +
+  box.innerHTML = `<p class="muted small" style="margin:6px 2px">${hits.length}행${hits.length > DE_MAX ? ` · 최근 ${DE_MAX}행만 보입니다. 검색으로 좁혀 주세요.` : ""}</p>` +
     (show.length ? show.map(r => `<button type="button" class="derow" data-act="deEdit" data-row="${r.row}">
       <span class="dern">${r.row}</span><span class="dev">${r.v.map((v, j) => d.mask.includes(j) ? "" : esc(v)).filter(Boolean).slice(0, 6).join(" · ") || "(빈 행)"}</span></button>`).join("")
-      : `<p class="muted small center" style="padding:20px">찾는 행이 없어요.</p>`);
+      : `<p class="muted small center" style="padding:20px">찾는 행이 없습니다.</p>`);
 }
 function deEdit(row) {
   const d = S.de.data, r = row ? d.rows.find(x => x.row === row) : null;
@@ -2195,12 +2195,12 @@ function deEdit(row) {
     e.preventDefault();
     const btn = $("#deSave"); btn.disabled = true;
     const vals = Array.from({ length: cols }, (_, j) => $("#def" + j).value);
-    try { await api("adminDataSave", S.de.name, row || 0, vals); toast("저장했어요"); S.de.list = null; S.accounts = null; S.youth = null; S.stats = null; S.weekCache = {}; await deOpen(S.de.name); }
+    try { await api("adminDataSave", S.de.name, row || 0, vals); toast("저장했습니다"); S.de.list = null; S.accounts = null; S.youth = null; S.stats = null; S.weekCache = {}; await deOpen(S.de.name); }
     catch (er) { if (!/AUTH/.test(errMsg(er)) && $("#deErr")) { $("#deErr").textContent = errMsg(er); btn.disabled = false; } }
   };
   if ($("#deDel")) $("#deDel").onclick = async () => {
-    if (!(await confirmBox(`${S.de.name} ${row}행을 지울까요?\n지운 행은 되돌릴 수 없어요.`, "지우기"))) return;
-    try { await api("adminDataDelete", S.de.name, row); toast("지웠어요"); S.de.list = null; S.accounts = null; S.youth = null; S.stats = null; S.weekCache = {}; await deOpen(S.de.name); }
+    if (!(await confirmBox(`${S.de.name} ${row}행을 지울까요?\n지운 행은 되돌릴 수 없습니다.`, "지우기"))) return;
+    try { await api("adminDataDelete", S.de.name, row); toast("지웠습니다"); S.de.list = null; S.accounts = null; S.youth = null; S.stats = null; S.weekCache = {}; await deOpen(S.de.name); }
     catch (er) { if (!/AUTH/.test(errMsg(er))) toast(errMsg(er)); }
   };
 }
@@ -2208,7 +2208,7 @@ function deEdit(row) {
 function impOpen() {
   $("#modalHost").innerHTML = `<div class="modal-bg"><div class="modal">
     <h2>데이터 가져오기</h2>
-    <p class="muted small" style="margin-top:8px;line-height:1.6">이전 파일(.json)을 고르면 <b>지금 데이터가 모두 그 파일 내용으로 바뀌어요.</b> 바꾸기 전 데이터는 백업 목록에 남아요.</p>
+    <p class="muted small" style="margin-top:8px;line-height:1.6">이전 파일(.json)을 고르면 <b>지금 데이터가 모두 그 파일 내용으로 바뀝니다.</b> 바꾸기 전 데이터는 백업 목록에 남습니다.</p>
     <input type="file" id="impFile" accept=".json,application/json" style="margin-top:12px">
     <div class="err" id="impErr"></div>
     <div class="foot"><button type="button" class="btn ghost" data-act="mclose">취소</button><button type="button" class="btn" id="impGo" disabled>가져오기</button></div>
@@ -2219,11 +2219,11 @@ function impOpen() {
     const f = e.target.files[0]; if (!f) return;
     try {
       dump = JSON.parse(await f.text());
-      if (dump.format !== "maeulnote-1") throw new Error("마을NOTE 이전 파일이 아니에요.");
+      if (dump.format !== "maeulnote-1") throw new Error("마을NOTE 이전 파일이 아닙니다.");
       const a = dump.books.ACTIVE.sheets.map(s => `${s.name} ${Math.max(0, s.data.length - 1)}행`).join(" · ");
       $("#impErr").innerHTML = `<span style="color:var(--muted)">${esc(dump.at || "")} · ${esc(a)}</span>`;
       $("#impGo").disabled = false;
-    } catch (er) { $("#impErr").textContent = "파일을 읽지 못했어요: " + errMsg(er); }
+    } catch (er) { $("#impErr").textContent = "파일을 읽지 못했습니다: " + errMsg(er); }
   };
   $("#impGo").onclick = async () => {
     if (!dump || !(await confirmBox("지금 데이터를 이 파일 내용으로 모두 바꿀까요?", "바꾸기"))) return;
@@ -2231,16 +2231,16 @@ function impOpen() {
     try {
       const r = await api("adminImport", dump);
       $("#modalHost").innerHTML = `<div class="modal-bg"><div class="modal">
-        <h2>가져왔어요</h2>
+        <h2>가져왔습니다</h2>
         <p style="line-height:1.7;margin-top:8px">계정 ${r.accounts} · 청년 ${r.youth} · 마을원 ${r.members} · 출석 ${r.attendance}</p>
-        <p class="muted small" style="line-height:1.6;margin-top:8px">계정이 이전 파일 내용으로 바뀌었어요. <b>원래 쓰던 아이디와 비밀번호</b>로 다시 로그인해 주세요.</p>
+        <p class="muted small" style="line-height:1.6;margin-top:8px">계정이 이전 파일 내용으로 바뀌었습니다. <b>원래 쓰던 아이디와 비밀번호</b>로 다시 로그인해 주세요.</p>
         <div class="foot"><button type="button" class="btn" id="impDone">다시 로그인</button></div>
       </div></div>`;
       $("#impDone").onclick = () => location.reload();
     } catch (er) {
       const m = errMsg(er);
       if (/AUTH/.test(m)) return;
-      $("#modalHost").innerHTML = `<div class="modal-bg"><div class="modal"><h2>가져오지 못했어요</h2><p class="err" style="margin-top:8px">${esc(m)}</p><div class="foot"><button type="button" class="btn" data-act="mclose">닫기</button></div></div></div>`;
+      $("#modalHost").innerHTML = `<div class="modal-bg"><div class="modal"><h2>가져오지 못했습니다</h2><p class="err" style="margin-top:8px">${esc(m)}</p><div class="foot"><button type="button" class="btn" data-act="mclose">닫기</button></div></div></div>`;
     }
   };
 }
@@ -2283,7 +2283,7 @@ function viewAdminHome() {
 }
 /** 백업(또는 지금 데이터)을 엑셀 파일로: 표마다 시트 하나씩 */
 async function bkXlsx(id, btn) {
-  if (typeof XLSX === "undefined") { toast("엑셀 기능을 불러오지 못했어요. 잠시 후 다시 해 주세요."); return; }
+  if (typeof XLSX === "undefined") { toast("엑셀 기능을 불러오지 못했습니다. 잠시 후 다시 해 주세요."); return; }
   const label = btn ? btn.textContent : "";
   if (btn) { btn.disabled = true; btn.textContent = "만드는 중…"; }
   try {
@@ -2313,12 +2313,12 @@ async function bkXlsx(id, btn) {
     if (props.length) add("설정", [["항목", "값"], ...props.map(k => [k, dump.props[k]])]);
     XLSX.writeFile(wb, name + ".xlsx");
     if (S.bkNotice && id && id === S.bkNotice.id) { S.bkNotice = null; const b = $(".bknote"); if (b) b.remove(); }
-  } catch (e) { toast("엑셀로 받지 못했어요. " + ((e && e.message) || "")); }
+  } catch (e) { toast("엑셀로 받지 못했습니다. " + ((e && e.message) || "")); }
   finally { if (btn) { btn.disabled = false; btn.textContent = label; } }
 }
 async function bkDel(id) {
   if (!(await confirmBox("이 백업을 지울까요?", "지우기"))) return;
-  try { await api("adminDeleteBackup", id); toast("백업을 지웠어요"); bkOpen(); } catch (e) { if (!/AUTH/.test(errMsg(e))) toast(errMsg(e)); }
+  try { await api("adminDeleteBackup", id); toast("백업을 지웠습니다"); bkOpen(); } catch (e) { if (!/AUTH/.test(errMsg(e))) toast(errMsg(e)); }
 }
 async function bkOpen() {
   $("#modalHost").innerHTML = `<div class="modal-bg"><div class="modal center"><span class="spin"></span>불러오는 중…</div></div>`;
@@ -2326,11 +2326,11 @@ async function bkOpen() {
   try { list = await api("adminBackups"); } catch (e) { $("#modalHost").innerHTML = ""; if (!/AUTH/.test(errMsg(e))) toast(errMsg(e)); return; }
   $("#modalHost").innerHTML = `<div class="modal-bg"><div class="modal tall">
     <h2>백업 목록</h2>
-    <p class="muted small" style="margin-top:6px;line-height:1.6">매달 마지막 날 밤 11시 · 새해 시작 · 데이터 초기화 · 가져오기 전에 자동으로 만들어진 백업이에요. 월말 자동 백업은 최근 12개만 남아요. JSON 파일은 [데이터 가져오기]로 되돌릴 때, 엑셀 파일은 내용을 열어 볼 때 써요.</p>
+    <p class="muted small" style="margin-top:6px;line-height:1.6">매달 마지막 날 밤 11시 · 새해 시작 · 데이터 초기화 · 가져오기 전에 자동으로 만들어진 백업입니다. 월말 자동 백업은 최근 12개만 남습니다. JSON 파일은 [데이터 가져오기]로 되돌릴 때, 엑셀 파일은 내용을 열어 볼 때 씁니다.</p>
     <div style="margin-top:10px">${list.length ? list.map(b => `<div class="bkrow"><div><b>${esc(b.name)}</b><div class="muted small">${esc(b.at)}</div></div>
       <a class="btn ghost small" href="/api/backup?t=${encodeURIComponent(S.token)}&id=${encodeURIComponent(b.id)}" download>JSON</a>
       <button type="button" class="btn ghost small" data-act="bkXlsx" data-id="${esc(b.id)}">엑셀</button>
-      <button type="button" class="btn ghost small" data-act="bkDel" data-id="${esc(b.id)}" style="color:var(--red)">삭제</button></div>`).join("") : `<p class="muted small center" style="padding:16px">백업이 아직 없어요.</p>`}</div>
+      <button type="button" class="btn ghost small" data-act="bkDel" data-id="${esc(b.id)}" style="color:var(--red)">삭제</button></div>`).join("") : `<p class="muted small center" style="padding:16px">백업이 아직 없습니다.</p>`}</div>
     <div class="foot"><button type="button" class="btn ghost" data-act="mclose">닫기</button></div>
   </div></div>`;
 }
@@ -2338,12 +2338,12 @@ async function bkOpen() {
 /* ---------- accounts (admin) ---------- */
 const ROLE_ORDER = ["관리자", "목사", "임원", "공동체리더", "마을리더", "마을부리더"];
 const ROLE_HELP = {
-  "관리자": "모든 기능을 쓸 수 있어요. 공동체·마을은 비워 둬요.",
-  "목사": "모든 내용을 볼 수 있고, 아래 적은 마을만 출석체크해요.",
-  "임원": "출석체크 탭 없이 공지·현황·청년명단·엑셀을 볼 수 있어요.",
-  "공동체리더": "고른 공동체의 마을을 관리해요. 마을 칸에는 추가로 체크할 단독 마을(예: 병구마을)만 적어요.",
-  "마을리더": "아래 적은 마을만 출석체크해요. 단독 마을이면 공동체는 '없음'으로 둬요.",
-  "마을부리더": "마을리더와 똑같이, 아래 적은 마을만 출석체크해요. 단독 마을이면 공동체는 '없음'으로 둬요.",
+  "관리자": "모든 기능을 쓸 수 있습니다. 공동체·마을은 비워 둡니다.",
+  "목사": "모든 내용을 볼 수 있고, 아래 적은 마을만 출석체크합니다.",
+  "임원": "출석체크 탭 없이 공지·현황·청년명단·엑셀을 볼 수 있습니다.",
+  "공동체리더": "고른 공동체의 마을을 관리합니다. 마을 칸에는 추가로 체크할 단독 마을(예: 병구마을)만 적습니다.",
+  "마을리더": "아래 적은 마을만 출석체크합니다. 단독 마을이면 공동체는 '없음'으로 둡니다.",
+  "마을부리더": "마을리더와 똑같이, 아래 적은 마을만 출석체크합니다. 단독 마을이면 공동체는 '없음'으로 둡니다.",
 };
 function accScope(a) { return [a.comm, ...(a.villages || [])].filter(Boolean).join(" · ") || "전체"; }
 const isSuper = () => S.user && String(S.user.id).toLowerCase() === "admin";
@@ -2354,7 +2354,7 @@ function viewAccounts() {
   setTimeout(renderAccountList, 0);
   return adminSubTabs() + `
   <section class="card">
-    <div class="ghead"><div><h2>계정</h2><p class="muted small">전체 ${S.accounts.length}개 · 계정을 누르면 수정·삭제할 수 있어요.</p></div>
+    <div class="ghead"><div><h2>계정</h2><p class="muted small">전체 ${S.accounts.length}개 · 계정을 누르면 수정·삭제할 수 있습니다.</p></div>
       <button class="btn" data-act="newAcc">+ 계정</button></div>
     <input id="aq" placeholder="이름·아이디·공동체·마을 검색" value="${esc(S.aq)}" autocomplete="off" style="margin-top:12px">
   </section>
@@ -2380,7 +2380,7 @@ function viewLoginSec() {
   return `
   <section class="card" id="sec-login">
     <div class="ghead"><div><h2>로그인 관리</h2></div></div>
-    <p class="muted small" style="margin-top:8px;line-height:1.6">모든 계정을 로그아웃시켜요. 지금 이 기기만 로그인 상태로 남고, 다른 사람들은 다음에 앱을 열 때 다시 로그인해야 해요.</p>
+    <p class="muted small" style="margin-top:8px;line-height:1.6">모든 계정을 로그아웃시킵니다. 지금 이 기기만 로그인 상태로 남고, 다른 사람들은 다음에 앱을 열 때 다시 로그인해야 합니다.</p>
     <button class="btn ghost" data-act="logoutAll" style="margin-top:10px">모든 계정 로그아웃</button>
   </section>`;
 }
@@ -2388,12 +2388,12 @@ function viewSystemAll() {
   return `
   ${viewSeasons()}
   <section class="card">
-    <div class="ghead"><div><h2>데이터 편집</h2><p class="muted small">청년명단 · 마을원 · 출석 · 주간기록 · 공지 · 일정 · 계정 표를 직접 보고 고쳐요.</p></div>
+    <div class="ghead"><div><h2>데이터 편집</h2><p class="muted small">청년명단 · 마을원 · 출석 · 주간기록 · 공지 · 일정 · 계정 표를 직접 보고 고칩니다.</p></div>
       <button class="btn" data-act="deOpen">표 열기</button></div>
   </section>
   ${window.MN_CF ? `<section class="card" id="sec-backup">
     <div class="ghead"><div><h2>데이터 가져오기 · 백업</h2></div></div>
-    <p class="muted small" style="margin-top:8px;line-height:1.6">구글 시트에서 만든 <b>이전 파일(.json)</b>이나 백업 파일을 올리면 지금 데이터를 그 내용으로 바꿔요. 바꾸기 전 데이터는 자동으로 백업돼요.<br>JSON 파일은 [데이터 가져오기]로 되돌릴 때, 엑셀 파일은 내용을 열어 볼 때 써요.</p>
+    <p class="muted small" style="margin-top:8px;line-height:1.6">구글 시트에서 만든 <b>이전 파일(.json)</b>이나 백업 파일을 올리면 지금 데이터를 그 내용으로 바꿉니다. 바꾸기 전 데이터는 자동으로 백업됩니다.<br>JSON 파일은 [데이터 가져오기]로 되돌릴 때, 엑셀 파일은 내용을 열어 볼 때 씁니다.</p>
     <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">
       <button class="btn" data-act="impOpen">데이터 가져오기</button>
       <a class="btn ghost" href="/api/backup?t=${encodeURIComponent(S.token)}" download>지금 데이터 받기 (JSON)</a>
@@ -2403,12 +2403,12 @@ function viewSystemAll() {
   </section>` : ""}
   <section class="card" id="sec-year">
     <div class="ghead"><div><h2>연도 관리</h2><p class="muted small">지금 앱 연도: <b>${YEAR}년</b></p></div></div>
-    <p class="muted small" style="margin-top:10px;line-height:1.6">해가 바뀌면 <b>새해 시작하기</b>로 지난해 데이터를 ${window.MN_CF ? "" : "드라이브에 "}백업하고, 고른 기록만 비운 뒤 새 연도로 넘어가요. 청년명단과 계정은 그대로 남아요.</p>
+    <p class="muted small" style="margin-top:10px;line-height:1.6">해가 바뀌면 <b>새해 시작하기</b>로 지난해 데이터를 ${window.MN_CF ? "" : "드라이브에 "}백업하고, 고른 기록만 비운 뒤 새 연도로 넘어갑니다. 청년명단과 계정은 그대로 남습니다.</p>
     <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">
       <button class="btn" data-act="newYear">새해 시작하기</button>
     </div>
     <div style="border-top:1px solid var(--line);margin-top:16px;padding-top:14px">
-      <p class="muted small" style="line-height:1.6"><b>데이터 초기화</b>: 연도는 그대로 두고 ${YEAR}년 기록 중 고른 것만 비워요. 테스트하느라 쌓인 기록을 정리할 때 써요.</p>
+      <p class="muted small" style="line-height:1.6"><b>데이터 초기화</b>: 연도는 그대로 두고 ${YEAR}년 기록 중 고른 것만 비웁니다. 테스트하느라 쌓인 기록을 정리할 때 씁니다.</p>
       <button class="btn ghost" data-act="resetData" style="margin-top:8px;color:var(--red);border-color:var(--red)">데이터 초기화</button>
     </div>
   </section>`;
@@ -2422,7 +2422,7 @@ function renderAccountList() {
     <button class="yrow" data-act="editAcc" data-id="${esc(a.id)}" style="width:100%;border:0;background:none;text-align:left;cursor:pointer;border-top:1px solid var(--line)">
       <div><b>${esc(a.name)}</b>${a.id === S.user.id ? ` <span class="muted small">(나)</span>` : ""}<div class="meta">${esc(a.id)} · ${esc(accScope(a))}</div></div>
       <span class="badge ${a.role === "관리자" ? "in" : ""}">${esc(a.role)}</span>
-    </button>`).join("") : `<p class="muted small" style="padding:8px 0">조건에 맞는 계정이 없어요.</p>`;
+    </button>`).join("") : `<p class="muted small" style="padding:8px 0">조건에 맞는 계정이 없습니다.</p>`;
 }
 async function loadAccounts() {
   S.accLoading = true;
@@ -2469,13 +2469,13 @@ function openAccountForm(a) {
     const btn = $("#aSave"); btn.disabled = true;
     try {
       await api("saveAccount", { origId: a ? a.id : "", id: $("#aId").value, pw: $("#aPw").value, name: $("#aName").value, role: $("#aRole").value, comm: $("#aComm").value, villages: $("#aVil").value });
-      $("#modalHost").innerHTML = ""; toast(a ? "계정을 수정했어요" : "계정을 만들었어요");
+      $("#modalHost").innerHTML = ""; toast(a ? "계정을 수정했습니다" : "계정을 만들었습니다");
       S.accounts = null; renderView();
     } catch (er) { if (!/AUTH/.test(errMsg(er)) && $("#aerr")) { $("#aerr").textContent = errMsg(er); btn.disabled = false; } }
   };
   if ($("#aDel")) $("#aDel").onclick = async () => {
-    if (!(await confirmBox(`'${a.name}'(${a.id}) 계정을 삭제할까요? 이 계정은 바로 로그아웃돼요.`, "삭제"))) return;
-    try { await api("deleteAccount", a.id); toast("계정을 삭제했어요"); S.accounts = null; renderView(); }
+    if (!(await confirmBox(`'${a.name}'(${a.id}) 계정을 삭제할까요? 이 계정은 바로 로그아웃됩니다.`, "삭제"))) return;
+    try { await api("deleteAccount", a.id); toast("계정을 삭제했습니다"); S.accounts = null; renderView(); }
     catch (er) { if (!/AUTH/.test(errMsg(er))) toast(errMsg(er)); }
   };
 }
@@ -2494,7 +2494,7 @@ async function openNewYear() {
       <div style="font-size:20px;color:var(--muted)">→</div>
       <div style="flex:1;text-align:center"><div class="muted small">새 연도</div><div style="font-size:22px;font-weight:800">${cur + 1}년</div></div>
     </div>
-    <p class="muted small" style="margin-top:10px;line-height:1.6">${window.MN_CF ? `먼저 <b>${cur}년 데이터 전체를 백업</b>해요 (관리 홈 → 백업 · 가져오기 → 백업 목록). 그다음 아래에서 고른 것만 비우고 새 연도로 넘어가요.` : `먼저 <b>${cur}년 시트 전체를 드라이브에 백업</b>해요. 그다음 아래에서 고른 것만 비우고 새 연도로 넘어가요.`}</p>
+    <p class="muted small" style="margin-top:10px;line-height:1.6">${window.MN_CF ? `먼저 <b>${cur}년 데이터 전체를 백업</b>합니다 (관리 홈 → 백업 · 가져오기 → 백업 목록). 그다음 아래에서 고른 것만 비우고 새 연도로 넘어갑니다.` : `먼저 <b>${cur}년 시트 전체를 드라이브에 백업</b>합니다. 그다음 아래에서 고른 것만 비우고 새 연도로 넘어갑니다.`}</p>
     <div class="nylist">
       <div class="nyh">비울 것 고르기</div>
       <label class="chk"><input type="checkbox" id="nyAtt" checked> 출석 · 주간기록 <span class="muted small">(${info.att}줄 · ${info.week}줄)</span></label>
@@ -2503,7 +2503,7 @@ async function openNewYear() {
       <label class="chk"><input type="checkbox" id="nyNotice"> 공지 <span class="muted small">(${info.notice}개)</span></label>
       <label class="chk"><input type="checkbox" id="nyEvent"> 일정 <span class="muted small">(직접 등록한 일정 ${info.events || 0}개)</span></label>
     </div>
-    <p class="muted small" style="margin-top:10px;line-height:1.6">청년명단(${info.youth}명)과 계정(${info.acc}개)은 지우지 않아요. 일정은 계정으로 직접 등록한 것만 지워요. 마을리더 계정의 담당 마을은 [계정 관리]에서 바꿔 주세요.</p>
+    <p class="muted small" style="margin-top:10px;line-height:1.6">청년명단(${info.youth}명)과 계정(${info.acc}개)은 지우지 않습니다. 일정은 계정으로 직접 등록한 것만 지웁니다. 마을리더 계정의 담당 마을은 [계정 관리]에서 바꿔 주세요.</p>
     <label class="lbl" for="nyConfirm">확인을 위해 <b style="color:var(--red)">${esc(phrase)}</b> 를 그대로 입력하세요</label>
     <input id="nyConfirm" placeholder="${esc(phrase)}" required>
     <div class="err" id="nyerr"></div>
@@ -2517,8 +2517,8 @@ async function openNewYear() {
       const r = await api("startNewYear", { newYear: cur + 1, resetAttendance: $("#nyAtt").checked, resetMembers: $("#nyMem").checked, resetNotices: $("#nyNotice").checked, resetPrayers: $("#nyPray").checked, resetEvents: $("#nyEvent").checked, confirm: phrase });
       applyYear(r.year); S.notices = null; S.accounts = null; S.events = null; S.prayers = null; S.pw = null; S.weekCache = {}; S.stats = null; S.asum = null;
       $("#modalHost").innerHTML = `<div class="modal-bg"><div class="modal">
-        <h2>🎉 ${r.year}년을 시작했어요</h2>
-        ${window.MN_CF ? `<p class="small" style="line-height:1.7;margin-top:10px">${cur}년 데이터를 <b>${esc(r.backupName)}</b>(으)로 백업했어요.<br><span class="muted">백업 · 가져오기 → 백업 목록에서 내려받을 수 있어요.</span></p>` : `<p class="small" style="line-height:1.7;margin-top:10px">${cur}년 데이터를 백업했어요.<br><b>${esc(r.backupName)}</b> <span class="muted">(관리 → 백업 목록)</span></p>`}
+        <h2>🎉 ${r.year}년을 시작했습니다</h2>
+        ${window.MN_CF ? `<p class="small" style="line-height:1.7;margin-top:10px">${cur}년 데이터를 <b>${esc(r.backupName)}</b>(으)로 백업했습니다.<br><span class="muted">백업 · 가져오기 → 백업 목록에서 내려받을 수 있습니다.</span></p>` : `<p class="small" style="line-height:1.7;margin-top:10px">${cur}년 데이터를 백업했습니다.<br><b>${esc(r.backupName)}</b> <span class="muted">(관리 → 백업 목록)</span></p>`}
         <p class="muted small" style="line-height:1.6">이제 청년명단에서 마을원을 새로 배정하고, 필요하면 [계정 관리]에서 마을리더 계정의 담당 마을을 바꿔 주세요.</p>
         <div class="foot"><button class="btn" data-act="mclose">확인</button></div></div></div>`;
       render(); loadWeek(); loadNotices();
@@ -2530,12 +2530,12 @@ async function openNewYear() {
 function openLogoutAll() {
   $("#modalHost").innerHTML = `<div class="modal-bg" data-act="mclose"><div class="modal">
     <h2>모든 계정 로그아웃</h2>
-    <p class="small" style="margin-top:10px;line-height:1.7">모든 리더의 로그인이 풀려요. 다음에 앱을 열면 아이디·비밀번호를 다시 입력해야 해요.<br><span class="muted">지금 이 기기(admin)는 로그인 상태로 남아요.</span></p>
+    <p class="small" style="margin-top:10px;line-height:1.7">모든 리더의 로그인이 풀립니다. 다음에 앱을 열면 아이디·비밀번호를 다시 입력해야 합니다.<br><span class="muted">지금 이 기기(admin)는 로그인 상태로 남습니다.</span></p>
     <div class="err" id="loerr"></div>
     <div class="foot"><button class="btn ghost" data-act="mclose">취소</button><button class="btn" id="loGo" style="background:var(--red)">로그아웃시키기</button></div></div></div>`;
   $("#loGo").onclick = async () => {
     const btn = $("#loGo"); btn.disabled = true; btn.innerHTML = `<span class="spin"></span>처리 중…`;
-    try { const n = await api("logoutAll"); $("#modalHost").innerHTML = ""; toast(n ? `다른 기기 ${n}곳을 로그아웃시켰어요` : "로그인된 다른 기기가 없어요"); }
+    try { const n = await api("logoutAll"); $("#modalHost").innerHTML = ""; toast(n ? `다른 기기 ${n}곳을 로그아웃시켰습니다` : "로그인된 다른 기기가 없습니다"); }
     catch (er) { if (!/AUTH/.test(errMsg(er)) && $("#loerr")) { $("#loerr").textContent = errMsg(er); btn.disabled = false; btn.textContent = "로그아웃시키기"; } }
   };
 }
@@ -2548,7 +2548,7 @@ async function openResetData() {
     <h2>데이터 초기화</h2>
     <div style="margin-top:12px;padding:12px 14px;border-radius:12px;background:var(--red-soft);text-align:center">
       <div class="muted small">초기화할 연도</div><div style="font-size:22px;font-weight:800;color:var(--red)">${cur}년</div>
-      <div class="muted small">연도는 바뀌지 않아요</div>
+      <div class="muted small">연도는 바뀌지 않습니다</div>
     </div>
     <label class="chk"><input type="checkbox" id="rdBackup" checked> 지우기 전에 ${window.MN_CF ? "" : "드라이브에 "}백업하기</label>
     <div class="nylist">
@@ -2559,7 +2559,7 @@ async function openResetData() {
       <label class="chk"><input type="checkbox" id="rdNotice"> 공지 <span class="muted small">(${info.notice}개)</span></label>
       <label class="chk"><input type="checkbox" id="rdEvent"> 일정 <span class="muted small">(직접 등록한 일정 ${info.events || 0}개)</span></label>
     </div>
-    <p class="muted small" style="margin-top:10px;line-height:1.6">청년명단(${info.youth}명)과 계정(${info.acc}개)은 지우지 않아요. 일정은 계정으로 직접 등록한 것만 지워요.</p>
+    <p class="muted small" style="margin-top:10px;line-height:1.6">청년명단(${info.youth}명)과 계정(${info.acc}개)은 지우지 않습니다. 일정은 계정으로 직접 등록한 것만 지웁니다.</p>
     <label class="lbl" for="rdConfirm">확인을 위해 <b style="color:var(--red)">${esc(phrase)}</b> 를 그대로 입력하세요</label>
     <input id="rdConfirm" placeholder="${esc(phrase)}" required>
     <div class="err" id="rderr"></div>
@@ -2575,8 +2575,8 @@ async function openResetData() {
       S.events = null; S.prayers = null; S.pw = null; S.asum = null;
       S.weekCache = {}; S.stats = null; S.week = null; S.draft = null; S.dirty = false; S.doneCache = null; S.notices = null;
       $("#modalHost").innerHTML = `<div class="modal-bg"><div class="modal">
-        <h2>${r.year}년 데이터를 초기화했어요</h2>
-        ${r.backupUrl && window.MN_CF ? `<p class="small" style="line-height:1.7;margin-top:10px">지우기 전 데이터를 <b>${esc(r.backupName)}</b>(으)로 백업했어요.<br><span class="muted">백업 · 가져오기 → 백업 목록에서 내려받을 수 있어요.</span></p>` : r.backupUrl ? `<p class="small" style="line-height:1.7;margin-top:10px">지우기 전 백업:<br><b>${esc(r.backupName)}</b> <span class="muted">(관리 → 백업 목록)</span></p>` : `<p class="muted small" style="margin-top:10px">백업 없이 초기화했어요.</p>`}
+        <h2>${r.year}년 데이터를 초기화했습니다</h2>
+        ${r.backupUrl && window.MN_CF ? `<p class="small" style="line-height:1.7;margin-top:10px">지우기 전 데이터를 <b>${esc(r.backupName)}</b>(으)로 백업했습니다.<br><span class="muted">백업 · 가져오기 → 백업 목록에서 내려받을 수 있습니다.</span></p>` : r.backupUrl ? `<p class="small" style="line-height:1.7;margin-top:10px">지우기 전 백업:<br><b>${esc(r.backupName)}</b> <span class="muted">(관리 → 백업 목록)</span></p>` : `<p class="muted small" style="margin-top:10px">백업 없이 초기화했습니다.</p>`}
         <div class="foot"><button class="btn" data-act="mclose">확인</button></div></div></div>`;
       render(); loadWeek(); loadNotices();
     } catch (er) { if (!/AUTH/.test(errMsg(er)) && $("#rderr")) { err.textContent = errMsg(er); btn.disabled = false; btn.textContent = "초기화"; } }
@@ -2596,7 +2596,7 @@ async function openPrayer() {
   catch (e) { $("#modalHost").innerHTML = ""; if (!/AUTH/.test(errMsg(e))) toast(errMsg(e)); return; }
   $("#modalHost").innerHTML = `<div class="modal-bg"><form class="modal tall" id="pform">
     <h2>🙏 ${esc(village)} 기도제목</h2>
-    <p class="muted small" style="margin-top:4px">${dLabel(date)} 주일 · 목사님과 공동체리더만 볼 수 있어요</p>
+    <p class="muted small" style="margin-top:4px">${dLabel(date)} 주일 · 목사님과 공동체리더만 볼 수 있습니다</p>
     <div class="plist">${mem.map((m, i) => `<div class="pitem" id="pi${i}">
       <div class="phead"><div class="pinfo"><b>${esc(m.name)}</b><span class="pprev" id="pv${i}"></span></div>
         <button type="button" class="pbtn" data-pi="${i}" id="pb${i}">작성</button></div>
@@ -2625,14 +2625,14 @@ async function openPrayer() {
     e.preventDefault();
     const items = {}; document.querySelectorAll("#pform textarea").forEach(t => items[t.dataset.id] = t.value);
     const btn = $("#pSave"); btn.disabled = true; btn.innerHTML = `<span class="spin"></span>저장 중…`;
-    try { await api("savePrayers", { date, comm, village, items }); $("#modalHost").innerHTML = ""; toast(`${village} 기도제목을 저장했어요`); S.prayers = null; }
+    try { await api("savePrayers", { date, comm, village, items }); $("#modalHost").innerHTML = ""; toast(`${village} 기도제목을 저장했습니다`); S.prayers = null; }
     catch (er) { if (!/AUTH/.test(errMsg(er)) && $("#perr")) { $("#perr").textContent = errMsg(er); btn.disabled = false; btn.textContent = "저장"; } }
   };
 }
 /** [기도제목] 탭 */
 function viewPrayer() {
   const d = S.pDate || (S.pDate = defaultSunday()), idx = SUNDAYS.indexOf(d);
-  const desc = S.user.role === "마을리더" ? "우리 마을 기도제목이에요.<br>출석체크 화면의 [기도제목] 탭에서 쓰고 고칠 수 있어요." : "마을에서 나눈 기도제목이에요.<br>목사님과 공동체리더만 볼 수 있어요.";
+  const desc = S.user.role === "마을리더" ? "우리 마을 기도제목입니다.<br>출석체크 화면의 [기도제목] 탭에서 쓰고 고칠 수 있습니다." : "마을에서 나눈 기도제목입니다.<br>목사님과 공동체리더만 볼 수 있습니다.";
   return `
   <div class="hero hs"><div class="hrow"><div><h2 class="htitle">기도제목</h2><p class="hsub">${desc}</p></div></div>
     ${S.user.role === "관리자" ? "" : `<div class="datebar" style="margin-top:14px">
@@ -2642,7 +2642,7 @@ function viewPrayer() {
     </div>`}
     <div id="pcomms"></div>
   </div>
-  ${S.user.role === "관리자" ? `<section class="card"><p class="small" style="margin:0;line-height:1.6">🔒 기도제목은 목사님과 공동체리더만 볼 수 있어요.<br><span class="muted">관리자 계정에서는 내용이 보이지 않아요.</span></p></section>` : ""}
+  ${S.user.role === "관리자" ? `<section class="card"><p class="small" style="margin:0;line-height:1.6">🔒 기도제목은 목사님과 공동체리더만 볼 수 있습니다.<br><span class="muted">관리자 계정에서는 내용이 보이지 않습니다.</span></p></section>` : ""}
   <div id="plist"></div>`;
 }
 async function loadPrayers(force) {
@@ -2667,8 +2667,8 @@ async function loadPrayers(force) {
     box.innerHTML = shown.map(c => list.filter(v => v.comm === c).map(v => { const k = vkey(v.comm, v.village), open = !!S.pOpen[k]; return `
       <section class="card pcard">
         <button class="phead" data-act="ptoggle" data-k="${esc(k)}" aria-expanded="${open}"><div><h2>${esc(v.village)}${v.isNew || v.justSeen ? `<span class="newtag">N</span>` : ""}</h2><p class="muted small">${shown.length === 1 && groups.length > 1 ? "" : esc(commLabel(v.comm)) + " · "}${v.items.length ? `${v.items.length}명 작성` : "아직 없음"}</p></div><span class="chev ${open ? "open" : ""}">⌄</span></button>
-        ${open ? (v.items.length ? `<div class="pgrid">` + v.items.map((y, i) => y.hidden ? `<div class="prow hid"><div class="prow-h"><b class="pnm">${esc(y.name)}</b></div><div class="ptext">이번 기도제목은 목사님만 확인할 수 있어요.</div></div>` : `<div class="prow"><div class="prow-h"><b class="pnm">${esc(y.name)}${y.pastorOnly ? ` <span class="potag">목사님만</span>` : ""}</b><button class="pcopy" data-act="pcopy" data-k="${esc(k)}" data-i="${i}" aria-label="${esc(y.name)} 기도제목 복사" title="복사">${COPY_ICON}</button></div><div class="ptext">${esc(y.text)}</div></div>`).join("") + `</div>`
-          + `<button class="pcopyall" data-act="pcopy" data-k="${esc(k)}">${COPY_ICON}<span>${esc(v.village)} 기도제목 전체 복사</span></button>` : `<p class="muted small" style="padding:10px 0 0">아직 적힌 기도제목이 없어요.</p>`) : ""}
+        ${open ? (v.items.length ? `<div class="pgrid">` + v.items.map((y, i) => y.hidden ? `<div class="prow hid"><div class="prow-h"><b class="pnm">${esc(y.name)}</b></div><div class="ptext">이번 기도제목은 목사님만 확인할 수 있습니다.</div></div>` : `<div class="prow"><div class="prow-h"><b class="pnm">${esc(y.name)}${y.pastorOnly ? ` <span class="potag">목사님만</span>` : ""}</b><button class="pcopy" data-act="pcopy" data-k="${esc(k)}" data-i="${i}" aria-label="${esc(y.name)} 기도제목 복사" title="복사">${COPY_ICON}</button></div><div class="ptext">${esc(y.text)}</div></div>`).join("") + `</div>`
+          + `<button class="pcopyall" data-act="pcopy" data-k="${esc(k)}">${COPY_ICON}<span>${esc(v.village)} 기도제목 전체 복사</span></button>` : `<p class="muted small" style="padding:10px 0 0">아직 적힌 기도제목이 없습니다.</p>`) : ""}
       </section>`; }).join("")).join("");
     if (box.firstElementChild) box.firstElementChild.classList.add("lift");
     list.forEach(v => { if (v.isNew && shown.includes(v.comm) && S.pOpen[vkey(v.comm, v.village)]) { v.isNew = false; v.justSeen = true; api("markPrayerSeen", d, v.comm, v.village, v.at).then(loadPrayerBadge, () => {}); } });
@@ -2694,7 +2694,7 @@ function openPasswordForm() {
     <label class="lbl" for="pNew">새 비밀번호 <span class="muted small">(영문 · 숫자 · 특수문자 포함 8자 이상)</span></label><input id="pNew" type="password" autocomplete="new-password" minlength="8" maxlength="30" required>
     <div class="pwrule" id="pwRule">${pwRuleHtml("")}</div>
     <label class="lbl" for="pNew2">새 비밀번호 확인</label><input id="pNew2" type="password" autocomplete="new-password" maxlength="30" required>
-    <p class="muted small" style="margin-top:10px">바꾸면 이 휴대폰은 로그인이 그대로 유지되고, 다른 기기에서는 새 비밀번호로 다시 로그인해야 해요.</p>
+    <p class="muted small" style="margin-top:10px">바꾸면 이 휴대폰은 로그인이 그대로 유지되고, 다른 기기에서는 새 비밀번호로 다시 로그인해야 합니다.</p>
     <div class="err" id="perr"></div>
     <div class="foot"><button type="button" class="btn ghost" data-act="mclose">취소</button><button class="btn" id="pSave">변경</button></div></form></div>`;
   $("#pCur").focus();
@@ -2703,9 +2703,9 @@ function openPasswordForm() {
     e.preventDefault();
     const err = $("#perr"), btn = $("#pSave");
     if (pwRuleMsg($("#pNew").value)) { err.textContent = pwRuleMsg($("#pNew").value, "새 비밀번호"); return; }
-    if ($("#pNew").value !== $("#pNew2").value) { err.textContent = "새 비밀번호가 서로 달라요."; return; }
+    if ($("#pNew").value !== $("#pNew2").value) { err.textContent = "새 비밀번호가 서로 다릅니다."; return; }
     btn.disabled = true;
-    try { await api("changePassword", $("#pCur").value, $("#pNew").value); $("#modalHost").innerHTML = ""; toast("비밀번호를 바꿨어요"); }
+    try { await api("changePassword", $("#pCur").value, $("#pNew").value); $("#modalHost").innerHTML = ""; toast("비밀번호를 바꿨습니다"); }
     catch (er) { if (!/AUTH/.test(errMsg(er)) && $("#perr")) { err.textContent = errMsg(er); btn.disabled = false; } }
   };
 }
@@ -2783,7 +2783,7 @@ function openPasswordForm() {
 /* ---------- refresh ---------- */
 async function refreshAll() {
   if (S.refreshing) return;
-  if (S.dirty && !(await confirmBox("제출하지 않은 출석체크가 있어요. 새로고침하면 사라져요. 계속할까요?", "새로고침"))) return;
+  if (S.dirty && !(await confirmBox("제출하지 않은 출석체크가 있습니다. 새로고침하면 사라집니다. 계속할까요?", "새로고침"))) return;
   S.refreshing = true; S.dirty = false; render();
   try {
     const r = await api("bootstrap", true);
@@ -2791,7 +2791,7 @@ async function refreshAll() {
     S.stats = null; S.notices = null; S.weekCache = {}; S.accounts = null; S.asum = null;
     S.mvCache = {}; S.prayers = null;
     await Promise.all([loadNotices(), loadWeek(), S.tab === "youth" && ysub() === "search" && S.yq.trim() ? loadYouth() : null, S.tab === "youth" && ysub() === "mine" ? renderMine(true) : null]);
-    toast("최신 내용으로 새로고침했어요");
+    toast("최신 내용으로 새로고침했습니다");
   } catch (e) { if (!/AUTH/.test(errMsg(e))) toast(errMsg(e)); }
   finally { S.refreshing = false; if (S.user) render(); }
 }
@@ -2868,7 +2868,7 @@ document.addEventListener("click", e => {
       const v = S.prayers && (S.prayers[S.pDate] || []).find(x => vkey(x.comm, x.village) === b.dataset.k); if (!v) break;
       const one = b.dataset.i != null ? v.items[+b.dataset.i] : null;
       const text = one ? `${one.name}\n${one.text}` : `${dLabel(S.pDate)} ${v.village} 기도제목\n\n` + v.items.filter(y => !y.hidden).map(y => `${y.name}\n${y.text}`).join("\n\n");
-      copyText(text).then(ok => toast(ok ? (one ? `${one.name} 기도제목을 복사했어요` : `${v.village} 기도제목을 복사했어요`) : "복사하지 못했어요. 내용을 길게 눌러 복사해 주세요."));
+      copyText(text).then(ok => toast(ok ? (one ? `${one.name} 기도제목을 복사했습니다` : `${v.village} 기도제목을 복사했습니다`) : "복사하지 못했습니다. 내용을 길게 눌러 복사해 주세요."));
       break; }
     case "ptoggle": {
       S.pOpen = S.pOpen || {}; const k = b.dataset.k; S.pOpen[k] = !S.pOpen[k];
@@ -2914,8 +2914,8 @@ function getUrlToken() {
 /** 비밀번호 규칙 (서버 pwRuleMsg_ 와 같음): 8~30자, 영문 · 숫자 · 특수문자 모두 포함, 띄어쓰기 불가 */
 const PW_RULES = [["영문", v => /[A-Za-z]/.test(v)], ["숫자", v => /[0-9]/.test(v)], ["특수문자", v => /[\x21-\x2f\x3a-\x40\x5b-\x60\x7b-\x7e]/.test(v)], ["8자 이상", v => v.length >= 8]];
 function pwRuleMsg(v, label = "비밀번호") {
-  if (/\s/.test(v)) return `${label}에는 띄어쓰기를 넣을 수 없어요.`;
-  if (/[^\x21-\x7e]/.test(v)) return `${label}에는 영문 · 숫자 · 특수문자만 쓸 수 있어요.`;
+  if (/\s/.test(v)) return `${label}에는 띄어쓰기를 넣을 수 없습니다.`;
+  if (/[^\x21-\x7e]/.test(v)) return `${label}에는 영문 · 숫자 · 특수문자만 쓸 수 있습니다.`;
   if (v.length < 8 || v.length > 30) return `${label}는 8~30자로 정해 주세요.`;
   if (!PW_RULES.slice(0, 3).every(([, f]) => f(v))) return `${label}는 영문 · 숫자 · 특수문자를 모두 넣어 주세요.`;
   return "";
@@ -3012,8 +3012,8 @@ async function checkUpdate() {
   const busy = S.dirty || !!document.querySelector("#modalHost form, #modalHost textarea");
   const box = document.createElement("div");
   box.className = "modal-bg"; box.style.zIndex = "40";
-  box.innerHTML = `<div class="modal center" style="text-align:center"><h2>마을NOTE가 업데이트되었어요</h2>
-    <p class="muted small" style="margin:8px 0 0;line-height:1.6">${busy ? "작성 중인 내용을 먼저 제출·저장한 뒤 새로고침해 주세요." : "새 버전으로 다시 열게요."}</p>
+  box.innerHTML = `<div class="modal center" style="text-align:center"><h2>마을NOTE가 업데이트되었습니다</h2>
+    <p class="muted small" style="margin:8px 0 0;line-height:1.6">${busy ? "작성 중인 내용을 먼저 제출·저장한 뒤 새로고침해 주세요." : "새 버전으로 다시 열겠습니다."}</p>
     ${busy ? `<div class="foot" style="justify-content:center"><button type="button" class="btn ghost" id="updLater">나중에</button><button type="button" class="btn" id="updNow">지금 새로고침</button></div>` : `<p style="margin:14px 0 0"><span class="spin"></span></p>`}</div>`;
   document.body.appendChild(box);
   const go = () => { try { sessionStorage.setItem("mnUpd", tag); } catch (e) {} location.reload(); };
