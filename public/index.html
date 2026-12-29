@@ -323,6 +323,9 @@
   .pwh b{font-size:16px}
   .pwh b small{color:var(--muted);font-weight:600}
   .pwh .pbtn{margin-left:auto}
+  .pwico{width:36px;height:36px;padding:0;display:flex;align-items:center;justify-content:center}   /* 연필 아이콘 버튼: 쓴 사람은 연한 테두리, 안 쓴 사람은 진한 초록 */
+  .pwico.new{background:var(--green);border-color:var(--green);color:#fff}
+  .pwico svg{width:18px!important;height:18px!important;flex:none}
   .pwtag{font-size:11px;font-weight:700;border-radius:999px;padding:2px 8px;background:var(--green-soft);color:var(--green)}
   .pwtag.draft{background:var(--gold-soft);color:var(--gold)}
   .pwline{margin:6px 0 0;font-size:14.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -1132,6 +1135,8 @@ function viewCheck() {
  * 이름 옆 [작성] → 팝업에서 쓰고 [완료] = 임시저장(목사님·공동체리더에게는 아직 안 보임)
  * 다 쓰면 아래 [제출하기] → 그때 목사님·공동체리더가 볼 수 있다 */
 const pwKey = () => vkey(S.date, vkey(S.comm, S.village));
+/** 기도제목 쓰기 버튼의 연필 아이콘 */
+const PENCIL = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L18.5 9.5a2.83 2.83 0 0 0-4-4L4 16v4"/><path d="M13.5 6.5l4 4"/></svg>';
 const pwText = (pw, id) => id in pw.drafts ? pw.drafts[id] : (pw.items[id] || "");
 const pwPo = (pw, id) => id in pw.drafts ? !!(pw.draftsPo || {})[id] : !!(pw.itemsPo || {})[id];   // 목사님만 보기
 const pwPending = pw => !!pw && Object.keys(pw.drafts).some(id => (pw.drafts[id] || "").trim() !== (pw.items[id] || "").trim() || !!(pw.draftsPo || {})[id] !== !!(pw.itemsPo || {})[id]);
@@ -1150,7 +1155,7 @@ function viewPrayWrite(hero) {
     ${mem.map((m, i) => {
       const t = pwText(pw, m.id).trim();
       return `<div class="pwrow"><div class="pwh"><b>${esc(m.name)}${dupName(mem, m) && m.birth ? ` <small>${esc(m.birth.slice(-2))}</small>` : ""}</b>${t && pwPo(pw, m.id) ? `<span class="potag">목사님만</span>` : ""}
-        ${closed ? "" : `<button type="button" class="pbtn" data-act="pwOpen" data-i="${i}">${t ? "수정" : "작성"}</button>`}</div>
+        ${closed ? "" : `<button type="button" class="pbtn pwico ${t ? "" : "new"}" data-act="pwOpen" data-i="${i}" aria-label="${t ? "수정" : "작성"}" title="${t ? "수정" : "작성"}">${PENCIL}</button>`}</div>
         ${t ? `<p class="pwline">${esc(t.split("\n").map(x => x.trim()).find(Boolean) || "")}</p>` : ""}</div>`;
     }).join("")}
   </section>`;
