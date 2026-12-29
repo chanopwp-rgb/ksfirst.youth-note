@@ -991,7 +991,7 @@ function render() {
   $("#app").innerHTML = `
   <header>
     <div><div class="eyebrow">계산제일교회 청년교구 · ${YEAR}</div><h1 class="appname">마을<span class="brand">NOTE</span></h1></div>
-    <div class="hright"><div class="who"><b>${esc(S.user.name)}</b><br>${esc(S.user.role)} · ${esc(scope)}<br><span class="links"><button data-act="changePw">비밀번호 변경</button> · <button data-act="logout">로그아웃</button></span></div>
+    <div class="hright"><div class="who"><b>${esc(S.user.name)}</b><br>${esc(S.user.title || S.user.role)} · ${esc(scope)}<br><span class="links"><button data-act="changePw">비밀번호 변경</button> · <button data-act="logout">로그아웃</button></span></div>
       <button class="hbtn ${S.refreshing ? "busy" : ""}" data-act="refresh" aria-label="새로고침" title="새로고침">↻</button></div>
   </header>
   ${isSuper() ? "" : `<nav class="tabs">${(() => { const extra = tabs.length > 5 ? tabs.filter(([t]) => t === "accounts" || t === "excel") : []; const main = tabs.filter(x => !extra.includes(x));
@@ -2336,13 +2336,14 @@ async function bkOpen() {
 }
 
 /* ---------- accounts (admin) ---------- */
-const ROLE_ORDER = ["관리자", "목사", "임원", "공동체리더", "마을리더"];
+const ROLE_ORDER = ["관리자", "목사", "임원", "공동체리더", "마을리더", "마을부리더"];
 const ROLE_HELP = {
   "관리자": "모든 기능을 쓸 수 있어요. 공동체·마을은 비워 둬요.",
   "목사": "모든 내용을 볼 수 있고, 아래 적은 마을만 출석체크해요.",
   "임원": "출석체크 탭 없이 공지·현황·청년명단·엑셀을 볼 수 있어요.",
   "공동체리더": "고른 공동체의 마을을 관리해요. 마을 칸에는 추가로 체크할 단독 마을(예: 병구마을)만 적어요.",
   "마을리더": "아래 적은 마을만 출석체크해요. 단독 마을이면 공동체는 '없음'으로 둬요.",
+  "마을부리더": "마을리더와 똑같이, 아래 적은 마을만 출석체크해요. 단독 마을이면 공동체는 '없음'으로 둬요.",
 };
 function accScope(a) { return [a.comm, ...(a.villages || [])].filter(Boolean).join(" · ") || "전체"; }
 const isSuper = () => S.user && String(S.user.id).toLowerCase() === "admin";
