@@ -1117,7 +1117,7 @@ function viewCheck() {
   <section class="card sheet">${S.ctabs}
     <div class="shead"><b>마을원</b>${ro ? `<span class="badge">${{ before: "기간 전", after: "기간 지남", lock: "잠김" }[S.week.attWin] || "확인 전용"}</span>` : `<span>${S.user.role === "관리자" && mem.length ? `<button class="link${S.rmMode ? " rmon" : ""}" data-act="rmMode">${S.rmMode ? "완료" : "마을원 해제"}</button>` : ""}${S.rmMode ? "" : `<button class="link" data-act="allP" ${mem.length ? "" : "disabled"}>모두 출석</button>`}</span>`}</div>
     <div>${mem.length ? mem.map((m, i) => { const s = st[m.id] || ""; return `
-      <div class="mrow s-${s}${!s && S.missHi && S.missHi.has(m.id) ? " miss" : ""}"><button class="mname" data-act="tap" data-i="${i}" ${ro ? "disabled" : ""}><span>${esc(m.name)}${dupName(mem, m) && m.birth ? ` <small>${esc(m.birth.slice(-2))}</small>` : ""}${m.bday && +m.bday.slice(0, 2) === monthOf(S.date) ? ` <span class="cake" title="${+m.bday.slice(0, 2)}월 ${+m.bday.slice(3, 5)}일 생일">${CAKE}<em>${+m.bday.slice(0, 2)}/${+m.bday.slice(3, 5)}</em></span>` : ""}${longTag(s === "A" ? (m.streak || 0) + 1 : s === "P" ? 0 : m.streak || 0)}</span></button>
+      <div class="mrow s-${s}${!s && S.missHi ? " miss" : ""}"><button class="mname" data-act="tap" data-i="${i}" ${ro ? "disabled" : ""}><span>${esc(m.name)}${dupName(mem, m) && m.birth ? ` <small>${esc(m.birth.slice(-2))}</small>` : ""}${m.bday && +m.bday.slice(0, 2) === monthOf(S.date) ? ` <span class="cake" title="${+m.bday.slice(0, 2)}월 ${+m.bday.slice(3, 5)}일 생일">${CAKE}<em>${+m.bday.slice(0, 2)}/${+m.bday.slice(3, 5)}</em></span>` : ""}${longTag(s === "A" ? (m.streak || 0) + 1 : s === "P" ? 0 : m.streak || 0)}</span></button>
         ${S.rmMode && !ro ? `<button class="rmbtn" data-act="rmMem" data-i="${i}">해제</button>` : `<div class="tg"><button class="${s === "P" ? "onP" : ""}" data-act="mark" data-i="${i}" data-s="P" aria-label="출석" title="출석" ${ro ? "disabled" : ""}>${CK}</button><button class="${s === "A" ? "onA" : ""}" data-act="mark" data-i="${i}" data-s="A" aria-label="결석" title="결석" ${ro ? "disabled" : ""}>${XX}</button></div>`}</div>`; }).join("")
       : `<p class="muted small" style="padding:12px 0">마을원이 없어요. ${canAddMem() ? "아래에서 추가해 주세요." : "공동체리더나 목사님에게 마을원 추가를 요청해 주세요."}</p>`}</div>
     ${!canAddMem() || !(S.manage || S.editable || []).includes(vkey(S.comm, S.village)) ? "" : `<button class="addbtn" data-act="openSearch">+ 마을원 추가</button>`}
@@ -1316,7 +1316,7 @@ async function save(quiet) {
   if (S.saving || !S.draft) return;
   // 출석·결석 중 하나도 안 고른 마을원이 있으면 제출하지 않고 알려 준다
   const miss = (S.week && S.week.members || []).filter(m => !S.draft.status[m.id]);
-  if (miss.length) { S.missHi = new Set(miss.map(m => m.id)); renderView(); missBox(miss); return; }
+  if (miss.length) { S.missHi = true; renderView(); missBox(miss); return; }   // 제출하기를 누른 뒤부터 체크 안 된 마을원을 모두 빨갛게 (다른 주일·마을로 옮기면 해제)
   S.missHi = null;
   S.saving = true; renderSaveBar();
   try {
