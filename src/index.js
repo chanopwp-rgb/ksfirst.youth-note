@@ -340,7 +340,12 @@ const ROLE = { ADMIN: '관리자', COMM: '공동체리더', LEADER: '마을리�
 /** 마을부리더: 따로 고를 수 있는 권한 이름. 지금은 할 수 있는 일이 마을리더와 똑같다 (권한 판단은 마을리더로) */
 const SUB_LEADER = '마을부리더';
 /** 화면에 보여 줄 권한 이름 — 마을부리더는 그대로, 나머지는 권한 이름 */
-const roleTitle_ = v => /부리더/.test(String(v || '').replace(/\s+/g, '')) ? SUB_LEADER : roleOf_(v);
+const roleTitle_ = v => {
+  const t = String(v || '').replace(/\s+/g, '');
+  const ce = roleTable_().roles.filter(r => !r.builtin && r.name.replace(/\s+/g, '') === t)[0];
+  if (ce) return ce.name;
+  return /부리더/.test(t) ? SUB_LEADER : roleOf_(v);
+};
 
 /* ================= 웹앱 진입점 ================= */
 function doGet() {
@@ -638,11 +643,84 @@ function accounts_(fresh) {
   cPut_('acc', list);
   return list;
 }
+/* ===== 권한표 (System 관리자가 권한별로 기능을 켜고 끔) =====
+   각 권한은 '바탕'(목사·임원·공동체리더·마을리더 중 하나)을 가진다. 바탕이 볼 수 있는 범위(전체·공동체·마을)를 정한다. */
+const PERM_KEYS = ['att', 'special', 'pray_write', 'pray_view', 'pray_po', 'notice', 'event', 'youth_search', 'youth_edit', 'member_add', 'stats', 'excel'];
+const PERM_DEF_ = {   // 지금까지의 권한 그대로
+  '목사':       { att: 1, special: 0, pray_write: 1, pray_view: 1, pray_po: 1, notice: 1, event: 1, youth_search: 1, youth_edit: 1, member_add: 1, stats: 1, excel: 1 },
+  '임원':       { att: 0, special: 1, pray_write: 0, pray_view: 0, pray_po: 0, notice: 1, event: 1, youth_search: 1, youth_edit: 1, member_add: 0, stats: 1, excel: 1 },
+  '공동체리더': { att: 1, special: 0, pray_write: 1, pray_view: 1, pray_po: 0, notice: 1, event: 0, youth_search: 1, youth_edit: 0, member_add: 1, stats: 1, excel: 1 },
+  '마을리더':   { att: 1, special: 0, pray_write: 1, pray_view: 1, pray_po: 1, notice: 0, event: 0, youth_search: 0, youth_edit: 0, member_add: 0, stats: 1, excel: 0 },
+};
+const BUILTIN_ROLES_ = [['목사', '목사'], ['임원', '임원'], ['공동체리더', '공동체리더'], ['마을리더', '마을리더'], ['마을부리더', '마을리더']];
+/** 권한표 { roles: [{ name, base, builtin, perms: {키: true/false} }] } — 저장된 게 없으면 지금 권한 그대로 */
+function roleTable_() {
+  if (MEMO_.__roles) return MEMO_.__roles;
+  let saved = null;
+  try { saved = JSON.parse(PropertiesService.getScriptProperties().getProperty('roletable') || 'null'); } catch (e) {}
+  const roles = [], byName = {};
+  ((saved && saved.roles) || []).forEach(r => { if (r && r.name) byName[r.name] = r; });
+  const fill = (name, base, builtin) => {
+    const s = byName[name] || {}, def = PERM_DEF_[base], perms = {};
+    PERM_KEYS.forEach(k => { perms[k] = s.perms && k in s.perms ? !!s.perms[k] : !!def[k]; });
+    roles.push({ name, base, builtin, perms });
+  };
+  BUILTIN_ROLES_.forEach(([n, b]) => fill(n, b, true));
+  ((saved && saved.roles) || []).forEach(r => { if (r && r.name && !BUILTIN_ROLES_.some(x => x[0] === r.name) && PERM_DEF_[r.base]) fill(r.name, r.base, false); });
+  MEMO_.__roles = { roles };
+  return MEMO_.__roles;
+}
+const roleEntry_ = title => roleTable_().roles.filter(r => r.name === title)[0] || null;
+/** 이 계정이 이 기능을 쓸 수 있나 (System 관리자는 항상 가능) */
+function can_(a, key) {
+  if (!a) return false;
+  if (a.role === ROLE.ADMIN) return true;
+  const e = roleEntry_(a.title || a.role) || roleEntry_(a.role);
+  return !!(e && e.perms[key]);
+}
+function permsOf_(a) { const o = {}; PERM_KEYS.forEach(k => { o[k] = can_(a, k); }); return o; }
+/** (System 관리자) 권한표 보기 */
+function getRoleTable(token) {
+  requireAdmin_(auth_(token));
+  const t = roleTable_(), used = {};
+  accounts_().forEach(a => { const k = a.title || a.role; used[k] = (used[k] || 0) + 1; });
+  return { keys: PERM_KEYS, roles: t.roles.map(r => Object.assign({}, r, { count: used[r.name] || 0 })) };
+}
+/** (System 관리자) 권한표 저장 — 기본 권한은 이름·바탕을 바꿀 수 없고 지울 수 없다. 추가한 권한은 쓰는 계정이 없을 때만 지울 수 있다 */
+function saveRoleTable(token, p) {
+  requireAdmin_(auth_(token));
+  const list = (p && p.roles) || [], seen = {}, out = [];
+  list.forEach(r => {
+    const name = str_(r && r.name).replace(/\s+/g, ' ');
+    if (!name) throw new Error('권한 이름을 적어 주세요.');
+    if (name.length > 20) throw new Error('권한 이름은 20자 이하로 적어 주세요.');
+    if (name === ROLE.ADMIN || /관리자/.test(name)) throw new Error('"관리자"는 권한 이름으로 쓸 수 없습니다.');
+    if (seen[name]) throw new Error('같은 이름의 권한이 있습니다: ' + name);
+    seen[name] = 1;
+    const bi = BUILTIN_ROLES_.filter(x => x[0] === name)[0];
+    const base = bi ? bi[1] : str_(r.base);
+    if (!PERM_DEF_[base]) throw new Error('권한의 바탕이 올바르지 않습니다: ' + name);
+    const perms = {};
+    PERM_KEYS.forEach(k => { perms[k] = !!(r.perms && r.perms[k]); });
+    out.push({ name, base, perms });
+  });
+  BUILTIN_ROLES_.forEach(([n]) => { if (!seen[n]) throw new Error('기본 권한은 지울 수 없습니다: ' + n); });
+  return withLock_(() => {
+    const used = {};
+    accounts_().forEach(a => { used[a.title || a.role] = 1; });
+    roleTable_().roles.forEach(r => { if (!r.builtin && !seen[r.name] && used[r.name]) throw new Error('"' + r.name + '" 권한을 쓰는 계정이 있어 지울 수 없습니다. 계정의 권한을 먼저 바꿔 주세요.'); });
+    PropertiesService.getScriptProperties().setProperty('roletable', JSON.stringify({ roles: out }));
+    delete MEMO_.__roles; cDel_('acc');
+    return getRoleTable(token);
+  });
+}
 /** 권한 칸 읽기 — 예전 이름 '공동체장'도 공동체리더로 인정 */
 /** 시트의 권한 칸을 읽는다 — 띄어쓰기나 '목사님', '담당목사'처럼 적어도 알아본다 */
 function roleOf_(v) {
   v = String(v == null ? '' : v).replace(/\s+/g, '');
   if (v === ROLE.ADMIN) return ROLE.ADMIN;
+  const ce = roleTable_().roles.filter(r => !r.builtin && r.name.replace(/\s+/g, '') === v)[0];   // 추가한 권한은 바탕을 따른다
+  if (ce) return { '목사': ROLE.PASTOR, '임원': ROLE.EXEC, '공동체리더': ROLE.COMM, '마을리더': ROLE.LEADER }[ce.base];
   if (/공동체(리더|장)/.test(v)) return ROLE.COMM;
   if (v.indexOf('목사') >= 0) return ROLE.PASTOR;
   if (v.indexOf('임원') >= 0) return ROLE.EXEC;
@@ -651,7 +729,7 @@ function roleOf_(v) {
 /** 아이디는 대소문자를 구분하지 않는다 (Admin = admin). 비밀번호는 구분한다. */
 const sameId_ = (x, y) => str_(x).toLowerCase() === str_(y).toLowerCase();
 function findAccount_(id, fresh) { const l = accounts_(fresh); return l.find(a => a.id === id) || l.find(a => sameId_(a.id, id)) || null; }
-function publicUser_(a) { return { id: a.id, name: a.name, role: a.role, title: a.title || a.role, comm: a.comm }; }
+function publicUser_(a) { return { id: a.id, name: a.name, role: a.role, title: a.title || a.role, comm: a.comm, perms: permsOf_(a) }; }
 
 function login(id, pw) {
   id = str_(id); pw = str_(pw);
@@ -882,7 +960,7 @@ const allMeetList_ = () => Object.keys(specialYear_());
 /** (관리자 · 임원) 주일을 전체모임 / 프리데이로 지정하거나(type) 해제(type '') → 올해 지정 목록 { 날짜: 종류 } */
 function setSpecialSunday(token, date, type) {
   const a = auth_(token);
-  if (a.role !== ROLE.ADMIN && a.role !== ROLE.EXEC) throw new Error('전체모임 · 프리데이 지정은 관리자 · 임원만 할 수 있습니다.');
+  if (!can_(a, 'special')) throw new Error('전체모임 · 프리데이 지정 권한이 없습니다.');
   date = str_(date); validDate_(date); type = str_(type);
   if (sundays_().indexOf(date) < 0) throw new Error('주일만 지정할 수 있습니다.');
   if (type && SPECIAL_TYPES.indexOf(type) < 0) throw new Error('지정할 수 없는 종류입니다.');
@@ -948,6 +1026,7 @@ function saveWeek(token, p) {
   const date = str_(p.date), comm = str_(p.comm), village = str_(p.village);
   validDate_(date);
   if (allMeet_()[date]) throw new Error(allMeet_()[date] + ' 주일이라 출석체크를 할 수 없습니다.');
+  if (!can_(a, 'att')) throw new Error('출석체크 권한이 없습니다.');
   attWindowCheck_(a, date);
   // 잠금 밖에서 미리 계산 (기다리는 시간을 줄이려고)
   const mems = memRows_();
@@ -1010,7 +1089,7 @@ function searchYouth(token, q) {
 /** 청년명단의 사람을 마을원으로 추가 */
 function addMember(token, comm, village, youthId, date) {
   const a = auth_(token);
-  if ([ROLE.ADMIN, ROLE.COMM, ROLE.PASTOR].indexOf(a.role) < 0) throw new Error('마을원 추가는 공동체리더나 목사님에게 요청해 주세요.');
+  if (!can_(a, 'member_add')) throw new Error('마을원 추가 권한이 없습니다.');
   comm = str_(comm); village = str_(village); youthId = str_(youthId);
   date = str_(date); if (date) validDate_(date);   // 이 주일부터 마을원 (그 전 주일 명단에는 안 나옴)
   return withLock_(() => {
@@ -1035,7 +1114,7 @@ function addMember(token, comm, village, youthId, date) {
 /** 청년명단 검색 (관리자·공동체리더·목사·임원) — 최대 50명. 연락처·비고는 관리자·목사·임원에게만 보인다. */
 function listYouth(token, q) {
   const a = auth_(token);
-  if (!viewAll_(a) && a.role !== ROLE.COMM) throw new Error('청년명단을 볼 권한이 없습니다.');
+  if (!can_(a, 'youth_search')) throw new Error('청년명단을 볼 권한이 없습니다.');
   const admin = viewAll_(a);
   // 띄어쓰기 · 쉼표로 나눈 낱말이 모두 들어 있으면 찾는다 (예: "찬호 89" → 이름에 '찬호', 생년에 '89')
   const terms = str_(q).split(/[\s,]+/).map(t => t.replace(/-/g, '')).filter(Boolean);
@@ -1051,7 +1130,7 @@ function listYouth(token, q) {
  *  이름·성별·생일이 같은 청년이 이미 있으면 등록하지 않고 { dup: [...] }를 돌려준다 → 화면에서 '그래도 등록'(p.force)을 누르면 등록 */
 function addYouth(token, p) {
   const a = auth_(token);
-  if (a.role !== ROLE.ADMIN && a.role !== ROLE.EXEC && a.role !== ROLE.PASTOR) throw new Error('청년 등록은 관리자 · 목사 · 임원만 할 수 있습니다.');   // 공동체리더는 검색만
+  if (!can_(a, 'youth_edit')) throw new Error('청년 등록 권한이 없습니다.');   // 공동체리더는 검색만
   const name = str_(p.name).slice(0, 20), gender = ['남', '여'].indexOf(str_(p.gender)) >= 0 ? str_(p.gender) : '';
   const birth = str_(p.birth).slice(0, 10), phone = phoneDigits_(p.phone).slice(0, 20), note = str_(p.note).slice(0, 100), bday = bday_(p.bday), type = '준회원', course = courses_([].concat(p.course || []).join(','));   // 마을에 들어가면 자동으로 정회원
   if (!name) throw new Error('이름을 입력해 주세요.');
@@ -1078,7 +1157,7 @@ function addYouth(token, p) {
 /** (관리자·목사·공동체리더·임원) 청년 정보 수정. 연락처·비고는 관리자·임원만 바꿀 수 있다. 이름을 바꾸면 마을원 시트의 이름도 맞춘다. */
 function updateYouth(token, p) {
   const a = auth_(token);
-  if (a.role !== ROLE.ADMIN && a.role !== ROLE.EXEC && a.role !== ROLE.PASTOR) throw new Error('청년 정보 수정은 관리자 · 목사 · 임원만 할 수 있습니다.');   // 공동체리더는 검색만
+  if (!can_(a, 'youth_edit')) throw new Error('청년 정보 수정 권한이 없습니다.');   // 공동체리더는 검색만
   const full = a.role === ROLE.ADMIN || a.role === ROLE.EXEC;   // 연락처·비고 수정: 관리자 · 임원
   const id = str_(p.id);
   const name = str_(p.name).slice(0, 20), gender = ['남', '여'].indexOf(str_(p.gender)) >= 0 ? str_(p.gender) : '';
@@ -1111,6 +1190,7 @@ function updateYouth(token, p) {
 /** 현황: 권한 안의 마을들의 주간기록(해당 월) */
 function getStats(token, month) {
   const a = auth_(token);
+  if (!can_(a, 'stats')) throw new Error('현황을 볼 권한이 없습니다.');
   const mems = memRows_();
   const villages = allowedVillages_(a, mems);
   const allowed = {};
@@ -1187,7 +1267,7 @@ function getVillageYouth(token, comm, village, month) {
 /** 엑셀용 데이터 (관리자: 전체, 공동체리더: 자기 공동체) */
 function getExport(token) {
   const a = auth_(token);
-  if (a.role === ROLE.LEADER) throw new Error('엑셀 다운로드 권한이 없습니다.');
+  if (!can_(a, 'excel')) throw new Error('엑셀 다운로드 권한이 없습니다.');
   const mems = memRows_();
   const villages = allowedVillages_(a, mems);
   const allowed = {};
@@ -1219,7 +1299,7 @@ function noticeRows_() {
   pins.slice(1).forEach(n => { n.pinned = false; });
   return list;
 }
-function canPost_(a) { return a.role === ROLE.ADMIN || a.role === ROLE.COMM || a.role === ROLE.PASTOR || a.role === ROLE.EXEC; }   // 공지 올리기: 관리자 · 공동체리더 · 목사 · 임원
+function canPost_(a) { return can_(a, 'notice'); }   // 공지 올리기: 관리자 · 공동체리더 · 목사 · 임원
 function canEditNotice_(a, n) { return a.role === ROLE.ADMIN || (canPost_(a) && n.authorId === a.id); }   // 관리자는 모두, 나머지는 내가 쓴 공지만
 
 /* 읽음 표시: 계정별로 읽은 공지ID를 스크립트 속성에 저장 (기기를 바꿔도 유지) */
@@ -1275,7 +1355,7 @@ function toggleNoticeLike(token, id) {
 /** 공지 작성·수정 (관리자: 전체/모든 공동체, 공동체리더: 전체/자기 공동체) */
 function saveNotice(token, p) {
   const a = auth_(token);
-  if (!canPost_(a)) throw new Error('공지는 관리자 · 공동체리더 · 목사 · 임원만 올릴 수 있습니다.');
+  if (!canPost_(a)) throw new Error('공지 작성 권한이 없습니다.');
   const title = str_(p.title).slice(0, 60), body = String(p.body == null ? '' : p.body).trim().slice(0, 3000);
   if (!title) throw new Error('제목을 입력해 주세요.');
   let target = str_(p.target) || NOTICE_ALL;
@@ -1379,6 +1459,7 @@ function requireEditor_() {
 
 /* ================= 계정 관리 (관리자) ================= */
 const ROLES_ = [ROLE.ADMIN, ROLE.COMM, ROLE.PASTOR, ROLE.EXEC, ROLE.LEADER, SUB_LEADER];
+const roleNames_ = () => [ROLE.ADMIN].concat(roleTable_().roles.map(r => r.name));
 
 /** (관리자) 계정 목록 — 비밀번호는 보내지 않는다 */
 function listAccounts(token) {
@@ -1400,8 +1481,8 @@ function saveAccount(token, p) {
   const me = auth_(token);
   requireAdmin_(me);
   const origId = str_(p.origId), id = str_(p.id), name = str_(p.name).slice(0, 20) || id, pw = str_(p.pw);
-  const title = ROLES_.indexOf(str_(p.role)) >= 0 ? str_(p.role) : '';   // 시트에 적는 이름 (마을부리더 포함)
-  const role = title === SUB_LEADER ? ROLE.LEADER : title;                  // 권한 판단용
+  const title = roleNames_().indexOf(str_(p.role)) >= 0 ? str_(p.role) : '';   // 시트에 적는 이름 (마을부리더 · 추가한 권한 포함)
+  const role = title ? roleOf_(title) : '';                                     // 권한 판단용 (바탕)
   let comm = str_(p.comm).slice(0, 30);
   let villages = (Array.isArray(p.villages) ? p.villages : str_(p.villages).split(/[,，]/)).map(str_).filter(Boolean);
   if (!/^[A-Za-z0-9._-]{2,30}$/.test(id)) throw new Error('아이디는 영문·숫자·._- 로 2~30자여야 합니다.');
@@ -1586,7 +1667,7 @@ function prayerSheet_() {
   }
   return (MEMO_.prayerSh = ss.getSheetByName('기도제목') || ss.getSheets()[0]);
 }
-const canViewPrayer_ = a => a.role === ROLE.PASTOR || a.role === ROLE.COMM || a.role === ROLE.LEADER;   // 마을리더는 자기 마을만. 관리자는 탭만 보이고 내용은 못 본다
+const canViewPrayer_ = a => a.role !== ROLE.ADMIN && can_(a, 'pray_view');   // 마을리더는 자기 마을만. 관리자는 탭만 보이고 내용은 못 본다
 /** 출석체크는 그 주일 당일부터 그 주 토요일까지만 제출·수정 (System 관리자는 예외)
  *  '' = 가능, 'before' = 아직 그 주일이 아님, 'after' = 일주일이 지남 */
 /** System 관리자가 주일별로 기간을 직접 풀거나(open) 잠근(lock) 목록 { 날짜: 'open' | 'lock' } */
@@ -1712,6 +1793,7 @@ function getPrayers(token, date, comm, village) {
 /** [완료]: 한 사람 기도제목을 임시저장 (아직 목사님·공동체리더에게는 안 보임) */
 function savePrayerDraft(token, p) {
   const a = auth_(token);
+  if (!can_(a, 'pray_write')) throw new Error('기도제목 작성 권한이 없습니다.');
   const date = str_(p.date), comm = str_(p.comm), village = str_(p.village), id = str_(p.id);
   prayerWriteCheck_(a, date, comm, village);
   prayerWindowCheck_(date);
@@ -1732,6 +1814,7 @@ function savePrayerDraft(token, p) {
 /** [제출하기]: 임시저장한 것을 기도제목 시트에 반영하고 임시저장은 지운다 */
 function submitPrayers(token, p) {
   const a = auth_(token);
+  if (!can_(a, 'pray_write')) throw new Error('기도제목 작성 권한이 없습니다.');
   const date = str_(p.date), comm = str_(p.comm), village = str_(p.village);
   prayerWriteCheck_(a, date, comm, village);
   prayerWindowCheck_(date);
@@ -1751,6 +1834,7 @@ function submitPrayers(token, p) {
 /** 출석체크 화면: 마을원별 기도제목 한 번에 저장 (빈 칸은 지움) — 예전 방식 */
 function savePrayers(token, p) {
   const a = auth_(token);
+  if (!can_(a, 'pray_write')) throw new Error('기도제목 작성 권한이 없습니다.');
   const date = str_(p.date), comm = str_(p.comm), village = str_(p.village);
   prayerWriteCheck_(a, date, comm, village);
   prayerWindowCheck_(date);
@@ -1786,7 +1870,7 @@ function hasNewPrayers(token) {
   return sh.getRange(2, 1, sh.getLastRow() - 1, PRAYER_HEAD.length).getValues().some(r => {
     const date = dateStr_(r[0]); if (!date || date < cut) return false;
     const comm = str_(r[1]), village = str_(r[2]); if (!allowed[vkey_(comm, village)]) return false;
-    if (a.role === ROLE.COMM && str_(r[8]) === 'Y') return false;
+    if (!can_(a, 'pray_po') && str_(r[8]) === 'Y') return false;
     const at = r[7] instanceof Date ? Utilities.formatDate(r[7], TZ, 'yyyy-MM-dd HH:mm:ss') : str_(r[7]);
     return !!at && !(seen[seenKey_(date, comm, village)] >= at);
   });
@@ -1802,7 +1886,7 @@ function listPrayers(token, date) {
   vs.forEach(x => allowed[vkey_(x.comm, x.village)] = 1);
   const ym = youthMap_(), by = {}, last = {}, seen = prayerSeen_(a), order = {};
   mems.forEach((m, i) => { const k = vkey_(m.comm, m.village) + '|' + m.id; if (!(k in order)) order[k] = i; });   // 출석체크와 같은 순서 (마을원 시트 순서)
-  const hidePo = a.role === ROLE.COMM;   // '목사님만'으로 표시한 기도제목은 공동체리더에게 내용 대신 안내만
+  const hidePo = !can_(a, 'pray_po');   // '목사님만'으로 표시한 기도제목은 공동체리더에게 내용 대신 안내만
   prayerRows_(date).filter(r => allowed[vkey_(r.comm, r.village)]).forEach(r => {
     const k = vkey_(r.comm, r.village), hide = hidePo && r.po;
     (by[k] = by[k] || []).push({ id: r.id, name: (ym[r.id] && ym[r.id].name) || r.name, text: hide ? '' : r.text, by: r.by, pastorOnly: r.po, hidden: hide });
@@ -1817,7 +1901,7 @@ function listPrayers(token, date) {
 /* ================= 일정 (청년교구 전체 공유 캘린더) =================
  * 모두 볼 수 있고, 관리자 · 목사 · 임원만 올리고 고치고 지울 수 있다.
  */
-const canEvent_ = a => a.role === ROLE.ADMIN || a.role === ROLE.PASTOR || a.role === ROLE.EXEC;
+const canEvent_ = a => can_(a, 'event');
 const ymd_ = v => { if (v instanceof Date) return Utilities.formatDate(v, TZ, 'yyyy-MM-dd'); const s = str_(v); return /^\d{4}-\d{2}-\d{2}$/.test(s) ? s : ''; };
 const hm_ = v => { if (v instanceof Date) return Utilities.formatDate(v, TZ, 'HH:mm'); const s = str_(v); return /^\d{1,2}:\d{2}$/.test(s) ? ('0' + s).slice(-5) : ''; };
 function eventRows_() {
@@ -1836,7 +1920,7 @@ function listEvents(token) {
 /** 일정 올리기·고치기 (관리자 · 목사 · 임원) */
 function saveEvent(token, p) {
   const a = auth_(token);
-  if (!canEvent_(a)) throw new Error('일정은 관리자 · 목사님 · 임원만 올릴 수 있습니다.');
+  if (!canEvent_(a)) throw new Error('일정 등록 권한이 없습니다.');
   const date = ymd_(p.date), end = ymd_(p.end), time = hm_(p.time), title = str_(p.title).slice(0, 60);
   if (!date) throw new Error('날짜를 골라 주세요.');
   if (!title) throw new Error('제목을 입력해 주세요.');
@@ -1860,7 +1944,7 @@ function saveEvent(token, p) {
 /** 일정 지우기 (관리자 · 목사 · 임원) */
 function deleteEvent(token, id) {
   const a = auth_(token);
-  if (!canEvent_(a)) throw new Error('일정은 관리자 · 목사님 · 임원만 지울 수 있습니다.');
+  if (!canEvent_(a)) throw new Error('일정 등록 권한이 없습니다.');
   return withLock_(() => {
     const e = eventRows_().find(x => x.id === str_(id));
     if (e) sheet_(SH.EVENT).deleteRow(e.row);
@@ -1984,7 +2068,7 @@ function exportForCloudflare() {
  * Cloudflare 진입점: 화면 요청은 public/ 의 파일, /api 는 Durable Object로
  * ===================================================================== */
 
-const __API = { addMember, addYouth, adminBackupNotice, adminBackups, adminDataDelete, adminDataGet, adminDataList, adminDataSave, adminDeleteBackup, adminImport, adminSummary, bootstrap, changePassword, deleteAccount, deleteEvent, deleteNotice, deleteSeason, getExport, getPrayers, getStats, getVillageMembers, getVillageYouth, getWeek, getYearInfo, hasNewPrayers, listAccounts, listEvents, listNotices, listPrayers, listYouth, login, logout, logoutAll, markNoticeRead, markPrayerSeen, removeMember, resetYearData, saveAccount, saveEvent, saveNotice, savePrayerDraft, savePrayers, saveSeason, saveWeek, searchYouth, setSpecialSunday, setWeekWindow, startNewYear, submitPrayers, toggleNoticeLike, updateYouth };   // 화면에서 부를 수 있는 서버 함수 (빌드할 때 채워짐)
+const __API = { addMember, addYouth, adminBackupNotice, adminBackups, adminDataDelete, adminDataGet, adminDataList, adminDataSave, adminDeleteBackup, adminImport, adminSummary, bootstrap, changePassword, deleteAccount, deleteEvent, deleteNotice, deleteSeason, getExport, getPrayers, getRoleTable, getStats, getVillageMembers, getVillageYouth, getWeek, getYearInfo, hasNewPrayers, listAccounts, listEvents, listNotices, listPrayers, listYouth, login, logout, logoutAll, markNoticeRead, markPrayerSeen, removeMember, resetYearData, saveAccount, saveEvent, saveNotice, savePrayerDraft, savePrayers, saveRoleTable, saveSeason, saveWeek, searchYouth, setSpecialSunday, setWeekWindow, startNewYear, submitPrayers, toggleNoticeLike, updateYouth };   // 화면에서 부를 수 있는 서버 함수 (빌드할 때 채워짐)
 const __CHUNK_CHARS = 30000;           // 저장소 한 칸에 넣는 글자 수 (넉넉히 작게)
 const __AUTO_KEEP = 12;                // 월말 자동 백업을 몇 개까지 남길지
 
