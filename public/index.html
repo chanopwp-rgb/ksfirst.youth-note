@@ -665,6 +665,7 @@
   body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
   input,textarea,select,[contenteditable]{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
   img,svg,a{-webkit-user-drag:none}
+  .modal-bg{overscroll-behavior:contain}   /* 팝업 안에서 끝까지 스크롤해도 뒤 화면으로 넘어가지 않게 */
   body{padding-top:env(safe-area-inset-top)}
   body::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top);background:var(--bg);z-index:60;pointer-events:none}   /* 스크롤해도 내용이 시계·배터리 줄 밑으로 비치지 않게 */
   .modal-bg{padding-top:calc(16px + env(safe-area-inset-top))}
@@ -683,6 +684,17 @@
 </script>
 <div id="savebarHost"></div>
 <div id="modalHost"></div>
+<script>
+/* 팝업이 떠 있는 동안 뒤 화면이 스크롤되지 않게: 열릴 때 지금 위치에 고정하고, 닫히면 그 위치로 되돌린다 */
+(function () {
+  const host = document.getElementById("modalHost"), b = document.body; let y = 0, locked = false;
+  new MutationObserver(() => {
+    const open = !!host.firstElementChild;
+    if (open && !locked) { y = window.scrollY; locked = true; b.style.position = "fixed"; b.style.top = -y + "px"; b.style.left = "0"; b.style.right = "0"; b.style.overflow = "hidden"; }
+    else if (!open && locked) { locked = false; b.style.position = b.style.top = b.style.left = b.style.right = b.style.overflow = ""; window.scrollTo(0, y); }
+  }).observe(host, { childList: true });
+})();
+</script>
 <div class="toast" id="toast"></div>
 
 
