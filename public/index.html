@@ -354,6 +354,7 @@
   .pitem{border-bottom:1px solid var(--line);padding:12px 0}
   .pitem:last-child{border-bottom:0}
   .phead{display:flex;align-items:center;gap:10px}
+  .phead h2{font-size:17px}   /* 기도제목 페이지의 마을 이름 */
   .pinfo{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
   .pinfo b{font-size:15px}
   .pprev{font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -644,6 +645,22 @@
   .fab{bottom:calc(var(--navh) + var(--navpad) + 28px);padding:12px 17px 12px 14px;font-size:13.5px;gap:6px} .fab svg{width:17px;height:17px}   /* 공지 작성 버튼은 위치가 같이 줄어들지 않게 zoom 대신 크기만 줄임 */
   #app.fadein{animation:appin .45s ease}   /* 로고 화면에서 넘어올 때 서서히 나타남 */
   @keyframes appin{from{opacity:0}to{opacity:1}}
+  .rchips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+  .rchip{border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 12px;font-size:13px;font-weight:700;color:var(--ink)}
+  .rchip.on{background:var(--green);border-color:var(--green);color:#fff} .rchip.add{border-style:dashed;color:var(--green)}
+  .psec{font-size:12px;color:var(--muted);font-weight:700;margin:12px 0 2px} .psec:first-child{margin-top:0}
+  .prow2{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--line);font-size:14.5px}
+  .psec + .prow2{border-top:0}
+  .psw{flex:none;width:42px;height:24px;border-radius:99px;background:#d9d4c8;position:relative;border:0;padding:0}
+  .psw::after{content:"";position:absolute;top:2px;left:2px;width:20px;height:20px;border-radius:50%;background:#fff;transition:left .15s;box-shadow:0 1px 2px rgba(0,0,0,.15)}
+  .psw.on{background:var(--green)} .psw.on::after{left:20px}
+  .ptbl{border-collapse:collapse;font-size:12px;min-width:100%}
+  .ptbl th{font-weight:700;color:var(--muted);padding:4px 3px;white-space:nowrap;font-size:11px}
+  .ptbl td{padding:6px 3px;border-top:1px solid var(--line);text-align:center;white-space:nowrap}
+  .ptbl td:first-child,.ptbl th:first-child{text-align:left;white-space:normal;min-width:110px}
+  .ptbl .y{color:var(--green);font-weight:800} .ptbl .n{color:#cfc9bc}
+  .rsave{position:sticky;bottom:12px;display:flex;align-items:center;gap:8px;background:#fff;border-radius:16px;padding:10px 12px;box-shadow:0 6px 20px rgba(0,0,0,.12);margin-top:6px}
+  .rsave span{flex:1;font-size:12.5px;color:var(--muted)}
   body{padding-top:env(safe-area-inset-top)}
   body::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top);background:var(--bg);z-index:60;pointer-events:none}   /* 스크롤해도 내용이 시계·배터리 줄 밑으로 비치지 않게 */
   .modal-bg{padding-top:calc(16px + env(safe-area-inset-top))}
@@ -870,7 +887,7 @@ async function api(fn, ...args) {
 
 function toast(msg) { const t = $("#toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove("show"), 2000); }
 /** 마을원 추가: 공동체리더 · 목사 · 관리자만 (마을리더 · 임원은 요청) */
-const canAddMem = () => ["관리자", "공동체리더", "목사"].includes(S.user.role);
+const canAddMem = () => can("member_add");
 /** (System 관리자) 마을원을 마을에서 해제 */
 async function removeMem(i) {
   const m = S.week && S.week.members[i]; if (!m) return;
@@ -908,11 +925,13 @@ function confirmBox(msg, ok) {
 /* ---------- derived ---------- */
 const comms = () => [...new Set(S.villages.map(v => v.comm))].sort((a, b) => (a ? 1 : 0) - (b ? 1 : 0));   // 단독 마을(병구마을) 먼저
 const villagesOf = c => S.villages.filter(v => v.comm === c);
-const canExport = () => S.user && S.user.role !== "마을리더";
+/** 권한표(System 관리자가 정함)에 따라 이 기능을 쓸 수 있나 */
+const can = k => !!(S.user && (S.user.role === "관리자" || (S.user.perms && S.user.perms[k])));
+const canExport = () => can("excel");
 const viewAll = () => S.user && ["관리자", "목사", "임원"].includes(S.user.role);       // 모든 공동체 보기
-const canCheck = () => S.user && S.user.role !== "임원";                               // 출석체크 탭
-const canViewPrayer = () => S.user && ["관리자", "목사", "공동체리더", "마을리더"].includes(S.user.role);   // 기도제목 탭
-const canSeeRoster = () => S.user && (viewAll() || S.user.role === "공동체리더");       // 청년명단 검색
+const canCheck = () => can("att");                               // 출석체크 탭
+const canViewPrayer = () => can("pray_view");   // 기도제목 탭
+const canSeeRoster = () => can("youth_search");       // 청년명단 검색
 const canSeeYouthTab = () => S.user && (canSeeRoster() || S.villages.length > 0);       // 청년명단 탭 (마을리더는 마을원 정보만)
 const seesPhone = () => viewAll();                                                     // 연락처 보기
 const isEditable = (c, v) => (S.editable || []).includes(vkey(c, v));
@@ -976,6 +995,7 @@ const ICON = {
   excel: '<svg viewBox="0 0 24 24"><path d="M12 4v11"/><path d="M7.5 10.5L12 15l4.5-4.5"/><path d="M5 19.5h14"/></svg>',
   more: '<svg viewBox="0 0 24 24"><circle cx="5.5" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="18.5" cy="12" r="1.4"/></svg>',
   board: '<svg viewBox="0 0 24 24"><path d="M5 9.5v5"/><path d="M5 10l11-4.5v13L5 14"/><path d="M8.5 15.2l1 4.3h2.3l-.9-3.6"/><path d="M19 10.2a2.6 2.6 0 0 1 0 3.6"/></svg>',
+  perm: '<svg viewBox="0 0 24 24"><path d="M12 3.5l7 2.8v5.2c0 4.4-3 7.8-7 9-4-1.2-7-4.6-7-9V6.3z"/><path d="M9 12l2.2 2.2L15.5 10"/></svg>',
   table: '<svg viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M3.5 9.5h17M3.5 14.5h17M9.5 9.5v10"/></svg>',
   backup: '<svg viewBox="0 0 24 24"><ellipse cx="12" cy="6" rx="7" ry="2.6"/><path d="M5 6v6c0 1.4 3.1 2.6 7 2.6s7-1.2 7-2.6V6"/><path d="M5 12v6c0 1.4 3.1 2.6 7 2.6s7-1.2 7-2.6v-6"/></svg>',
   palette: '<svg viewBox="0 0 24 24"><path d="M12 3.5a8.5 8.5 0 1 0 0 17c1.1 0 1.7-.8 1.7-1.6 0-1.2-1-1.5-1-2.6 0-.9.7-1.5 1.6-1.5h2.2a4 4 0 0 0 4-4C20.5 6.8 16.7 3.5 12 3.5z"/><circle cx="7.6" cy="11" r="1"/><circle cx="10.2" cy="7.4" r="1"/><circle cx="14.6" cy="7.4" r="1"/></svg>',
@@ -986,7 +1006,7 @@ function render() {
   const tabs = [["notice", "홈"]];
   if (canCheck()) tabs.push(["check", "출석체크"]);
   if (canViewPrayer()) tabs.push(["prayer", "기도제목"]);
-  tabs.push(["stats", "현황"]);
+  if (can("stats")) tabs.push(["stats", "현황"]);
   if (canSeeYouthTab()) tabs.push(["youth", "청년명단"]);
   if (S.user.role === "관리자") tabs.push(["accounts", "관리"]);
   if (canExport()) tabs.push(["excel", "엑셀"]);
@@ -1019,7 +1039,7 @@ function heroize(v) {
   let hero = v.firstElementChild && v.firstElementChild.classList.contains("hero") ? v.firstElementChild : null;
   if (!hero) {
     const t = new Date();
-    const T = { notice: [`${esc(homeName())} 노트`, `${t.getMonth() + 1}월 ${t.getDate()}일 ${HWD[t.getDay()]}요일`], stats: ["현황", ""], youth: ["청년명단", ""], accounts: [isSuper() ? ({ seasons: "시즌 테마", backup: "백업 · 가져오기", year: "연도 관리", sys: "시스템 관리" }[asub()] || "계정 관리") : "관리", ""], excel: ["엑셀", ""], prayer: ["기도제목", ""] }[S.tab] || ["", ""];
+    const T = { notice: [`${esc(homeName())} 노트`, `${t.getMonth() + 1}월 ${t.getDate()}일 ${HWD[t.getDay()]}요일`], stats: ["현황", ""], youth: ["청년명단", ""], accounts: [isSuper() ? ({ seasons: "시즌 테마", backup: "백업 · 가져오기", year: "연도 관리", sys: "시스템 관리", roles: "권한 관리" }[asub()] || "계정 관리") : "관리", ""], excel: ["엑셀", ""], prayer: ["기도제목", ""] }[S.tab] || ["", ""];
     hero = document.createElement("div"); hero.className = "hero hs";
     hero.innerHTML = `<div class="hrow"><div><h2 class="htitle">${T[0]}</h2>${T[1] ? `<p class="hsub">${T[1]}</p>` : ""}</div></div>`;
     let el;
@@ -1088,7 +1108,7 @@ function viewCheck() {
   const todoV = v => known && !done.has(vkey(v.comm, v.village));
   const todoC = c => known && villagesOf(c).some(todoV);
   // [출석 | 기도제목] 탭: 기도제목을 쓸 수 있는 마을(내가 체크하는 마을)에서만
-  const canPray = !admin && (S.editable || []).includes(vkey(S.comm, S.village)) && specialOf(S.date) !== "프리데이";   // 프리데이에는 기도제목 없음
+  const canPray = !admin && can("pray_write") && (S.editable || []).includes(vkey(S.comm, S.village)) && specialOf(S.date) !== "프리데이";   // 프리데이에는 기도제목 없음
   const csub = canPray && S.csub === "pray" ? "pray" : "att";
   // 탭은 흰 카드 맨 위에 작게 (위쪽 초록 영역이 아니라)
   S.ctabs = canPray ? `<div class="cseg"><button class="${csub === "att" ? "on" : ""}" data-act="csub" data-s="att">출석</button><button class="${csub === "pray" ? "on" : ""}" data-act="csub" data-s="pray">기도제목${S.pDirty ? " •" : ""}</button></div>` : "";
@@ -1225,7 +1245,7 @@ function avColor(n) { let h = 0; for (const ch of String(n || "")) h = (h * 31 +
 function renderSaveBar() {
   const h = $("#savebarHost");
   // 출석과 기도제목을 [제출하기] 하나로 같이 낸다
-  const prOk = S.tab === "check" && S.user.role !== "관리자" && (S.editable || []).includes(vkey(S.comm, S.village)) && S.pw && S.pw.key === pwKey() && !S.pw.loading && !prayerClosed(S.date) && S.week && S.week.members.length;
+  const prOk = S.tab === "check" && S.user.role !== "관리자" && can("pray_write") && (S.editable || []).includes(vkey(S.comm, S.village)) && S.pw && S.pw.key === pwKey() && !S.pw.loading && !prayerClosed(S.date) && S.week && S.week.members.length;
   const prPend = !!prOk && pwPending(S.pw);
   if (S.tab === "check" && prOk && isAllMeet(S.date)) {   // 전체모임·프리데이: 출석은 없고 기도제목만
     const st = prPend ? `<div class="st dirty"><b>제출하지 않은 기도제목</b>${dLabel(S.date)} · ${esc(S.village)}</div>`
@@ -1808,13 +1828,13 @@ function openYouthForm(name, edit) {
 
 
 /* ---------- notices ---------- */
-const canPost = () => S.user && ["관리자", "공동체리더", "목사", "임원"].includes(S.user.role);   // 공지 올리기
-const canAddYouth = () => S.user && ["관리자", "목사", "임원"].includes(S.user.role);       // 청년명단 새로 등록 (공동체리더는 검색만)
-const canEditYouth = () => S.user && ["관리자", "목사", "임원"].includes(S.user.role);             // 청년 정보 수정 (공동체리더는 검색만)
+const canPost = () => can("notice");   // 공지 올리기
+const canAddYouth = () => can("youth_edit");       // 청년명단 새로 등록 (공동체리더는 검색만)
+const canEditYouth = () => can("youth_edit");             // 청년 정보 수정 (공동체리더는 검색만)
 function hasNewNotice() { return (S.notices || []).some(n => n.unread); }
 /** 아래 [기도제목] 탭의 빨간 점 (안 본 새 기도제목) */
 async function loadPrayerBadge() {
-  if (!S.user || !["목사", "공동체리더", "마을리더"].includes(S.user.role)) return;
+  if (!S.user || S.user.role === "관리자" || !canViewPrayer()) return;
   try { S.pNew = await api("hasNewPrayers"); } catch (e) { return; }
   const tab = document.querySelector('nav.tabs [data-t="prayer"]'); if (tab) tab.classList.toggle("pnew", !!S.pNew);
 }
@@ -1836,8 +1856,8 @@ function noticePeek() {
   return `<button class="peek" data-act="goNotice">📢 <b>${esc(n.title)}</b><span>${n.unread ? "새 공지" : "공지 보기"} ›</span></button>`;
 }
 /* ---------- 일정 (청년교구 공유 캘린더) ---------- */
-const canEvent = () => S.user && ["관리자", "목사", "임원"].includes(S.user.role);   // 올리기·고치기
-const canAllMeet = () => S.user && ["관리자", "임원"].includes(S.user.role);   // 전체모임 · 프리데이 주일 지정·해제
+const canEvent = () => can("event");   // 올리기·고치기
+const canAllMeet = () => can("special");   // 전체모임 · 프리데이 주일 지정·해제
 const ymdOf = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 const todayStr = () => ymdOf(new Date());
 const dateOf = s => { const [y, m, d] = s.split("-").map(Number); return new Date(y, m - 1, d); };
@@ -2286,6 +2306,7 @@ function viewAdminHome() {
   <div class="asec">관리</div>
   <div class="agrid">
     ${card("accounts", "계정 관리", "계정 추가 · 권한 · 수정", 'data-t="accounts" data-s="acc"')}
+    ${card("perm", "권한 관리", "권한별 기능 켜고 끄기", 'data-t="accounts" data-s="roles"')}
     ${card("table", "데이터 편집", "표 직접 보고 고치기", 'data-t="deOpen"')}
     ${window.MN_CF ? card("backup", "백업 · 가져오기", "내려받기 · 되돌리기", 'data-t="accounts" data-s="backup"') : ""}
     ${card("year", "연도 관리", "새해 시작 · 데이터 초기화", 'data-t="accounts" data-s="year"')}
@@ -2378,12 +2399,105 @@ const adminSubTabsOld = () => isSuper() ? `<nav class="subtabs"><button class="$
 function viewSystem() {
   const part = asub();
   if (part === "seasons") return viewSeasons();
+  if (part === "roles") return viewRoles();
   const html = viewSystemAll();
   const keep = { backup: ["sec-backup"], year: ["sec-year"] }[part];
   if (!keep) return html;
   const box = document.createElement("div"); box.innerHTML = html;
   [...box.children].forEach(el => { if (!keep.includes(el.id)) el.remove(); });
   return box.innerHTML;
+}
+/* ===== 권한 관리: 권한별로 기능을 켜고 끄고 [저장] ===== */
+const PERM_GROUPS = [
+  ["출석", [["att", "출석체크 하기"], ["special", "주일 지정 (전체모임 · 프리데이)"]]],
+  ["기도제목", [["pray_write", "기도제목 작성"], ["pray_view", "마을 기도제목 보기"], ["pray_po", "'목사님만' 기도제목 내용 보기"]]],
+  ["공지 · 일정", [["notice", "공지 작성"], ["event", "일정 등록"]]],
+  ["청년명단", [["youth_search", "명단 검색"], ["youth_edit", "청년 등록 · 수정"], ["member_add", "마을원 추가"]]],
+  ["기타", [["stats", "현황 보기"], ["excel", "엑셀 받기"]]],
+];
+const SCOPE_OF = { "목사": "맡은 마을 (모든 공동체 보기)", "임원": "전체", "공동체리더": "자기 공동체", "마을리더": "자기 마을" };
+function viewRoles() {
+  if (!S.roleEdit) {
+    if (!S.roleTable) { if (!S.roleLoading) { S.roleLoading = true; api("getRoleTable").then(r => { S.roleTable = r; }).catch(e => { if (!/AUTH/.test(errMsg(e))) toast(errMsg(e)); }).finally(() => { S.roleLoading = false; if (S.tab === "accounts") renderView(); }); }
+      return `<div class="card center"><span class="spin"></span>불러오는 중…</div>`; }
+    S.roleEdit = JSON.parse(JSON.stringify(S.roleTable.roles)); S.roleCur = S.roleCur || "공동체리더"; S.roleDirty = false;
+  }
+  const roles = S.roleEdit, cur = roles.find(r => r.name === S.roleCur) || roles[0];
+  S.roleCur = cur.name;
+  const short = n => n.length > 5 ? n.slice(0, 5) + "…" : n;
+  return `
+  <section class="card">
+    <div class="ghead"><div><h2>권한 고르기</h2><p class="muted small">권한마다 쓸 수 있는 기능을 켜고 끈 뒤 [저장]을 누릅니다.</p></div></div>
+    <div class="rchips">${roles.map(r => `<button type="button" class="rchip ${r.name === cur.name ? "on" : ""}" data-act="roleCur" data-n="${esc(r.name)}">${esc(r.name)}</button>`).join("")}<button type="button" class="rchip add" data-act="roleAdd">+ 권한 추가</button></div>
+    <p class="muted small" style="margin-top:10px">볼 수 있는 범위: <b style="color:var(--ink)">${esc(SCOPE_OF[cur.base] || cur.base)}</b>${cur.builtin ? "" : ` · ${esc(cur.base)} 바탕`} · 이 권한 계정 ${cur.count || 0}개</p>
+    ${cur.builtin ? "" : `<div style="display:flex;gap:8px;margin-top:10px"><button type="button" class="btn ghost small" data-act="roleRename">이름 바꾸기</button><button type="button" class="btn ghost small" data-act="roleDel" style="color:var(--red)">이 권한 지우기</button></div>`}
+  </section>
+  <section class="card">
+    ${PERM_GROUPS.map(([g, items]) => `<p class="psec">${g}</p>` + items.map(([k, label]) => `<div class="prow2"><span>${label}</span><button type="button" class="psw ${cur.perms[k] ? "on" : ""}" data-act="roleSw" data-k="${k}" aria-pressed="${!!cur.perms[k]}" aria-label="${esc(cur.name)} ${label}"></button></div>`).join("")).join("")}
+  </section>
+  <section class="card">
+    <h2>한눈에 보기</h2>
+    <div style="overflow-x:auto;margin-top:8px"><table class="ptbl"><tr><th></th>${roles.map(r => `<th>${esc(short(r.name))}</th>`).join("")}</tr>
+    ${PERM_GROUPS.flatMap(([, items]) => items).map(([k, label]) => `<tr><td>${label}</td>${roles.map(r => `<td class="${r.perms[k] ? "y" : "n"}">${r.perms[k] ? "●" : "–"}</td>`).join("")}</tr>`).join("")}</table></div>
+    <p class="muted small" style="margin-top:8px">System 관리자는 권한표와 상관없이 모든 기능을 쓸 수 있습니다.</p>
+  </section>
+  <div class="rsave"><span>${S.roleDirty ? "저장하지 않은 변경이 있습니다" : "변경 사항 없음"}</span><button type="button" class="btn ghost" data-act="roleReset" ${S.roleDirty ? "" : "disabled"}>되돌리기</button><button type="button" class="btn" data-act="roleSave" ${S.roleDirty ? "" : "disabled"}>저장</button></div>`;
+}
+async function roleAct(act, b) {
+  const roles = S.roleEdit, cur = roles && roles.find(r => r.name === S.roleCur);
+  if (act === "roleCur") { S.roleCur = b.dataset.n; renderView(); return; }
+  if (act === "roleSw") { cur.perms[b.dataset.k] = !cur.perms[b.dataset.k]; S.roleDirty = true; renderView(); return; }
+  if (act === "roleReset") { S.roleEdit = null; renderView(); return; }
+  if (act === "roleAdd") return roleAddForm();
+  if (act === "roleRename") {
+    const n = await promptBox("새 권한 이름", cur.name); if (!n || n === cur.name) return;
+    if (roles.some(r => r.name === n)) { toast("같은 이름의 권한이 있습니다"); return; }
+    if (cur.count) { toast("이 권한을 쓰는 계정이 있어 이름을 바꿀 수 없습니다"); return; }
+    cur.name = n; S.roleCur = n; S.roleDirty = true; renderView(); return;
+  }
+  if (act === "roleDel") {
+    if (cur.count) { toast(`이 권한을 쓰는 계정이 ${cur.count}개 있어 지울 수 없습니다`); return; }
+    if (!(await confirmBox(`'${cur.name}' 권한을 지울까요? [저장]을 눌러야 반영됩니다.`, "지우기"))) return;
+    S.roleEdit = roles.filter(r => r !== cur); S.roleCur = "공동체리더"; S.roleDirty = true; renderView(); return;
+  }
+  if (act === "roleSave") {
+    if (!(await confirmBox("권한표를 저장할까요?\n\n저장하면 그 권한을 가진 모든 계정에 바로 적용됩니다.", "저장"))) return;
+    try {
+      S.roleTable = await api("saveRoleTable", { roles: roles.map(r => ({ name: r.name, base: r.base, perms: r.perms })) });
+      S.roleEdit = null; S.accounts = null; toast("권한표를 저장했습니다"); renderView();
+    } catch (e) { if (!/AUTH/.test(errMsg(e))) toast(errMsg(e)); }
+  }
+}
+/** 글자 하나를 입력받는 작은 창 (취소하면 null) */
+function promptBox(title, value) {
+  return new Promise(res => {
+    $("#modalHost").innerHTML = `<div class="modal-bg"><form class="modal" id="pbform" autocomplete="off"><h2>${esc(title)}</h2>
+      <input id="pbIn" maxlength="20" value="${esc(value || "")}" style="margin-top:12px" required>
+      <div class="foot"><button type="button" class="btn ghost" id="pbNo">취소</button><button class="btn">확인</button></div></form></div>`;
+    const done = v => { $("#modalHost").innerHTML = ""; res(v); };
+    $("#pbNo").onclick = () => done(null);
+    $("#pbform").onsubmit = e => { e.preventDefault(); done($("#pbIn").value.trim().replace(/\s+/g, " ") || null); };
+    $("#pbIn").focus();
+  });
+}
+function roleAddForm() {
+  const roles = S.roleEdit;
+  $("#modalHost").innerHTML = `<div class="modal-bg" data-act="mclose"><form class="modal" id="raform" autocomplete="off">
+    <h2>권한 추가</h2><p class="muted small" style="margin-top:4px">기존 권한 하나를 복사해 만듭니다. 볼 수 있는 범위도 복사한 권한을 따릅니다.</p>
+    <label class="lbl" for="raName" style="margin-top:12px">이름 *</label><input id="raName" maxlength="20" placeholder="예) 새가족팀" required>
+    <label class="lbl" for="raFrom">복사할 권한</label><select class="inp" id="raFrom">${roles.map(r => `<option ${r.name === S.roleCur ? "selected" : ""}>${esc(r.name)}</option>`).join("")}</select>
+    <div class="err" id="raerr"></div>
+    <div class="foot"><button type="button" class="btn ghost" data-act="mclose">취소</button><button class="btn">추가</button></div></form></div>`;
+  $("#raName").focus();
+  $("#raform").onsubmit = e => {
+    e.preventDefault();
+    const n = $("#raName").value.trim().replace(/\s+/g, " "), src = roles.find(r => r.name === $("#raFrom").value);
+    if (!n) return;
+    if (/관리자/.test(n)) { $("#raerr").textContent = '"관리자"는 권한 이름으로 쓸 수 없습니다.'; return; }
+    if (roles.some(r => r.name === n)) { $("#raerr").textContent = "같은 이름의 권한이 있습니다."; return; }
+    roles.push({ name: n, base: src.base, builtin: false, count: 0, perms: Object.assign({}, src.perms) });
+    S.roleCur = n; S.roleDirty = true; $("#modalHost").innerHTML = ""; renderView();
+  };
 }
 /** 로그인 관리 (계정 관리 화면 맨 아래) */
 function viewLoginSec() {
@@ -2434,9 +2548,12 @@ function renderAccountList() {
       <span class="badge ${a.role === "관리자" ? "in" : ""}">${esc(a.role)}</span>
     </button>`).join("") : `<p class="muted small" style="padding:8px 0">조건에 맞는 계정이 없습니다.</p>`;
 }
+/** 계정에 고를 수 있는 권한: 기본 권한 + System 관리자가 추가한 권한 */
+const roleChoices = () => ROLE_ORDER.concat(((S.roleTable && S.roleTable.roles) || []).filter(r => !r.builtin).map(r => r.name));
+const roleBase = name => { const r = ((S.roleTable && S.roleTable.roles) || []).find(x => x.name === name); return r ? (r.builtin ? (name === "마을부리더" ? "마을리더" : name) : r.base) : (name === "마을부리더" ? "마을리더" : name); };
 async function loadAccounts() {
   S.accLoading = true;
-  try { S.accounts = await api("listAccounts"); }
+  try { const [l, rt] = await Promise.all([api("listAccounts"), api("getRoleTable").catch(() => null)]); S.accounts = l; if (rt) S.roleTable = rt; }
   catch (e) { if (!/AUTH/.test(errMsg(e))) toast(errMsg(e)); S.accounts = []; }
   finally { S.accLoading = false; if (S.tab === "accounts") renderView(); }
 }
@@ -2452,7 +2569,7 @@ function openAccountForm(a) {
     <label class="lbl" for="aPw">비밀번호 ${a ? '<span class="muted small">(바꿀 때만 입력)</span>' : "*"}</label><input id="aPw" maxlength="30" autocapitalize="off" ${a ? "" : "required"}>
     <div class="pwrule" id="pwRule">${pwRuleHtml("")}</div>
     <label class="lbl" for="aRole">권한 *</label>
-    <select class="inp" id="aRole" ${isMe ? "disabled" : ""}>${ROLE_ORDER.filter(r => r !== "관리자" || isMe).map(r => `<option ${a && a.role === r ? "selected" : (!a && r === "마을리더" ? "selected" : "")}>${r}</option>`).join("")}</select>
+    <select class="inp" id="aRole" ${isMe ? "disabled" : ""}>${roleChoices().filter(r => r !== "관리자" || isMe).map(r => `<option ${a && a.role === r ? "selected" : (!a && r === "마을리더" ? "selected" : "")}>${esc(r)}</option>`).join("")}</select>
     <p class="muted small" id="aHelp" style="margin-top:6px"></p>
     <div id="aCommRow"><label class="lbl" for="aComm">공동체</label>
       <select class="inp" id="aComm"><option value="">없음 (단독 마을)</option>${comms.map(c => `<option ${a && a.comm === c ? "selected" : ""}>${esc(c)}</option>`).join("")}</select></div>
@@ -2463,8 +2580,8 @@ function openAccountForm(a) {
     <div class="foot">${a && !isMe ? `<button type="button" class="btn ghost" id="aDel" style="color:var(--red);margin-right:auto">삭제</button>` : ""}
       <button type="button" class="btn ghost" data-act="mclose">취소</button><button class="btn" id="aSave">${a ? "저장" : "만들기"}</button></div></form></div>`;
   const sync = () => {
-    const r = $("#aRole").value;
-    $("#aHelp").textContent = ROLE_HELP[r] || "";
+    const r0 = $("#aRole").value, r = roleBase(r0);   // 추가한 권한은 바탕 권한처럼 공동체 · 마을을 적는다
+    $("#aHelp").textContent = ROLE_HELP[r0] || (r0 !== r ? `${r} 바탕의 권한입니다. ` : "") + (ROLE_HELP[r0] ? "" : ROLE_HELP[r] || "");
     $("#aCommRow").style.display = (r === "관리자" || r === "임원") ? "none" : "";
     $("#aVilRow").style.display = (r === "관리자" || r === "임원") ? "none" : "";
     $("#aComm").querySelector('option[value=""]').disabled = r === "공동체리더";
@@ -2893,6 +3010,7 @@ document.addEventListener("click", e => {
     case "pnext": { const k = SUNDAYS.indexOf(S.pDate); if (k < SUNDAYS.length - 1) { S.pDate = SUNDAYS[k + 1]; S.pOpen = {}; renderView(); } break; }
     case "editYouth": { const y = S.youth && S.youth.items[+b.dataset.i]; if (y) openYouthForm("", y); break; }
     case "newAcc": openAccountForm(null); break;
+    case "roleCur": case "roleSw": case "roleReset": case "roleAdd": case "roleRename": case "roleDel": case "roleSave": roleAct(act, b); break;
     case "deOpen": S.de = null; deOpen(); break;
     case "deNew": deEdit(0); break;
     case "deEdit": deEdit(+b.dataset.row); break;
