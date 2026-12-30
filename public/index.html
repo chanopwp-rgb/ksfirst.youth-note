@@ -661,6 +661,10 @@
   .ptbl .y{color:var(--green);font-weight:800} .ptbl .n{color:#cfc9bc}
   .rsave{position:sticky;bottom:12px;display:flex;align-items:center;gap:8px;background:#fff;border-radius:16px;padding:10px 12px;box-shadow:0 6px 20px rgba(0,0,0,.12);margin-top:6px}
   .rsave span{flex:1;font-size:12.5px;color:var(--muted)}
+  /* 꾹 눌러도 글자가 선택(드래그)되거나 복사 메뉴가 뜨지 않게. 입력 칸은 그대로 선택·붙여넣기 가능 */
+  body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+  input,textarea,select,[contenteditable]{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
+  img,svg,a{-webkit-user-drag:none}
   body{padding-top:env(safe-area-inset-top)}
   body::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top);background:var(--bg);z-index:60;pointer-events:none}   /* 스크롤해도 내용이 시계·배터리 줄 밑으로 비치지 않게 */
   .modal-bg{padding-top:calc(16px + env(safe-area-inset-top))}
@@ -2166,7 +2170,7 @@ async function copyText(text) {
 async function copyNotice(id) {
   const n = (S.notices || []).find(x => x.id === id); if (!n) return;
   const text = n.body ? `${n.title}\n\n${n.body}` : n.title;
-  toast(await copyText(text) ? "공지 내용을 복사했습니다" : "복사하지 못했습니다. 내용을 길게 눌러 복사해 주세요.");
+  toast(await copyText(text) ? "공지 내용을 복사했습니다" : "복사하지 못했습니다. 다시 한 번 눌러 주세요.");
 }
 
 
@@ -2997,7 +3001,7 @@ document.addEventListener("click", e => {
       const v = S.prayers && (S.prayers[S.pDate] || []).find(x => vkey(x.comm, x.village) === b.dataset.k); if (!v) break;
       const one = b.dataset.i != null ? v.items[+b.dataset.i] : null;
       const text = one ? `${one.name}\n${one.text}` : `${dLabel(S.pDate)} ${v.village} 기도제목\n\n` + v.items.filter(y => !y.hidden).map(y => `${y.name}\n${y.text}`).join("\n\n");
-      copyText(text).then(ok => toast(ok ? (one ? `${one.name} 기도제목을 복사했습니다` : `${v.village} 기도제목을 복사했습니다`) : "복사하지 못했습니다. 내용을 길게 눌러 복사해 주세요."));
+      copyText(text).then(ok => toast(ok ? (one ? `${one.name} 기도제목을 복사했습니다` : `${v.village} 기도제목을 복사했습니다`) : "복사하지 못했습니다. 다시 한 번 눌러 주세요."));
       break; }
     case "ptoggle": {
       S.pOpen = S.pOpen || {}; const k = b.dataset.k; S.pOpen[k] = !S.pOpen[k];
