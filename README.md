@@ -1,6 +1,6 @@
 # 마을NOTE (Cloudflare 버전)
 
-계산제일교회 청년교구 마을 관리 웹앱. 구글 Apps Script 버전과 기능·권한이 같고, Cloudflare Workers에서 돌아가서 훨씬 빠르다.
+계산제일교회 청년교구 마을 관리 웹앱.
 
 ## 폴더 구성
 
