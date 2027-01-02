@@ -588,9 +588,8 @@
   .notice .likers.lmore{border:0;background:none;padding:4px 0;font-size:12px;color:var(--muted);text-align:left}
   .notice .likers.lmore u{text-underline-offset:2px;color:var(--ink);font-weight:700}
   .lhead svg{width:20px;height:20px;fill:#e0483c;stroke:#e0483c;stroke-width:2;vertical-align:-3px;margin-right:6px}
-  .likelist{list-style:none;margin:14px 0 0;padding:0;max-height:50vh;overflow:auto}
-  .likelist li{padding:10px 2px;border-top:1px solid #f0efea;font-size:15px}
-  .likelist li:first-child{border-top:0}
+  .likelist{list-style:none;margin:16px 0 0;padding:0;max-height:50vh;overflow:auto;display:flex;flex-wrap:wrap;gap:8px}   /* 공감한 사람: 이름 배지 */
+  .likelist li{padding:6px 13px;border-radius:999px;background:#e6f2f2;color:#1d5e62;font-size:14px;line-height:1.3}
 
   /* 테마 고르기 */
   .themes{display:grid;grid-template-columns:repeat(4,1fr);gap:12px 8px;margin-top:16px}
@@ -2037,7 +2036,7 @@ function openLikers(id) {
   const n = (S.notices || []).find(x => x.id === id); if (!n) return;
   const l = n.likers || [];
   $("#modalHost").innerHTML = `<div class="modal-bg" data-act="mclose"><div class="modal">
-    <h2><span class="lhead">${HEART_ICON}</span>${l.length}명</h2><p class="muted small" style="margin-top:4px">${esc(n.title)}</p>
+    <h2><span class="lhead">${HEART_ICON}</span>${l.length}명</h2><p class="muted small" style="margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(n.title)}</p>
     <ul class="likelist">${l.map(x => `<li>${esc(x)}</li>`).join("")}</ul>
     <div class="foot"><button class="btn" data-act="mclose">닫기</button></div></div></div>`;
 }
