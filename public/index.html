@@ -664,7 +664,42 @@
   body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
   input,textarea,select,[contenteditable]{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
   img,svg,a{-webkit-user-drag:none}
-  .modal-bg{overscroll-behavior:contain}   /* 팝업 안에서 끝까지 스크롤해도 뒤 화면으로 넘어가지 않게 */
+  .modal-bg{overscroll-behavior:contain}
+  .sgrid{display:block}
+  /* ===== 컴퓨터 화면 (System 관리자 + 폭 900px 이상) ===== */
+  .dside{display:none}
+  body.desk .dside{display:flex;flex-direction:column;position:fixed;left:0;top:0;bottom:0;width:240px;z-index:9;background:var(--head,#1c1c1c);color:#fff;padding:24px 14px 16px;overflow-y:auto}
+  body.desk .dbrand{padding:0 10px 20px}
+  body.desk .dbrand .eyebrow{font-size:11px;letter-spacing:.03em;color:rgba(255,255,255,.7);white-space:nowrap}
+  body.desk .dbrand .brand{color:var(--accent)}
+  body.desk .dbrand .appname{font-size:26px;margin-top:4px;white-space:nowrap}
+  body.desk .dbrand em{font:800 10px/1.3 system-ui,sans-serif;font-style:normal;letter-spacing:.06em;background:var(--accent);color:#111;border-radius:5px;padding:2px 6px;margin-left:6px;vertical-align:5px}
+  body.desk .dmenu{display:flex;flex-direction:column;gap:2px}
+  body.desk .ditem{display:flex;align-items:center;gap:11px;width:100%;border:0;background:none;color:rgba(255,255,255,.78);font:inherit;font-size:14.5px;text-align:left;padding:10px 12px;border-radius:10px;cursor:pointer}
+  body.desk .ditem svg{width:19px;height:19px;flex:none;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  body.desk .ditem:hover{background:rgba(255,255,255,.08);color:#fff}
+  body.desk .ditem.on{background:#fff;color:var(--ink);font-weight:800}
+  body.desk .dsep{height:1px;background:rgba(255,255,255,.14);margin:8px 6px}
+  body.desk .dme{margin-top:auto;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:14px 10px 0;border-top:1px solid rgba(255,255,255,.14);font-size:12.5px}
+  body.desk .dme b{display:block;font-size:14px}
+  body.desk .dme span{opacity:.85}
+  body.desk .dme span button{border:0;background:none;color:inherit;font:inherit;padding:0;text-decoration:underline;text-underline-offset:2px;cursor:pointer}
+  body.desk #app.wrap{max-width:none;margin:0 0 0 240px;padding:0 40px 80px}
+  body.desk #app>header{display:none}
+  body.desk .hero{margin:0 calc(-40px / .9);padding-left:40px;padding-right:40px;padding-top:34px}   /* #view 가 90%로 줄어 있어 바깥 여백도 나눠서 맞춘다 */
+  body.desk .aback{display:none}
+  body.desk .savebar{left:240px}
+  body.desk .agrid{grid-template-columns:repeat(4,minmax(0,1fr))}
+  body.desk .akpis{max-width:720px}
+  body.desk .sgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 14px;align-items:start}
+  body.desk .atbl{margin:-4px 0}
+  body.desk .ath, body.desk .atr{display:grid;grid-template-columns:1.2fr 1.2fr 1fr 1.2fr 1.6fr 70px;gap:12px;align-items:center;padding:11px 6px}
+  body.desk .ath{font-size:12.5px;font-weight:800;color:var(--muted);border-bottom:1px solid var(--line)}
+  body.desk .atr{width:100%;border:0;border-bottom:1px solid var(--line);background:none;font:inherit;font-size:14px;color:var(--ink);text-align:left;cursor:pointer}
+  body.desk .atr:last-child{border-bottom:0}
+  body.desk .atr:hover{background:var(--mid)}
+  body.desk .atr>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  body.desk .atgo{font-size:13px;font-weight:700;color:var(--green);text-align:right}   /* 팝업 안에서 끝까지 스크롤해도 뒤 화면으로 넘어가지 않게 */
   body{padding-top:env(safe-area-inset-top)}
   body::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top);background:var(--bg);z-index:60;pointer-events:none}   /* 스크롤해도 내용이 시계·배터리 줄 밑으로 비치지 않게 */
   .modal-bg{padding-top:calc(16px + env(safe-area-inset-top))}
@@ -1016,6 +1051,33 @@ const ICON = {
   palette: '<svg viewBox="0 0 24 24"><path d="M12 3.5a8.5 8.5 0 1 0 0 17c1.1 0 1.7-.8 1.7-1.6 0-1.2-1-1.5-1-2.6 0-.9.7-1.5 1.6-1.5h2.2a4 4 0 0 0 4-4C20.5 6.8 16.7 3.5 12 3.5z"/><circle cx="7.6" cy="11" r="1"/><circle cx="10.2" cy="7.4" r="1"/><circle cx="14.6" cy="7.4" r="1"/></svg>',
   year: '<svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/><path d="M9.5 15.2l1.8 1.8 3.4-3.6"/></svg>',
 };
+/* ===== 컴퓨터 화면 (System 관리자만): 화면 폭이 넓으면 왼쪽 메뉴 + 넓은 본문 ===== */
+const DESK_MQ = window.matchMedia("(min-width: 900px)");
+const isDesk = () => !!(S.user && isSuper() && DESK_MQ.matches);
+if (DESK_MQ.addEventListener) DESK_MQ.addEventListener("change", () => { if (S.user) { render(); window.scrollTo(0, 0); } });
+const DESK_MENU = [
+  ["ahome", "", "관리 홈", "grid"],
+  null,
+  ["notice", "", "공지 · 일정", "board"], ["check", "", "출석체크", "check"], ["stats", "", "현황", "stats"], ["youth", "", "청년명단", "youth"],
+  ["accounts", "seasons", "시즌 테마", "palette"], ["excel", "", "엑셀", "excel"],
+  null,
+  ["accounts", "acc", "계정 관리", "accounts"], ["accounts", "roles", "권한 관리", "perm"], ["deOpen", "", "데이터 편집", "table"],
+  ["accounts", "backup", "백업 · 가져오기", "backup"], ["accounts", "year", "연도 관리", "year"],
+];
+const DESK_GRID = '<svg viewBox="0 0 24 24"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/></svg>';
+function deskSide() {
+  const items = DESK_MENU.filter(m => !m || m[1] !== "backup" || window.MN_CF).map(m => {
+    if (!m) return `<div class="dsep"></div>`;
+    const [t, sub, label, ic] = m, on = t === S.tab && (!sub || sub === asub());
+    return `<button type="button" class="ditem ${on ? "on" : ""}" data-act="ago" data-t="${t}"${sub ? ` data-s="${sub}"` : ""}>${ic === "grid" ? DESK_GRID : ICON[ic] || ""}<span>${label}</span></button>`;
+  }).join("");
+  return `<aside class="dside">
+    <div class="dbrand"><div class="eyebrow">계산제일교회 청년교구 · ${YEAR}</div><div class="appname">마을<span class="brand">NOTE</span><em>SYSTEM</em></div></div>
+    <nav class="dmenu">${items}</nav>
+    <div class="dme"><div><b>${esc(S.user.name)}</b><span><button data-act="changePw">비밀번호 변경</button> · <button data-act="logout">로그아웃</button></span></div>
+      <button class="hbtn ${S.refreshing ? "busy" : ""}" data-act="refresh" aria-label="새로고침" title="새로고침">↻</button></div>
+  </aside>`;
+}
 function render() {
   if (!S.user) return;
   const tabs = [["notice", "홈"]];
@@ -1027,7 +1089,8 @@ function render() {
   if (canExport()) tabs.push(["excel", "엑셀"]);
   const scope = S.user.role === "목사" ? (S.villages.filter(v => isEditable(v.comm, v.village)).map(v => v.village).join(", ") || "전체") : viewAll() ? "전체" : [S.user.comm, ...S.villages.filter(v => !v.comm).map(v => v.village)].filter(Boolean).join(" · ");
   document.body.classList.toggle("adm", isSuper());   // System 관리자: 아래 탭 바 없이 '관리 홈' 카드 화면
-  $("#app").innerHTML = `
+  document.body.classList.toggle("desk", isDesk());   // System 관리자 + 컴퓨터 화면: 왼쪽 메뉴 + 넓은 본문
+  $("#app").innerHTML = (isDesk() ? deskSide() : "") + `
   <header>
     <div><div class="eyebrow">계산제일교회 청년교구 · ${YEAR}</div><h1 class="appname">마을<span class="brand">NOTE</span></h1></div>
     <div class="hright"><div class="who"><b>${esc(S.user.name)}</b><br>${esc(S.user.title || S.user.role)} · ${esc(scope)}<br><span class="links"><button data-act="changePw">비밀번호 변경</button> · <button data-act="logout">로그아웃</button></span></div>
@@ -1462,7 +1525,7 @@ function viewStats() {
   <section class="card">${months}
     <p class="muted small" style="margin:12px 2px 0">마을을 누르면 세부 현황을 볼 수 있습니다.</p>
   </section>
-  ${cards}`;
+  <div class="sgrid">${cards}</div>`;
 }
 async function loadStats() {
   const m = S.statMonth; S.statsLoading = true;
@@ -2557,6 +2620,18 @@ function renderAccountList() {
   const q = S.aq.replace(/\s+/g, "");
   const list = S.accounts.filter(a => !q || [a.name, a.id, a.comm, ...(a.villages || [])].join(" ").replace(/\s+/g, "").includes(q))
     .sort((x, y) => ROLE_ORDER.indexOf(x.role) - ROLE_ORDER.indexOf(y.role) || x.name.localeCompare(y.name, "ko"));
+  if (isDesk()) {   // 컴퓨터 화면: 표
+    box.innerHTML = list.length ? `<div class="atbl"><div class="ath"><span>이름</span><span>아이디</span><span>권한</span><span>공동체</span><span>마을</span><span></span></div>` + list.map(a => `
+      <button type="button" class="atr" data-act="editAcc" data-id="${esc(a.id)}">
+        <span><b>${esc(a.name)}</b>${a.id === S.user.id ? ` <span class="muted small">(나)</span>` : ""}</span>
+        <span class="muted">${esc(a.id)}</span>
+        <span><span class="badge ${a.role === "관리자" ? "in" : ""}">${esc(a.title || a.role)}</span></span>
+        <span>${esc(a.role === "관리자" || a.role === "임원" ? "전체" : a.comm || "—")}</span>
+        <span>${esc((a.villages || []).join(", ") || "—")}</span>
+        <span class="atgo">수정 ›</span>
+      </button>`).join("") + `</div>` : `<p class="muted small" style="padding:8px 0">조건에 맞는 계정이 없습니다.</p>`;
+    return;
+  }
   box.innerHTML = list.length ? list.map(a => `
     <button class="yrow" data-act="editAcc" data-id="${esc(a.id)}" style="width:100%;border:0;background:none;text-align:left;cursor:pointer;border-top:1px solid var(--line)">
       <div><b>${esc(a.name)}</b>${a.id === S.user.id ? ` <span class="muted small">(나)</span>` : ""}<div class="meta">${esc(a.id)} · ${esc(accScope(a))}</div></div>
