@@ -141,7 +141,17 @@
   .modal.de{max-width:640px;height:min(86vh,760px);display:flex;flex-direction:column}
   .debar{display:flex;gap:8px;margin:12px 0 8px}.debar select{flex:1}
   .delist{flex:1;overflow:auto;margin-top:6px;border-top:1px solid var(--line)}
-  #deHost .delist{overflow:visible}
+  #deHost .delist{overflow:visible;border-top:0}
+  .decols{background:var(--mid);border-radius:10px;padding:8px 12px;margin:4px 0 2px;font-size:12.5px;color:var(--muted);line-height:1.6}
+  .decols b{color:var(--green)}
+  .deinfo{display:flex;align-items:center;gap:10px;margin:8px 2px 10px}
+  .detag{background:var(--green-soft);color:var(--green);font-weight:800;font-size:13px;border-radius:999px;padding:4px 12px;flex:none}
+  .detbl{overflow:auto;max-height:calc(100vh / .9 - 150px);border-radius:10px}   /* 표 안에서 스크롤: 칸 이름 줄이 위에 붙어 있게 */
+  .detbl table{width:100%;border-collapse:separate;border-spacing:0;font-size:13.5px}
+  .detbl th{position:sticky;top:0;background:var(--mid);text-align:left;font-size:12.5px;color:var(--muted);font-weight:800;padding:10px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);white-space:nowrap}
+  .detbl td{text-align:left;font-weight:400;padding:10px;border-bottom:1px solid var(--line);white-space:nowrap;max-width:280px;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
+  .detbl td.dern{color:var(--muted);font-size:12px;width:40px}
+  .detbl tbody tr:hover td{background:var(--mid)}
   #deHost.deload{opacity:.55;pointer-events:none}
   body.desk .derow:hover{background:var(--mid)}
   .derow{display:flex;gap:10px;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);padding:10px 4px;font-size:13.5px;color:var(--ink);align-items:flex-start}
@@ -2272,6 +2282,8 @@ async function deOpen(name) {
   } catch (e) { if (!page) $("#modalHost").innerHTML = ""; if (!/AUTH/.test(errMsg(e))) toast(errMsg(e)); return; }
   deRender();
 }
+/** 표마다 한 줄 설명 */
+const DE_DESC = { "청년명단": "청년 한 명당 한 줄", "마을원": "마을에 배정된 청년 한 명당 한 줄", "출석": "주일 · 마을원마다 한 줄", "주간기록": "주일 · 마을마다 제출 기록 한 줄", "공지": "공지 하나당 한 줄", "일정": "일정 하나당 한 줄", "계정": "리더 계정 하나당 한 줄 (비밀번호는 가려짐)" };
 /** 컴퓨터 화면에서는 데이터 편집을 팝업 대신 페이지로 */
 const deInPage = () => S.tab === "dedit";
 function deRender() {
@@ -2296,9 +2308,19 @@ function deList() {
   const terms = S.de.q.trim().split(/\s+/).filter(Boolean);
   const hits = d.rows.filter(r => terms.every(t => r.v.some(v => String(v).includes(t))));
   const show = hits.slice(-DE_MAX).reverse();   // 최근(아래쪽) 행부터
-  box.innerHTML = `<p class="muted small" style="margin:6px 2px">${hits.length}행${hits.length > DE_MAX ? ` · 최근 ${DE_MAX}행만 보입니다. 검색으로 좁혀 주세요.` : ""}</p>` +
+  const desc = DE_DESC[S.de.name] || "";
+  const cols = d.head.map((h, j) => ({ h: h || `${j + 1}열`, j })).filter(c => !d.mask.includes(c.j));
+  const more = hits.length > DE_MAX ? ` · 최근 ${DE_MAX}행만 보입니다. 검색으로 좁혀 주세요.` : "";
+  if (deInPage()) {   // 컴퓨터: 칸 이름 줄이 있는 표
+    box.innerHTML = `<div class="deinfo"><span class="detag">${esc(S.de.name)}</span><span class="muted small">${esc(desc)}${desc ? " · " : ""}${hits.length}행 · 최근 행부터${more}</span></div>` +
+      (show.length ? `<div class="detbl"><table><thead><tr><th>행</th>${cols.map(c => `<th>${esc(c.h)}</th>`).join("")}</tr></thead><tbody>` +
+        show.map(r => `<tr data-act="deEdit" data-row="${r.row}"><td class="dern">${r.row}</td>${cols.map(c => `<td>${esc(r.v[c.j])}</td>`).join("")}</tr>`).join("") + `</tbody></table></div>`
+        : `<p class="muted small center" style="padding:20px">찾는 행이 없습니다.</p>`);
+    return;
+  }
+  box.innerHTML = `<div class="decols"><b>${esc(S.de.name)}</b>${desc ? ` · ${esc(desc)}` : ""}<br>${cols.map(c => esc(c.h)).join(" · ")}</div><p class="muted small" style="margin:6px 2px">${hits.length}행${more}</p>` +
     (show.length ? show.map(r => `<button type="button" class="derow" data-act="deEdit" data-row="${r.row}">
-      <span class="dern">${r.row}</span><span class="dev">${r.v.map((v, j) => d.mask.includes(j) ? "" : esc(v)).filter(Boolean).slice(0, 6).join(" · ") || "(빈 행)"}</span></button>`).join("")
+      <span class="dern">${r.row}</span><span class="dev">${cols.some(c => String(r.v[c.j] ?? "").trim()) ? cols.map(c => String(r.v[c.j] ?? "").trim() ? esc(r.v[c.j]) : "–").join(" · ") : "(빈 행)"}</span></button>`).join("")
       : `<p class="muted small center" style="padding:20px">찾는 행이 없습니다.</p>`);
 }
 function deEdit(row) {
