@@ -694,7 +694,7 @@
   body.desk .savebar .in{max-width:calc(var(--dmax) / .9)}
   body.desk .agrid{grid-template-columns:repeat(4,minmax(0,1fr))}
   body.desk .akpis{max-width:720px}
-  body.desk .sgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 14px;align-items:start}
+  body.desk .sgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 14px;align-items:stretch}   /* 공동체끼리 두 칸씩, 같은 줄은 높이를 맞춘다 */
   body.desk .atbl{margin:-4px 0}
   body.desk .ath, body.desk .atr{display:grid;grid-template-columns:1.2fr 1.2fr 1fr 1.2fr 1.6fr 70px;gap:12px;align-items:center;padding:11px 6px}
   body.desk .ath{font-size:12.5px;font-weight:800;color:var(--muted);border-bottom:1px solid var(--line)}
@@ -1504,7 +1504,7 @@ function viewStats() {
   const groups = [...new Set(villages.map(v => v.comm))].sort((a, b) => (a ? 1 : 0) - (b ? 1 : 0))
     .map(c => ({ c, label: commLabel(c), vs: villages.filter(v => v.comm === c) }));
   S.sOpen = S.sOpen || {};
-  const cards = groups.map(({ c, label, vs }) => {
+  const card1 = ({ c, label, vs }) => {
     let GP = 0, GT = 0;
     const rowsHTML = vs.map(v => {
       let p = 0, t = 0;
@@ -1523,13 +1523,15 @@ function viewStats() {
     }).join("");
     const gr = pct(GP, GT);
     return `<section class="card scard"><div class="shead"><h3>${esc(label)}</h3>${vs.length > 1 ? `<span>${gr == null ? "-" : gr + "%"}</span>` : ""}</div>${rowsHTML}</section>`;
-  }).join("");
+  };
+  const topCards = groups.filter(g => !g.c).map(card1).join("");   // 공동체리더 카드는 맨 위에 따로
+  const cards = groups.filter(g => g.c).map(card1).join("");
   return `
   <div class="kpis"><div class="kpi"><small>마을</small><b>${villages.length}</b></div><div class="kpi"><small>재적</small><b>${totalMem}</b></div><div class="kpi"><small>${m}월 출석률</small><b>${stt ? Math.round(sp / stt * 100) + "%" : "-"}</b></div></div>
   <section class="card">${months}
     <p class="muted small" style="margin:12px 2px 0">마을을 누르면 세부 현황을 볼 수 있습니다.</p>
   </section>
-  <div class="sgrid">${cards}</div>`;
+  ${topCards ? `<div class="sgrid">${topCards}</div>` : ""}<div class="sgrid">${cards}</div>`;
 }
 async function loadStats() {
   const m = S.statMonth; S.statsLoading = true;
