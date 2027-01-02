@@ -994,7 +994,7 @@ const villagesOf = c => S.villages.filter(v => v.comm === c);
 /** 권한표(System 관리자가 정함)에 따라 이 기능을 쓸 수 있나 */
 const can = k => !!(S.user && (S.user.role === "관리자" || (S.user.perms && S.user.perms[k])));
 const canExport = () => can("excel");
-const viewAll = () => S.user && ["관리자", "목사", "임원"].includes(S.user.role);       // 모든 공동체 보기
+const viewAll = () => S.user && ["관리자", "목회자", "임원"].includes(S.user.role);       // 모든 공동체 보기
 const canCheck = () => can("att");                               // 출석체크 탭
 const canViewPrayer = () => can("pray_view");   // 기도제목 탭
 const canSeeRoster = () => can("youth_search");       // 청년명단 검색
@@ -1103,7 +1103,7 @@ function render() {
   if (canSeeYouthTab()) tabs.push(["youth", "청년명단"]);
   if (S.user.role === "관리자") tabs.push(["accounts", "관리"]);
   if (canExport()) tabs.push(["excel", "엑셀"]);
-  const scope = S.user.role === "목사" ? (S.villages.filter(v => isEditable(v.comm, v.village)).map(v => v.village).join(", ") || "전체") : viewAll() ? "전체" : [S.user.comm, ...S.villages.filter(v => !v.comm).map(v => v.village)].filter(Boolean).join(" · ");
+  const scope = S.user.role === "목회자" ? (S.villages.filter(v => isEditable(v.comm, v.village)).map(v => v.village).join(", ") || "전체") : viewAll() ? "전체" : [S.user.comm, ...S.villages.filter(v => !v.comm).map(v => v.village)].filter(Boolean).join(" · ");
   document.body.classList.toggle("adm", isSuper());   // System 관리자: 아래 탭 바 없이 '관리 홈' 카드 화면
   document.body.classList.toggle("desk", isDesk());
   document.body.classList.toggle("dwide", isDesk() && (S.tab === "ahome" || S.tab === "stats" || S.tab === "dedit" || (S.tab === "accounts" && asub() === "acc")));   // 표·카드 화면만 조금 넓게   // System 관리자 + 컴퓨터 화면: 왼쪽 메뉴 + 넓은 본문
@@ -2482,10 +2482,10 @@ async function bkOpen() {
 }
 
 /* ---------- accounts (admin) ---------- */
-const ROLE_ORDER = ["관리자", "목사", "임원", "공동체리더", "마을리더", "마을부리더"];
+const ROLE_ORDER = ["관리자", "목회자", "임원", "공동체리더", "마을리더", "마을부리더"];
 const ROLE_HELP = {
   "관리자": "모든 기능을 쓸 수 있습니다. 공동체·마을은 비워 둡니다.",
-  "목사": "모든 내용을 볼 수 있고, 아래 적은 마을만 출석체크합니다.",
+  "목회자": "모든 내용을 볼 수 있고, 아래 적은 마을만 출석체크합니다.",
   "임원": "출석체크 탭 없이 공지·현황·청년명단·엑셀을 볼 수 있습니다.",
   "공동체리더": "고른 공동체의 마을을 관리합니다. 마을 칸에는 추가로 체크할 단독 마을(예: 병구마을)만 적습니다.",
   "마을리더": "아래 적은 마을만 출석체크합니다. 단독 마을이면 공동체는 '없음'으로 둡니다.",
@@ -2530,7 +2530,7 @@ const PERM_GROUPS = [
   ["청년명단", [["youth_search", "명단 검색"], ["youth_edit", "청년 등록 · 수정"], ["member_add", "마을원 추가"]]],
   ["기타", [["stats", "현황 보기"], ["excel", "엑셀 받기"]]],
 ];
-const SCOPE_OF = { "목사": "맡은 마을 (모든 공동체 보기)", "임원": "전체", "공동체리더": "자기 공동체", "마을리더": "자기 마을" };
+const SCOPE_OF = { "목회자": "맡은 마을 (모든 공동체 보기)", "임원": "전체", "공동체리더": "자기 공동체", "마을리더": "자기 마을" };
 function viewRoles() {
   if (!S.roleEdit) {
     if (!S.roleTable) { if (!S.roleLoading) { S.roleLoading = true; api("getRoleTable").then(r => { S.roleTable = r; }).catch(e => { if (!/AUTH/.test(errMsg(e))) toast(errMsg(e)); }).finally(() => { S.roleLoading = false; if (S.tab === "accounts") renderView(); }); }
