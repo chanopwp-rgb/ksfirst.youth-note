@@ -684,11 +684,14 @@
   body.desk .dme b{display:block;font-size:14px}
   body.desk .dme span{opacity:.85}
   body.desk .dme span button{border:0;background:none;color:inherit;font:inherit;padding:0;text-decoration:underline;text-underline-offset:2px;cursor:pointer}
-  body.desk #app.wrap{max-width:none;margin:0 0 0 240px;padding:0 40px 80px}
+  body.desk{--dmax:760px}
+  body.desk.dwide{--dmax:960px}
+  body.desk #app.wrap{--dpad:max(40px, calc((100vw - 240px - var(--dmax)) / 2));max-width:none;margin:0 0 0 240px;padding:0 var(--dpad) 80px}   /* 본문은 가운데에 적당한 폭으로 */
   body.desk #app>header{display:none}
-  body.desk .hero{margin:0 calc(-40px / .9);padding-left:40px;padding-right:40px;padding-top:34px}   /* #view 가 90%로 줄어 있어 바깥 여백도 나눠서 맞춘다 */
+  body.desk .hero{margin:0 calc(var(--dpad) / -.9);padding-left:calc(var(--dpad) / .9);padding-right:calc(var(--dpad) / .9);padding-top:34px}   /* #view 가 90%로 줄어 있어 바깥 여백도 나눠서 맞춘다 */
   body.desk .aback{display:none}
   body.desk .savebar{left:240px}
+  body.desk .savebar .in{max-width:calc(var(--dmax) / .9)}
   body.desk .agrid{grid-template-columns:repeat(4,minmax(0,1fr))}
   body.desk .akpis{max-width:720px}
   body.desk .sgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 14px;align-items:start}
@@ -1089,7 +1092,8 @@ function render() {
   if (canExport()) tabs.push(["excel", "엑셀"]);
   const scope = S.user.role === "목사" ? (S.villages.filter(v => isEditable(v.comm, v.village)).map(v => v.village).join(", ") || "전체") : viewAll() ? "전체" : [S.user.comm, ...S.villages.filter(v => !v.comm).map(v => v.village)].filter(Boolean).join(" · ");
   document.body.classList.toggle("adm", isSuper());   // System 관리자: 아래 탭 바 없이 '관리 홈' 카드 화면
-  document.body.classList.toggle("desk", isDesk());   // System 관리자 + 컴퓨터 화면: 왼쪽 메뉴 + 넓은 본문
+  document.body.classList.toggle("desk", isDesk());
+  document.body.classList.toggle("dwide", isDesk() && (S.tab === "ahome" || S.tab === "stats" || (S.tab === "accounts" && asub() === "acc")));   // 표·카드 화면만 조금 넓게   // System 관리자 + 컴퓨터 화면: 왼쪽 메뉴 + 넓은 본문
   $("#app").innerHTML = (isDesk() ? deskSide() : "") + `
   <header>
     <div><div class="eyebrow">계산제일교회 청년교구 · ${YEAR}</div><h1 class="appname">마을<span class="brand">NOTE</span></h1></div>
