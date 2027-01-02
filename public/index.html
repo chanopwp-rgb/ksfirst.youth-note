@@ -663,6 +663,12 @@
   .psec{font-size:12px;color:var(--muted);font-weight:700;margin:12px 0 2px} .psec:first-child{margin-top:0}
   .prow2{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--line);font-size:14.5px}
   .psec + .prow2{border-top:0}
+  .pcard{padding-top:6px;padding-bottom:6px;overflow:hidden}   /* 권한 관리: 묶음 이름은 옅은 띠, 기능은 이름 + 한 줄 설명 */
+  .pcard .psec{margin:0 -16px;padding:9px 16px 7px;background:var(--mid);border-top:1px solid var(--line);border-bottom:1px solid var(--line);font-size:12px}
+  .pcard .psec:first-child{margin-top:-6px;border-top:0}
+  .pcard .prow2{padding:10px 0}
+  .pcard .prow2 b{display:block;font-size:14.5px;font-weight:800}
+  .pcard .prow2 small{display:block;font-size:11.5px;color:var(--muted);margin-top:1px}
   .psw{flex:none;width:42px;height:24px;border-radius:99px;background:#d9d4c8;position:relative;border:0;padding:0}
   .psw::after{content:"";position:absolute;top:2px;left:2px;width:20px;height:20px;border-radius:50%;background:#fff;transition:left .15s;box-shadow:0 1px 2px rgba(0,0,0,.15)}
   .psw.on{background:var(--green)} .psw.on::after{left:20px}
@@ -2524,11 +2530,11 @@ function viewSystem() {
 }
 /* ===== 권한 관리: 권한별로 기능을 켜고 끄고 [저장] ===== */
 const PERM_GROUPS = [
-  ["출석", [["att", "출석체크 하기"], ["special", "주일 지정 (전체모임 · 프리데이)"]]],
-  ["기도제목", [["pray_write", "기도제목 작성"], ["pray_view", "마을 기도제목 보기"], ["pray_po", "'목사님만' 기도제목 내용 보기"]]],
-  ["공지 · 일정", [["notice", "공지 작성"], ["event", "일정 등록"]]],
-  ["청년명단", [["youth_search", "명단 검색"], ["youth_edit", "청년 등록 · 수정"], ["member_add", "마을원 추가"]]],
-  ["기타", [["stats", "현황 보기"], ["excel", "엑셀 받기"]]],
+  ["출석", [["att", "출석체크 하기", "맡은 마을의 출석을 체크합니다"], ["special", "주일 지정", "그 주일을 전체모임 · 프리데이로 바꿉니다"]]],
+  ["기도제목", [["pray_write", "기도제목 작성", "마을원 기도제목을 쓰고 제출합니다"], ["pray_view", "마을 기도제목 보기", "볼 수 있는 마을의 기도제목을 봅니다"], ["pray_po", "'목사님만' 내용 보기", "목사님만 확인으로 표시한 내용도 봅니다"]]],
+  ["공지 · 일정", [["notice", "공지 작성", "공지를 올리고 고칩니다"], ["event", "일정 등록", "일정을 올리고 고칩니다"]]],
+  ["청년명단", [["youth_search", "명단 검색", "청년명단을 검색합니다"], ["youth_edit", "청년 등록 · 수정", "새 청년을 등록하고 정보를 고칩니다"], ["member_add", "마을원 추가", "청년을 마을원으로 넣습니다"]]],
+  ["기타", [["stats", "현황 보기", "공동체 · 마을 출석률을 봅니다"], ["excel", "엑셀 받기", "출석 · 명단을 내려받습니다"]]],
 ];
 const SCOPE_OF = { "목회자": "맡은 마을 (모든 공동체 보기)", "임원": "전체", "공동체리더": "자기 공동체", "마을리더": "자기 마을" };
 function viewRoles() {
@@ -2547,9 +2553,7 @@ function viewRoles() {
     <p class="muted small" style="margin-top:10px">볼 수 있는 범위: <b style="color:var(--ink)">${esc(SCOPE_OF[cur.base] || cur.base)}</b>${cur.builtin ? "" : ` · ${esc(cur.base)} 바탕`} · 이 권한 계정 ${cur.count || 0}개</p>
     ${cur.builtin ? "" : `<div style="display:flex;gap:8px;margin-top:10px"><button type="button" class="btn ghost small" data-act="roleRename">이름 바꾸기</button><button type="button" class="btn ghost small" data-act="roleDel" style="color:var(--red)">이 권한 지우기</button></div>`}
   </section>
-  <section class="card">
-    ${PERM_GROUPS.map(([g, items]) => `<p class="psec">${g}</p>` + items.map(([k, label]) => `<div class="prow2"><span>${label}</span><button type="button" class="psw ${cur.perms[k] ? "on" : ""}" data-act="roleSw" data-k="${k}" aria-pressed="${!!cur.perms[k]}" aria-label="${esc(cur.name)} ${label}"></button></div>`).join("")).join("")}
-  </section>
+  <section class="card pcard">${PERM_GROUPS.map(([g, items]) => `<p class="psec">${g}</p>` + items.map(([k, label, desc]) => `<div class="prow2"><span><b>${label}</b><small>${desc}</small></span><button type="button" class="psw ${cur.perms[k] ? "on" : ""}" data-act="roleSw" data-k="${k}" aria-pressed="${!!cur.perms[k]}" aria-label="${esc(cur.name)} ${label}"></button></div>`).join("")).join("")}</section>
   <section class="card">
     <h2>한눈에 보기</h2>
     <div style="overflow-x:auto;margin-top:8px"><table class="ptbl"><tr><th></th>${roles.map(r => `<th>${esc(short(r.name))}</th>`).join("")}</tr>
