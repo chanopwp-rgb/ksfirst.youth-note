@@ -141,6 +141,9 @@
   .modal.de{max-width:640px;height:min(86vh,760px);display:flex;flex-direction:column}
   .debar{display:flex;gap:8px;margin:12px 0 8px}.debar select{flex:1}
   .delist{flex:1;overflow:auto;margin-top:6px;border-top:1px solid var(--line)}
+  #deHost .delist{overflow:visible}
+  #deHost.deload{opacity:.55;pointer-events:none}
+  body.desk .derow:hover{background:var(--mid)}
   .derow{display:flex;gap:10px;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);padding:10px 4px;font-size:13.5px;color:var(--ink);align-items:flex-start}
   .derow:active{background:var(--green-soft)}
   .dern{flex:none;min-width:34px;color:var(--muted);font-size:12px;padding-top:1px}
@@ -1071,7 +1074,7 @@ const DESK_GRID = '<svg viewBox="0 0 24 24"><rect x="4" y="4" width="6.5" height
 function deskSide() {
   const items = DESK_MENU.filter(m => !m || m[1] !== "backup" || window.MN_CF).map(m => {
     if (!m) return `<div class="dsep"></div>`;
-    const [t, sub, label, ic] = m, on = t === S.tab && (!sub || sub === asub());
+    const [t, sub, label, ic] = m, on = t === "deOpen" ? S.tab === "dedit" : t === S.tab && (!sub || sub === asub());
     return `<button type="button" class="ditem ${on ? "on" : ""}" data-act="ago" data-t="${t}"${sub ? ` data-s="${sub}"` : ""}>${ic === "grid" ? DESK_GRID : ICON[ic] || ""}<span>${label}</span></button>`;
   }).join("");
   return `<aside class="dside">
@@ -1093,7 +1096,7 @@ function render() {
   const scope = S.user.role === "목사" ? (S.villages.filter(v => isEditable(v.comm, v.village)).map(v => v.village).join(", ") || "전체") : viewAll() ? "전체" : [S.user.comm, ...S.villages.filter(v => !v.comm).map(v => v.village)].filter(Boolean).join(" · ");
   document.body.classList.toggle("adm", isSuper());   // System 관리자: 아래 탭 바 없이 '관리 홈' 카드 화면
   document.body.classList.toggle("desk", isDesk());
-  document.body.classList.toggle("dwide", isDesk() && (S.tab === "ahome" || S.tab === "stats" || (S.tab === "accounts" && asub() === "acc")));   // 표·카드 화면만 조금 넓게   // System 관리자 + 컴퓨터 화면: 왼쪽 메뉴 + 넓은 본문
+  document.body.classList.toggle("dwide", isDesk() && (S.tab === "ahome" || S.tab === "stats" || S.tab === "dedit" || (S.tab === "accounts" && asub() === "acc")));   // 표·카드 화면만 조금 넓게   // System 관리자 + 컴퓨터 화면: 왼쪽 메뉴 + 넓은 본문
   $("#app").innerHTML = (isDesk() ? deskSide() : "") + `
   <header>
     <div><div class="eyebrow">계산제일교회 청년교구 · ${YEAR}</div><h1 class="appname">마을<span class="brand">NOTE</span></h1></div>
@@ -1121,7 +1124,7 @@ function heroize(v) {
   let hero = v.firstElementChild && v.firstElementChild.classList.contains("hero") ? v.firstElementChild : null;
   if (!hero) {
     const t = new Date();
-    const T = { notice: [`${esc(homeName())} 노트`, `${t.getMonth() + 1}월 ${t.getDate()}일 ${HWD[t.getDay()]}요일`], stats: ["현황", ""], youth: ["청년명단", ""], accounts: [isSuper() ? ({ seasons: "시즌 테마", backup: "백업 · 가져오기", year: "연도 관리", sys: "시스템 관리", roles: "권한 관리" }[asub()] || "계정 관리") : "관리", ""], excel: ["엑셀", ""], prayer: ["기도제목", ""] }[S.tab] || ["", ""];
+    const T = { notice: [`${esc(homeName())} 노트`, `${t.getMonth() + 1}월 ${t.getDate()}일 ${HWD[t.getDay()]}요일`], stats: ["현황", ""], youth: ["청년명단", ""], accounts: [isSuper() ? ({ seasons: "시즌 테마", backup: "백업 · 가져오기", year: "연도 관리", sys: "시스템 관리", roles: "권한 관리" }[asub()] || "계정 관리") : "관리", ""], excel: ["엑셀", ""], prayer: ["기도제목", ""], dedit: ["데이터 편집", ""] }[S.tab] || ["", ""];
     hero = document.createElement("div"); hero.className = "hero hs";
     hero.innerHTML = `<div class="hrow"><div><h2 class="htitle">${T[0]}</h2>${T[1] ? `<p class="hsub">${T[1]}</p>` : ""}</div></div>`;
     let el;
@@ -1149,6 +1152,7 @@ function renderView() {
   else if (S.tab === "notice") { v.innerHTML = viewNotice(); requestAnimationFrame(markLongNotices); }
   else if (S.tab === "youth") { if (ysub() === "mine") { v.innerHTML = viewMine(); renderMine(); } else { v.innerHTML = viewYouth(); renderYouthList(); } }
   else if (S.tab === "accounts") v.innerHTML = viewAccounts();
+  else if (S.tab === "dedit") { v.innerHTML = `<section class="card" id="deHost"><div class="center"><span class="spin"></span>불러오는 중…</div></section>`; if (S.de && S.de.data) setTimeout(deRender, 0); else setTimeout(() => deOpen(), 0); }
   else if (S.tab === "prayer") { v.innerHTML = viewPrayer(); loadPrayers(); }
   else v.innerHTML = viewExcel();
   heroize(v);
@@ -2258,26 +2262,31 @@ async function copyNotice(id) {
 const DE_MAX = 200;
 async function deOpen(name) {
   S.de = S.de || { name: "", data: null, q: "", list: null };
-  $("#modalHost").innerHTML = `<div class="modal-bg"><div class="modal center"><span class="spin"></span>불러오는 중…</div></div>`;
+  const page = deInPage();
+  if (page) { $("#modalHost").innerHTML = ""; const h = $("#deHost"); if (h && S.de.data) h.classList.add("deload"); }
+  else $("#modalHost").innerHTML = `<div class="modal-bg"><div class="modal center"><span class="spin"></span>불러오는 중…</div></div>`;
   try {
     if (!S.de.list) S.de.list = await api("adminDataList");
     S.de.name = name || S.de.name || S.de.list[0].name;
     S.de.data = await api("adminDataGet", S.de.name);
-  } catch (e) { $("#modalHost").innerHTML = ""; if (!/AUTH/.test(errMsg(e))) toast(errMsg(e)); return; }
+  } catch (e) { if (!page) $("#modalHost").innerHTML = ""; if (!/AUTH/.test(errMsg(e))) toast(errMsg(e)); return; }
   deRender();
 }
+/** 컴퓨터 화면에서는 데이터 편집을 팝업 대신 페이지로 */
+const deInPage = () => S.tab === "dedit";
 function deRender() {
-  const d = S.de.data;
-  $("#modalHost").innerHTML = `<div class="modal-bg"><div class="modal de">
-    <div class="ghead"><div><h2>데이터 편집</h2><p class="muted small">행을 누르면 고치거나 지울 수 있습니다.</p></div>
-      <button type="button" class="btn ghost" data-act="mclose">닫기</button></div>
+  const d = S.de.data, page = deInPage();
+  const inner = `
+    <div class="ghead"><div><h2>${page ? "표 고르기" : "데이터 편집"}</h2><p class="muted small">행을 누르면 고치거나 지울 수 있습니다.</p></div>
+      ${page ? "" : `<button type="button" class="btn ghost" data-act="mclose">닫기</button>`}</div>
     <div class="debar">
       <select class="inp" id="deSel">${S.de.list.map(t => `<option value="${esc(t.name)}" ${t.name === S.de.name ? "selected" : ""}>${esc(t.name)} (${t.rows})</option>`).join("")}</select>
       <button type="button" class="btn" data-act="deNew">+ 행 추가</button>
     </div>
     <input id="deQ" placeholder="검색 (띄어 쓰면 모두 포함)" value="${esc(S.de.q)}" autocomplete="off">
-    <div id="deList" class="delist"></div>
-  </div></div>`;
+    <div id="deList" class="delist"></div>`;
+  if (page) { const h = $("#deHost"); if (!h) return; h.classList.remove("deload"); h.innerHTML = inner; }
+  else $("#modalHost").innerHTML = `<div class="modal-bg"><div class="modal de">${inner}</div></div>`;
   $("#deSel").onchange = e => { S.de.q = ""; deOpen(e.target.value); };
   $("#deQ").oninput = e => { S.de.q = e.target.value; deList(); };
   deList();
@@ -3061,7 +3070,8 @@ document.addEventListener("click", e => {
     case "asub": S.asub = b.dataset.s; renderView(); window.scrollTo(0, 0); break;
     case "ago": {   // 관리 홈 카드
       const t = b.dataset.t, sec = b.dataset.sec;
-      if (t === "deOpen") { S.de = null; deOpen(); break; }
+      if (t === "deOpen" && !isDesk()) { S.de = null; deOpen(); break; }   // 휴대폰: 팝업
+      if (t === "deOpen") { S.de = null; S.tab = "dedit"; render(); window.scrollTo(0, 0); break; }   // 컴퓨터: 페이지
       S.tab = t; if (b.dataset.s) S.asub = b.dataset.s;
       if (t === "ahome") S.asum = null;
       if (t === "notice") markNoticesSeen();
