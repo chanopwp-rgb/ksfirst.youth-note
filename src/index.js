@@ -336,7 +336,7 @@ const memberType_ = v => { v = str_(v).replace(/\s+/g, ''); return v.indexOf('�
 const NOTICE_HEAD = ['공지ID', '대상', '제목', '내용', '작성자', '작성자아이디', '작성시각', '고정', '공감', '수정시각'];   // 공감: 하트 누른 계정 아이디(쉼표로 구분) · 수정시각: 마지막으로 고친 시각
 const EVENT_HEAD = ['일정ID', '날짜', '끝나는날', '시간', '제목', '장소', '메모', '작성자', '작성자아이디', '작성시각'];
 const TOKEN_DAYS = 365; // 로그인 유지 기간 (비밀번호를 바꾸면 즉시 해제)
-const ROLE = { ADMIN: '관리자', COMM: '공동체리더', LEADER: '마을리더', PASTOR: '목사', EXEC: '임원' };
+const ROLE = { ADMIN: '관리자', COMM: '공동체리더', LEADER: '마을리더', PASTOR: '목회자', EXEC: '임원' };
 /** 마을부리더: 따로 고를 수 있는 권한 이름. 지금은 할 수 있는 일이 마을리더와 똑같다 (권한 판단은 마을리더로) */
 const SUB_LEADER = '마을부리더';
 /** 화면에 보여 줄 권한 이름 — 마을부리더는 그대로, 나머지는 권한 이름 */
@@ -647,19 +647,24 @@ function accounts_(fresh) {
    각 권한은 '바탕'(목사·임원·공동체리더·마을리더 중 하나)을 가진다. 바탕이 볼 수 있는 범위(전체·공동체·마을)를 정한다. */
 const PERM_KEYS = ['att', 'special', 'pray_write', 'pray_view', 'pray_po', 'notice', 'event', 'youth_search', 'youth_edit', 'member_add', 'stats', 'excel'];
 const PERM_DEF_ = {   // 지금까지의 권한 그대로
-  '목사':       { att: 1, special: 0, pray_write: 1, pray_view: 1, pray_po: 1, notice: 1, event: 1, youth_search: 1, youth_edit: 1, member_add: 1, stats: 1, excel: 1 },
+  '목회자':     { att: 1, special: 0, pray_write: 1, pray_view: 1, pray_po: 1, notice: 1, event: 1, youth_search: 1, youth_edit: 1, member_add: 1, stats: 1, excel: 1 },
   '임원':       { att: 0, special: 1, pray_write: 0, pray_view: 0, pray_po: 0, notice: 1, event: 1, youth_search: 1, youth_edit: 1, member_add: 0, stats: 1, excel: 1 },
   '공동체리더': { att: 1, special: 0, pray_write: 1, pray_view: 1, pray_po: 0, notice: 1, event: 0, youth_search: 1, youth_edit: 0, member_add: 1, stats: 1, excel: 1 },
   '마을리더':   { att: 1, special: 0, pray_write: 1, pray_view: 1, pray_po: 1, notice: 0, event: 0, youth_search: 0, youth_edit: 0, member_add: 0, stats: 1, excel: 0 },
 };
-const BUILTIN_ROLES_ = [['목사', '목사'], ['임원', '임원'], ['공동체리더', '공동체리더'], ['마을리더', '마을리더'], ['마을부리더', '마을리더']];
+const BUILTIN_ROLES_ = [['목회자', '목회자'], ['임원', '임원'], ['공동체리더', '공동체리더'], ['마을리더', '마을리더'], ['마을부리더', '마을리더']];
 /** 권한표 { roles: [{ name, base, builtin, perms: {키: true/false} }] } — 저장된 게 없으면 지금 권한 그대로 */
 function roleTable_() {
   if (MEMO_.__roles) return MEMO_.__roles;
   let saved = null;
   try { saved = JSON.parse(PropertiesService.getScriptProperties().getProperty('roletable') || 'null'); } catch (e) {}
   const roles = [], byName = {};
-  ((saved && saved.roles) || []).forEach(r => { if (r && r.name) byName[r.name] = r; });
+  ((saved && saved.roles) || []).forEach(r => {
+    if (!r || !r.name) return;
+    if (r.base === '목사') r.base = '목회자';                       // 예전 이름 '목사' → '목회자'
+    if (r.name === '목사') { r.name = '목회자'; r.base = '목회자'; }
+    byName[r.name] = r;
+  });
   const fill = (name, base, builtin) => {
     const s = byName[name] || {}, def = PERM_DEF_[base], perms = {};
     PERM_KEYS.forEach(k => { perms[k] = s.perms && k in s.perms ? !!s.perms[k] : !!def[k]; });
@@ -698,7 +703,7 @@ function saveRoleTable(token, p) {
     if (seen[name]) throw new Error('같은 이름의 권한이 있습니다: ' + name);
     seen[name] = 1;
     const bi = BUILTIN_ROLES_.filter(x => x[0] === name)[0];
-    const base = bi ? bi[1] : str_(r.base);
+    const base = bi ? bi[1] : (str_(r.base) === '목사' ? '목회자' : str_(r.base));
     if (!PERM_DEF_[base]) throw new Error('권한의 바탕이 올바르지 않습니다: ' + name);
     const perms = {};
     PERM_KEYS.forEach(k => { perms[k] = !!(r.perms && r.perms[k]); });
@@ -720,9 +725,9 @@ function roleOf_(v) {
   v = String(v == null ? '' : v).replace(/\s+/g, '');
   if (v === ROLE.ADMIN) return ROLE.ADMIN;
   const ce = roleTable_().roles.filter(r => !r.builtin && r.name.replace(/\s+/g, '') === v)[0];   // 추가한 권한은 바탕을 따른다
-  if (ce) return { '목사': ROLE.PASTOR, '임원': ROLE.EXEC, '공동체리더': ROLE.COMM, '마을리더': ROLE.LEADER }[ce.base];
+  if (ce) return { '목회자': ROLE.PASTOR, '목사': ROLE.PASTOR, '임원': ROLE.EXEC, '공동체리더': ROLE.COMM, '마을리더': ROLE.LEADER }[ce.base];
   if (/공동체(리더|장)/.test(v)) return ROLE.COMM;
-  if (v.indexOf('목사') >= 0) return ROLE.PASTOR;
+  if (v.indexOf('목사') >= 0 || v.indexOf('목회') >= 0) return ROLE.PASTOR;   // 예전 이름 '목사'도 목회자로
   if (v.indexOf('임원') >= 0) return ROLE.EXEC;
   return ROLE.LEADER;
 }
